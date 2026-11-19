@@ -22,12 +22,6 @@ finally, Alice commits the update proposal of Bob (by reference), the removal of
 a resumption PSK and group context extensions.
 After each epoch, the members check that they agree on the epoch secrets.
 
-`scenario` stops at epoch 3: the symbolic terms of the key schedule embed several copies of those of the previous epoch,
-and DyLean's equality on bytes does not take advantage of the sharing,
-so reading a group state (`getTreesyncTreekemState`, which compares confirmation tags)
-costs about 8 times more at each epoch.
-`fullScenario` is a longer run (epochs 0 to 6) which is not checked yet, as it would take hours.
-
 The traces of `scenario` and `fullScenario` are reachable (`scenario_reachable`, `fullScenario_reachable`,
 in `MLS.TreeKEM.SymbolicSpecProofs.SanityChecks`):
 the runs only use the actions of `MLS.TreeKEM.reachability` and reads of the states,
@@ -366,7 +360,7 @@ def scenario: Traceful Unit := do
 #guard (scenario.run Trace.empty).fst = some ()
 
 /--
-A longer honest run, not checked yet (see the module docstring):
+A longer honest run
 - epoch 1: Alice adds Bob and Charlie (proposals by value, full commit),
 - epoch 2: Alice proposes to add Dave, Bob commits it (proposal by reference, add-only commit),
 - epoch 3: Charlie commits without proposals (full commit),
@@ -464,7 +458,6 @@ def fullScenario: Traceful Unit := do
   let charlie ← charlie.processCommit res.messageTs
   checkGroup 6 [(bob, 1), (charlie, 2)]
 
--- Too slow for now (see the module docstring).
--- #guard (fullScenario.run Trace.empty).fst = some ()
+#guard (fullScenario.run Trace.empty).fst = some ()
 
 end MLS.TreeKEM.SanityChecks
