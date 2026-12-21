@@ -17,7 +17,7 @@ namespace MLS.TreeKEM
 open DY
 open MLS
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [ExecTraceTypes.Has Random.ExecEntryT]
+variable [HasSymbolicBytes] [ExecTrace.Def] [ExecTrace has% Random]
 
 /--
 Port of `generate_prepare_create_commit_rand`.

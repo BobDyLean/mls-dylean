@@ -20,7 +20,7 @@ open DySlop.SplitFunction
 
 namespace DySlop.KdfExpand
 
-variable [ExecTraceTypes] [BytesFunctor]
+variable [ExecTrace.Def] [Bytes.Def]
 
 /-- Port of `split_kdf_expand_usage_get_usage_params`. -/
 @[expose, reducible]
@@ -76,16 +76,16 @@ theorem KdfExpandUsage.Local.getLabel_lemma
   {tags: List String} (l: KdfExpandUsage.Local tags)
   (tr: ExecTrace) (prkUsage: Usage) (prkLabel: Label) (info: Bytes)
   : prkUsage.type = "KdfExpandKey" →
-    (l.getLabel prkUsage prkLabel info).canFlow prkLabel tr
+    (l.getLabel prkUsage prkLabel info).CanFlow prkLabel tr
 := by
   intro h_type
   apply SplitFunction.Params.mkGlobalFun_induction KdfExpandUsage.getLabelParams l.list (prkUsage, prkLabel, info)
-    (fun (out: Label) => out.canFlow prkLabel tr)
+    (fun (out: Label) => out.CanFlow prkLabel tr)
   · intro tag lusg raw _ h_decode
     simp only [getLabelParams, Option.ite_none_right_eq_some, Option.some.injEq] at h_decode
     obtain ⟨h_type, -, rfl⟩ := h_decode
     exact KdfExpandUsage.getLabel_lemma (self := lusg) tr prkUsage prkLabel info h_type
-  · exact canFlowRefl prkLabel tr
+  · exact Label.canFlow_refl prkLabel tr
 
 public
 theorem KdfExpandUsage.Local.getUsage_single
@@ -112,6 +112,7 @@ theorem KdfExpandUsage.Local.getLabel_single
     (prkUsage, prkLabel, info) (prkUsage, prkLabel, info) (by simp [h_type])
 
 /-- Port of `has_kdf_expand_usage`. -/
+@[has_suffix kdfExpandUsage]
 public
 class KdfExpandUsage.Has [KdfExpandUsage] {tags: List String} (l: KdfExpandUsage.Local tags): Prop where
   /-- Port of `has_kdf_expand_usage_get_usage`. -/
@@ -166,7 +167,7 @@ namespace DY.Meta.CombineMacro
 macro_rules
   | `(command| #combine_one $options* KdfExpandUsage $params* from $sources,*) => do
     let options := parseOptions options
-    let baseParams := #[← `(bracketedBinder| [DY.ExecTraceTypes]), ← `(bracketedBinder| [DY.BytesFunctor])]
+    let baseParams := #[← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.Bytes.Def])]
     let params := if options.toplevel then params else baseParams ++ params
     return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine options.toplevel params sources.getElems {
       name := `kdfExpandUsage

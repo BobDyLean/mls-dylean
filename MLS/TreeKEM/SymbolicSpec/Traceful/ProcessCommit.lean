@@ -35,7 +35,7 @@ open Comparse
 open DY DY.Comparse
 open MLS MLS.TreeSync MLS.TreeDEM MLS.Bootstrap
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
+variable [HasSymbolicBytes] [ExecTrace.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
 
 /-! ## Process Commit -/
 

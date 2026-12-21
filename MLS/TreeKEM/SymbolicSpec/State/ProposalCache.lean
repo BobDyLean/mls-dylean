@@ -39,9 +39,9 @@ def g: ProposalCacheKey → Bytes :=
   fun x => x.proposalRef
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end ProposalCacheKey
 
@@ -49,13 +49,13 @@ end ProposalCacheKey
 public
 def ProposalCacheKey.mf: NonExtensibleMessageFormat Bytes ProposalCacheKey :=
   .isomorphic .unboundedBytes ProposalCacheKey.f ProposalCacheKey.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_proposal_cache_key_is_well_formed`. -/
 @[simp]
 public
 theorem ProposalCacheKey.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: ProposalCacheKey):
-  ProposalCacheKey.mf.wf pred x = pred x.proposalRef
+  ProposalCacheKey.mf.Wf pred x = pred x.proposalRef
 := by
   simp [ProposalCacheKey.mf, ProposalCacheKey.g]
 
@@ -76,9 +76,9 @@ def g: ProposalAndSender → Proposal Bytes × Nat :=
   fun { proposal, sender } => (proposal, sender)
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end ProposalAndSender
 
@@ -86,13 +86,13 @@ end ProposalAndSender
 public
 def ProposalAndSender.mf: NonExtensibleMessageFormat Bytes ProposalAndSender :=
   .isomorphic (.prod Proposal.mf .unboundedNat) ProposalAndSender.f ProposalAndSender.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_proposal_and_sender_is_well_formed`. -/
 @[simp]
 public
 theorem ProposalAndSender.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: ProposalAndSender):
-  ProposalAndSender.mf.wf pred x = Proposal.mf.wf pred x.proposal
+  ProposalAndSender.mf.Wf pred x = Proposal.mf.Wf pred x.proposal
 := by
   simp only [ProposalAndSender.mf, NonExtensibleMessageFormat.isomorphic.wf_eq, ProposalAndSender.g,
     NonExtensibleMessageFormat.prod.wf_eq, NonExtensibleMessageFormat.unboundedNat.wf_eq, and_true]
@@ -105,8 +105,8 @@ instance proposalCacheTypes: MapTypes ProposalCacheKey ProposalAndSender where
 
 /-! ## Proposal cache API -/
 
-variable [ExecTraceTypes]
-variable [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT (Map ProposalCacheKey ProposalAndSender))]
+variable [ExecTrace.Def]
+variable [ExecTrace has% PersistentLocalState.State (Map ProposalCacheKey ProposalAndSender)]
 
 /-- Port of `initialize_proposal_cache`. -/
 public

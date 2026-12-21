@@ -10,7 +10,7 @@ Port of `MLS.TreeKEM.Symbolic.State.EpochSecrets`: the states storing the secret
 
 Port-specific differences:
 - The state is a DyLean local state, with its own trace entry type
-  (`PersistentLocalState.CompromisableState.ExecEntryT TreeKEMEpochSecret`): it has no tag.
+  (`PersistentLocalState.CompromisableState.TracePart.Exec TreeKEMEpochSecret`): it has no tag.
 - States are identified by handles instead of session identifiers.
 - Group contexts have no decidable equality: `getEpochSecret` compares their serializations.
 - The usages and labels (`mk_epoch_secret_usage`, `mk_group_secret_label`, …) are in
@@ -68,9 +68,9 @@ def toFin: EpochSecretType → Fin 9
   | .epochAuthenticator => 8
 
 public
-instance: LeftInverse toFin ofFin := ⟨by intro x; revert x; decide⟩
+instance: IsLeftInverse toFin ofFin := ⟨by intro x; revert x; decide⟩
 public
-instance: RightInverse toFin ofFin := ⟨by intro x; cases x <;> rfl⟩
+instance: IsRightInverse toFin ofFin := ⟨by intro x; cases x <;> rfl⟩
 
 end EpochSecretType
 
@@ -80,13 +80,13 @@ variable [HasSymbolicBytes]
 public
 def EpochSecretType.mf: NonExtensibleMessageFormat Bytes EpochSecretType :=
   .isomorphic (.fin8 9 (by decide)) EpochSecretType.ofFin EpochSecretType.toFin
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_epoch_secret_type_is_well_formed`. -/
 @[simp]
 public
 theorem EpochSecretType.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: EpochSecretType):
-  EpochSecretType.mf.wf pred x = True
+  EpochSecretType.mf.Wf pred x = True
 := by
   simp [EpochSecretType.mf]
 
@@ -109,9 +109,9 @@ def g: TreeKEMEpochSecret → EpochSecretType × GroupContext Bytes × Bytes × 
   fun { ty, context, confirmationTag, secret } => (ty, context, confirmationTag, secret)
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end TreeKEMEpochSecret
 
@@ -120,25 +120,25 @@ public
 def TreeKEMEpochSecret.mf: NonExtensibleMessageFormat Bytes TreeKEMEpochSecret :=
   .isomorphic (.prod EpochSecretType.mf (.prod GroupContext.mf (.prod .unboundedBytes .unboundedBytes)))
     TreeKEMEpochSecret.f TreeKEMEpochSecret.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_treekem_epoch_secret_is_well_formed`. -/
 @[simp]
 public
 theorem TreeKEMEpochSecret.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: TreeKEMEpochSecret):
-  TreeKEMEpochSecret.mf.wf pred x = (GroupContext.mf.wf pred x.context ∧ pred x.confirmationTag ∧ pred x.secret)
+  TreeKEMEpochSecret.mf.Wf pred x = (GroupContext.mf.Wf pred x.context ∧ pred x.confirmationTag ∧ pred x.secret)
 := by
   simp only [TreeKEMEpochSecret.mf, NonExtensibleMessageFormat.isomorphic.wf_eq, TreeKEMEpochSecret.g,
     NonExtensibleMessageFormat.prod.wf_eq, EpochSecretType.mf.wf_eq, NonExtensibleMessageFormat.unboundedBytes.wf_eq, true_and]
 
 /-- Port of `local_state_treekem_epoch_secret` (for its format). -/
 public
-instance TreeKEMEpochSecret.ps: ParseableSerializeableNE TreeKEMEpochSecret :=
-  .make TreeKEMEpochSecret.mf
+instance TreeKEMEpochSecret.ps: ParseableSerializableNonExtensible TreeKEMEpochSecret :=
+  .mk TreeKEMEpochSecret.mf
 
 /-! ## Traceful API -/
 
-variable [ExecTraceTypes] [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT TreeKEMEpochSecret)]
+variable [ExecTrace.Def] [ExecTrace has% PersistentLocalState.State TreeKEMEpochSecret]
 
 /-- Port of `store_epoch_secret`. Returns the handle of the new state. -/
 public

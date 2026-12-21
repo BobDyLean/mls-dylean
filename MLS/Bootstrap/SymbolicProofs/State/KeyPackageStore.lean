@@ -46,7 +46,7 @@ def KeyPackageStoreElemIsMine (me: Participant) (x: KeyPackageStoreElemPre): Pro
 
 section StateInvariant
 
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT KeyPackageStorePre)]
+variable [ExecTrace has% CompromisableState KeyPackageStorePre]
 
 /--
 Port of `bootstrap_key_package_store_state_pred`: the invariant of key package stores
@@ -54,13 +54,13 @@ Port of `bootstrap_key_package_store_state_pred`: the invariant of key package s
 -/
 public
 instance bootstrapKeyPackageStoreStateInv: CompromisableLocalStateInv KeyPackageStorePre where
-  invariant prin st tr :=
-    KeyPackageStorePre.mf.wf (Bytes.Publishable · tr) st ∧
+  Invariant prin st tr :=
+    KeyPackageStorePre.mf.Wf (Bytes.Publishable · tr) st ∧
     ∀ x ∈ st.elems, KeyPackageStoreElemIsMine prin x
-  invariant_later prin st tr1 tr2 := by
+  invariant_mono prin st tr1 tr2 := by
     grind
-  invariant_implies_KnowableBy prin st tr h := by
-    simp only [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf, Comparse.ParseableSerializeableNE.mf,
+  knowableBy_of_invariant prin st tr h := by
+    simp only [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf, Comparse.ParseableSerializableNonExtensible.mf,
       _root_.Comparse.NonExtensibleMessageFormat.toExtensible.wf_eq]
     exact wf_knowableBy_of_publishable KeyPackageStorePre.mf _ tr st h.1
 
@@ -91,10 +91,10 @@ end Lemmas
 
 section Proofs
 
-variable [TraceInvariant]
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT KeyPackageStorePre)]
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT KeyPackageStorePre)]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT KeyPackageStorePre)]
+variable [Trace.Invariant.Def]
+variable [ExecTrace has% CompromisableState KeyPackageStorePre]
+variable [ProofTrace has% CompromisableState KeyPackageStorePre]
+variable [Trace.Invariant has% CompromisableState KeyPackageStorePre]
 
 /-- Port of `initialize_key_package_store_proof`. -/
 @[instance]
@@ -107,7 +107,7 @@ theorem initializeKeyPackageStore.proof (me: Participant):
 := by
   unfold initializeKeyPackageStore
   step by
-    simp only [LocalStateInv.invariant, KeyPackageStorePre.mf.wf_eq]
+    simp only [LocalStateInv.Invariant, KeyPackageStorePre.mf.wf_eq]
     grind
   trivial
 
@@ -119,7 +119,7 @@ theorem extendKeyPackageStore.proof (me: Participant) (sid: Nat) (value: KeyPack
     (extendKeyPackageStore me sid value)
     (fun tr =>
       credentialToPrincipal value.keyPackage.tbs.leafNode.data.credential = some me ∧
-      (KeyPackage.mf TreeKEM.tkt).wf (Bytes.Publishable · tr) value.keyPackage
+      (KeyPackage.mf TreeKEM.tkt).Wf (Bytes.Publishable · tr) value.keyPackage
     )
     (fun _ _ => True)
 := by
@@ -131,7 +131,7 @@ theorem extendKeyPackageStore.proof (me: Participant) (sid: Nat) (value: KeyPack
     obtain ⟨-, hkp⟩ := ‹credentialToPrincipal _ = _ ∧ _›
     have := computeKeyPackageRef_knowableBy tr Label.pub value.keyPackage _ ‹_›
       (wf_knowableBy_of_publishable _ _ tr _ hkp)
-    simp only [LocalStateInv.invariant] at *
+    simp only [LocalStateInv.Invariant] at *
     simp only [KeyPackageStorePre.mf.wf_eq, KeyPackageStoreElemPre.mf.wf_eq, KeyPackageStoreKey.mf.wf_eq,
       KeyPackageStoreValuePre.mf.wf_eq] at *
     grind [KeyPackageStoreElemIsMine, Bytes.Publishable, Bytes.KnowableBy]
@@ -141,10 +141,10 @@ end Proofs
 
 section Lookup
 
-variable [TraceInvariant]
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT BootstrapInitKeyState)]
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT BootstrapInitKeyState)]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT BootstrapInitKeyState)]
+variable [Trace.Invariant.Def]
+variable [ExecTrace has% CompromisableState BootstrapInitKeyState]
+variable [ProofTrace has% CompromisableState BootstrapInitKeyState]
+variable [Trace.Invariant has% CompromisableState BootstrapInitKeyState]
 
 /-- Port of `key_package_store_value_pre_to_post_proof`. -/
 @[instance]
@@ -188,9 +188,9 @@ theorem keyPackageStorePreToPost.proof (me: Participant) (l: List KeyPackageStor
 
 section Store
 
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT KeyPackageStorePre)]
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT KeyPackageStorePre)]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT KeyPackageStorePre)]
+variable [ExecTrace has% CompromisableState KeyPackageStorePre]
+variable [ProofTrace has% CompromisableState KeyPackageStorePre]
+variable [Trace.Invariant has% CompromisableState KeyPackageStorePre]
 
 /-- Port of `get_store_lookup_function_proof`. -/
 @[instance]
@@ -205,7 +205,7 @@ theorem getStoreLookupFunction.proof (me: Participant) (sid: Nat):
   unfold getStoreLookupFunction
   step
   step by
-    simp only [LocalStateInv.invariant] at *
+    simp only [LocalStateInv.Invariant] at *
     grind
   step
   rename_i hf

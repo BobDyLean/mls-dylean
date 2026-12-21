@@ -25,26 +25,26 @@ open MLS MLS.TreeSync
 open DySlop.Map (Map MapPred)
 
 variable [HasSymbolicInvariants]
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT (Map UpdateCacheKey UpdateCacheValue))]
+variable [ExecTrace has% CompromisableState (Map UpdateCacheKey UpdateCacheValue)]
 
 /-- Port of `update_cache_pred`. -/
 public
 instance updateCachePred: MapPred UpdateCacheKey UpdateCacheValue where
-  pred tr me key _ :=
-    (LeafNode.mf tkt).wf (Bytes.Publishable · tr) key.leafNode ∧
+  Pred tr me key _ :=
+    (LeafNode.mf tkt).Wf (Bytes.Publishable · tr) key.leafNode ∧
     credentialToPrincipal key.leafNode.data.credential = some me
-  pred_later tr1 tr2 prin key value := by
+  pred_mono tr1 tr2 prin key value := by
     grind
   pred_knowable tr prin key value m _ h := by
-    show UpdateCacheKey.mf.wf _ _ ∧ UpdateCacheValue.mf.wf _ _
+    show UpdateCacheKey.mf.Wf _ _ ∧ UpdateCacheValue.mf.Wf _ _
     rw [UpdateCacheKey.mf.wf_eq, UpdateCacheValue.mf.wf_eq]
     exact ⟨wf_knowableBy_of_publishable (LeafNode.mf tkt) (label prin m) tr key.leafNode h.1, trivial⟩
 
 section Proofs
 
-variable [TraceInvariant]
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT (Map UpdateCacheKey UpdateCacheValue))]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT (Map UpdateCacheKey UpdateCacheValue))]
+variable [Trace.Invariant.Def]
+variable [ProofTrace has% CompromisableState (Map UpdateCacheKey UpdateCacheValue)]
+variable [Trace.Invariant has% CompromisableState (Map UpdateCacheKey UpdateCacheValue)]
 
 /-- Invariant of `initialize_update_cache` (DY*'s `initialize_map_invariant`). -/
 @[instance]
@@ -70,7 +70,7 @@ theorem findUpdateLeafSk.proof (me: Participant) (sid: Nat) (leafNode: LeafNode 
   unfold findUpdateLeafSk
   step
   step
-  simp only [MapPred.pred] at *
+  simp only [MapPred.Pred] at *
   grind
 
 /-- Port of `remember_update_leaf_sk_proof`. -/
@@ -80,7 +80,7 @@ theorem rememberUpdateLeafSk.proof (me: Participant) (sid: Nat) (leafNode: LeafN
   HoareTriple
     (rememberUpdateLeafSk me sid leafNode leafSkSid)
     (fun tr =>
-      (LeafNode.mf tkt).wf (Bytes.Publishable · tr) leafNode ∧
+      (LeafNode.mf tkt).Wf (Bytes.Publishable · tr) leafNode ∧
       credentialToPrincipal leafNode.data.credential = some me
     )
     (fun _ _ => True)

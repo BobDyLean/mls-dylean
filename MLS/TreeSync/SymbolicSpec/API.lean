@@ -46,15 +46,15 @@ The TreeKEM types `tkt` are an `outParam`, so that the entries which do not depe
 -/
 
 public
-class HasTreeSyncExecTrace [HasSymbolicBytes] [ExecTraceTypes] (tkt: outParam (TreeKEMTypes Bytes)) where
-  [traceExec0: ExecTraceTypes.Has Random.ExecEntryT]
-  [traceExec1: ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
-  [traceExec2: ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT (TreeSyncPublicState tkt))]
-  [traceExec3: ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT (Map AsCacheKey AsCacheValue))]
-  [traceExec4: ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT (Map GroupManagerKey GroupManagerValue))]
-  [traceExec5: ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT (Map (KeyPackage Bytes tkt) KeyPackageManagerValue))]
-  [traceExec6: ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (LeafNodeSignedEvent tkt))]
-  [traceExec7: ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (GroupHasTreeEvent tkt))]
+class HasTreeSyncExecTrace [HasSymbolicBytes] [ExecTrace.Def] (tkt: outParam (TreeKEMTypes Bytes)) where
+  [traceExec0: ExecTrace has% Random]
+  [traceExec1: ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
+  [traceExec2: ExecTrace has% PersistentLocalState.CompromisableState (TreeSyncPublicState tkt)]
+  [traceExec3: ExecTrace has% PersistentLocalState.CompromisableState (Map AsCacheKey AsCacheValue)]
+  [traceExec4: ExecTrace has% PersistentLocalState.CompromisableState (Map GroupManagerKey GroupManagerValue)]
+  [traceExec5: ExecTrace has% PersistentLocalState.CompromisableState (Map (KeyPackage Bytes tkt) KeyPackageManagerValue)]
+  [traceExec6: ExecTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
+  [traceExec7: ExecTrace has% ProtocolEvent (GroupHasTreeEvent tkt)]
 
 attribute [reducible, scoped instance] HasTreeSyncExecTrace.traceExec0
 attribute [reducible, scoped instance] HasTreeSyncExecTrace.traceExec1
@@ -74,7 +74,7 @@ open DY DY.Comparse
 open MLS MLS.TreeSync MLS.TreeSync.API
 open MLS.Bootstrap (KeyPackage)
 
-variable [HasSymbolicBytes] [ExecTraceTypes] {tkt: TreeKEMTypes Bytes} [HasTreeSyncExecTrace tkt]
+variable [HasSymbolicBytes] [ExecTrace.Def] {tkt: TreeKEMTypes Bytes} [HasTreeSyncExecTrace tkt]
 
 /-! ## Utility functions -/
 

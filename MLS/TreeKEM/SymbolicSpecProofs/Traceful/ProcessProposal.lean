@@ -19,7 +19,7 @@ open Comparse
 open DY DY.Comparse
 open MLS MLS.TreeSync MLS.TreeDEM
 
-variable [HasSymbolicInvariants] [TraceInvariant] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace] [HasTreeKEMProofTrace]
+variable [HasSymbolicInvariants] [Trace.Invariant.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace] [HasTreeKEMProofTrace]
 
 /-! ## Process a Proposal, proof -/
 

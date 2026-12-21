@@ -41,7 +41,7 @@ open DY DY.PersistentLocalState
 open MLS MLS.TreeSync MLS.TreeKEM.Symbolic.API.KeySchedule
 
 variable [HasSymbolicInvariants] [HasTreeKEMExecTrace]
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% CompromisableState TreeSyncSignatureKeyState]
 
 /-! ## Invariants -/
 
@@ -60,9 +60,9 @@ def TreesyncTreekemStateInvariantAux {leafIndex: Nat} (tr: ProofTrace) (me: Part
   treesyncTreekemStateRel treesync treekem ∧
 
   IAmInTreeAt me treesync.tree leafIndex ∧
-  GroupContext.mf.wf (Bytes.Publishable · tr) groupContext ∧
+  GroupContext.mf.Wf (Bytes.Publishable · tr) groupContext ∧
 
-  (TreeSync.mf tkt treesync.levels).wf (Bytes.Publishable · tr) treesync.tree ∧
+  (TreeSync.mf tkt treesync.levels).Wf (Bytes.Publishable · tr) treesync.tree ∧
   treesyncStateValid (dyAsp tr) treesync ∧
   IHaveVerifiedEveryLeafNode tr.erase me treesync.tree groupContext.groupId ∧
 
@@ -98,7 +98,7 @@ def TreesyncTreekemStateAllInvariants (tr: ProofTrace) (me: Participant) (st: Tr
 
 /-- `treesync_treekem_state_invariant_aux` stays true when the trace grows (MLS* uses SMT patterns). -/
 public
-theorem TreesyncTreekemStateInvariantAux_later {leafIndex: Nat} (tr1 tr2: ProofTrace) (me: Participant)
+theorem TreesyncTreekemStateInvariantAux.mono {leafIndex: Nat} (tr1 tr2: ProofTrace) (me: Participant)
   (groupContext: GroupContext Bytes) (treesync: TreeSyncState Bytes tkt DyAsToken groupContext.groupId)
   (treekem: TreeKEMTreeState Bytes leafIndex)
   : tr1 ≤ tr2 →
@@ -107,68 +107,68 @@ theorem TreesyncTreekemStateInvariantAux_later {leafIndex: Nat} (tr1 tr2: ProofT
 := by
   grind [TreesyncTreekemStateInvariantAux, treesyncStateValid]
 
-grind_pattern TreesyncTreekemStateInvariantAux_later =>
+grind_pattern TreesyncTreekemStateInvariantAux.mono =>
   tr1 ≤ tr2,
   TreesyncTreekemStateInvariantAux tr1 me groupContext treesync treekem
-grind_pattern [grind_later] TreesyncTreekemStateInvariantAux_later =>
+grind_pattern [grind_mono] TreesyncTreekemStateInvariantAux.mono =>
   tr1 ≤ tr2,
   TreesyncTreekemStateInvariantAux tr1 me groupContext treesync treekem
 
 /-- Port of `treesync_treekem_state_invariant_later`. -/
 public
-theorem TreesyncTreekemStateInvariant_later (tr1 tr2: ProofTrace) (me: Participant) (st: TreeSyncTreeKEMState)
+theorem TreesyncTreekemStateInvariant.mono (tr1 tr2: ProofTrace) (me: Participant) (st: TreeSyncTreeKEMState)
   : tr1 ≤ tr2 →
     TreesyncTreekemStateInvariant tr1 me st →
     TreesyncTreekemStateInvariant tr2 me st
 := by
   grind [TreesyncTreekemStateInvariant, TreesyncTreekemStateInvariantAux, treesyncStateValid]
 
-grind_pattern TreesyncTreekemStateInvariant_later => tr1 ≤ tr2, TreesyncTreekemStateInvariant tr1 me st
-grind_pattern [grind_later] TreesyncTreekemStateInvariant_later => tr1 ≤ tr2, TreesyncTreekemStateInvariant tr1 me st
+grind_pattern TreesyncTreekemStateInvariant.mono => tr1 ≤ tr2, TreesyncTreekemStateInvariant tr1 me st
+grind_pattern [grind_mono] TreesyncTreekemStateInvariant.mono => tr1 ≤ tr2, TreesyncTreekemStateInvariant tr1 me st
 
-omit [ExecTraceTypes.Has (CompromisableState.ExecEntryT TreeSyncSignatureKeyState)] in
+omit [ExecTrace has% CompromisableState TreeSyncSignatureKeyState] in
 /-- Port of `treesync_treekem_state_coarse_invariant_later`. -/
 public
-theorem TreesyncTreekemStateCoarseInvariant_later (tr1 tr2: ProofTrace) (me: Participant) (st: TreeSyncTreeKEMState)
+theorem TreesyncTreekemStateCoarseInvariant.mono (tr1 tr2: ProofTrace) (me: Participant) (st: TreeSyncTreeKEMState)
   : tr1 ≤ tr2 →
     TreesyncTreekemStateCoarseInvariant tr1 me st →
     TreesyncTreekemStateCoarseInvariant tr2 me st
 := by
   grind [TreesyncTreekemStateCoarseInvariant, TreekemKeyscheduleStateGood]
 
-grind_pattern TreesyncTreekemStateCoarseInvariant_later => tr1 ≤ tr2, TreesyncTreekemStateCoarseInvariant tr1 me st
-grind_pattern [grind_later] TreesyncTreekemStateCoarseInvariant_later =>
+grind_pattern TreesyncTreekemStateCoarseInvariant.mono => tr1 ≤ tr2, TreesyncTreekemStateCoarseInvariant tr1 me st
+grind_pattern [grind_mono] TreesyncTreekemStateCoarseInvariant.mono =>
   tr1 ≤ tr2,
   TreesyncTreekemStateCoarseInvariant tr1 me st
 
-omit [ExecTraceTypes.Has (CompromisableState.ExecEntryT TreeSyncSignatureKeyState)] in
+omit [ExecTrace has% CompromisableState TreeSyncSignatureKeyState] in
 /-- Port of `treesync_treekem_state_very_coarse_invariant_later`. -/
 public
-theorem TreesyncTreekemStateVeryCoarseInvariant_later (tr1 tr2: ProofTrace) (me: Participant) (st: TreeSyncTreeKEMState)
+theorem TreesyncTreekemStateVeryCoarseInvariant.mono (tr1 tr2: ProofTrace) (me: Participant) (st: TreeSyncTreeKEMState)
   : tr1 ≤ tr2 →
     TreesyncTreekemStateVeryCoarseInvariant tr1 me st →
     TreesyncTreekemStateVeryCoarseInvariant tr2 me st
 := by
   grind [TreesyncTreekemStateVeryCoarseInvariant]
 
-grind_pattern TreesyncTreekemStateVeryCoarseInvariant_later =>
+grind_pattern TreesyncTreekemStateVeryCoarseInvariant.mono =>
   tr1 ≤ tr2,
   TreesyncTreekemStateVeryCoarseInvariant tr1 me st
-grind_pattern [grind_later] TreesyncTreekemStateVeryCoarseInvariant_later =>
+grind_pattern [grind_mono] TreesyncTreekemStateVeryCoarseInvariant.mono =>
   tr1 ≤ tr2,
   TreesyncTreekemStateVeryCoarseInvariant tr1 me st
 
 /-- `treesync_treekem_state_all_invariants` stay true when the trace grows (MLS* uses SMT patterns). -/
 public
-theorem TreesyncTreekemStateAllInvariants_later (tr1 tr2: ProofTrace) (me: Participant) (st: TreeSyncTreeKEMState)
+theorem TreesyncTreekemStateAllInvariants.mono (tr1 tr2: ProofTrace) (me: Participant) (st: TreeSyncTreeKEMState)
   : tr1 ≤ tr2 →
     TreesyncTreekemStateAllInvariants tr1 me st →
     TreesyncTreekemStateAllInvariants tr2 me st
 := by
   grind [TreesyncTreekemStateAllInvariants]
 
-grind_pattern TreesyncTreekemStateAllInvariants_later => tr1 ≤ tr2, TreesyncTreekemStateAllInvariants tr1 me st
-grind_pattern [grind_later] TreesyncTreekemStateAllInvariants_later =>
+grind_pattern TreesyncTreekemStateAllInvariants.mono => tr1 ≤ tr2, TreesyncTreekemStateAllInvariants tr1 me st
+grind_pattern [grind_mono] TreesyncTreekemStateAllInvariants.mono =>
   tr1 ≤ tr2,
   TreesyncTreekemStateAllInvariants tr1 me st
 
@@ -185,7 +185,7 @@ def KeyscheduleStateKeysAreAuthenticated (st: TreeKEMKeyscheduleState Bytes): Pr
   KeyIsAuthenticatedByConfirmationTag .epochAuthenticator st.epochKeys.confirmationTag st.epochKeys.epochAuthenticator ∧
   KeyIsAuthenticatedByConfirmationTag .initSecret st.epochKeys.confirmationTag st.initSecret
 
-omit [HasTreeKEMExecTrace] [ExecTraceTypes.Has (CompromisableState.ExecEntryT TreeSyncSignatureKeyState)] in
+omit [HasTreeKEMExecTrace] [ExecTrace has% CompromisableState TreeSyncSignatureKeyState] in
 /-- Port of `treekem_keyschedule_state_auth_weak_exists_implies_key_is_authenticated_by_confirmation_tag`. -/
 public
 theorem TreekemKeyscheduleStateAuthWeakExists.keysAreAuthenticated (st: TreeKEMKeyscheduleState Bytes)
@@ -195,7 +195,7 @@ theorem TreekemKeyscheduleStateAuthWeakExists.keysAreAuthenticated (st: TreeKEMK
   exact ⟨⟨st, h, rfl, rfl⟩, ⟨st, h, rfl, rfl⟩, ⟨st, h, rfl, rfl⟩, ⟨st, h, rfl, rfl⟩,
     ⟨st, h, rfl, rfl⟩, ⟨st, h, rfl, rfl⟩, ⟨st, h, rfl, rfl⟩⟩
 
-omit [HasTreeKEMExecTrace] [ExecTraceTypes.Has (CompromisableState.ExecEntryT TreeSyncSignatureKeyState)] in
+omit [HasTreeKEMExecTrace] [ExecTrace has% CompromisableState TreeSyncSignatureKeyState] in
 /-- Port of `key_is_authenticated_by_confirmation_tag_implies_treekem_keyschedule_state_auth_weak_exists`. -/
 public
 theorem TreekemKeyscheduleStateAuthWeakExists.of_keysAreAuthenticated (st: TreeKEMKeyscheduleState Bytes)
@@ -225,7 +225,7 @@ theorem TreekemKeyscheduleStateAuthWeakExists.of_keysAreAuthenticated (st: TreeK
 /-- Port of `treesync_treekem_state_pred`: the invariant of the states of a principal in a group. -/
 public
 instance treesyncTreekemStateInv: CompromisableLocalStateInv BareTreeSyncTreeKEMState where
-  invariant me st tr :=
+  Invariant me st tr :=
     TreeSyncPublicStatePred tr st.treesync ∧
     TreeHasHash st.treesync.st.tree st.groupContext.treeHash.val ∧
 
@@ -237,7 +237,7 @@ instance treesyncTreekemStateInv: CompromisableLocalStateInv BareTreeSyncTreeKEM
     (leafAt st.treekem.tree st.leafIndex).isSome ∧
     IAmInTreeAt me st.treesync.st.tree st.leafIndex ∧
 
-    GroupContext.mf.wf (Bytes.Publishable · tr) st.groupContext ∧
+    GroupContext.mf.Wf (Bytes.Publishable · tr) st.groupContext ∧
     st.treekem.confirmationTag.Publishable tr ∧
 
     (∃ initSecret,
@@ -245,14 +245,14 @@ instance treesyncTreekemStateInv: CompromisableLocalStateInv BareTreeSyncTreeKEM
       IHavePreviousEpochEvent tr.erase me st.groupContext initSecret st.treesync.st.tree
     ) ∧
     IHaveVerifiedEveryLeafNode tr.erase me st.treesync.st.tree st.groupContext.groupId
-  invariant_later me st tr1 tr2 := by
+  invariant_mono me st tr1 tr2 := by
     grind
-  invariant_implies_KnowableBy me st tr h := by
+  knowableBy_of_invariant me st tr h := by
     obtain ⟨_, _, _, _, ⟨levels, tree⟩⟩ := st
     obtain ⟨hts, -, -, hrel, -, -, -, -, hgc, htag, -, -⟩ := h
     dsimp only at hrel
     obtain ⟨rfl, rfl⟩ := Sigma.mk.inj hrel
-    simp only [DY.Comparse.IsWellFormed, DY.Comparse.ParseableSerializeable.mf, DY.Comparse.ParseableSerializeableNE.mf,
+    simp only [DY.Comparse.IsWellFormed, DY.Comparse.ParseableSerializable.mf, DY.Comparse.ParseableSerializableNonExtensible.mf,
       NonExtensibleMessageFormat.toExtensible.wf_eq]
     apply wf_knowableBy_of_publishable
     rw [BareTreeSyncTreeKEMState.mf.wf_eq, BareTreeKEMState.mf.wf_eq]
@@ -266,13 +266,13 @@ attribute [local grind] TreekemKeyscheduleStateGood KeyscheduleStateKeysAreAuthe
 attribute [local grind] TreesyncTreekemStateAllInvariants TreesyncTreekemStateInvariant TreesyncTreekemStateInvariantAux
 attribute [local grind] TreesyncTreekemStateCoarseInvariant
 
-variable [TraceInvariant]
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT TreeKEMEpochSecret)]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT TreeKEMEpochSecret)]
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT TreeKEMNodeKeysState)]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT TreeKEMNodeKeysState)]
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT BareTreeSyncTreeKEMState)]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT BareTreeSyncTreeKEMState)]
+variable [Trace.Invariant.Def]
+variable [ProofTrace has% CompromisableState TreeKEMEpochSecret]
+variable [Trace.Invariant has% CompromisableState TreeKEMEpochSecret]
+variable [ProofTrace has% CompromisableState TreeKEMNodeKeysState]
+variable [Trace.Invariant has% CompromisableState TreeKEMNodeKeysState]
+variable [ProofTrace has% CompromisableState BareTreeSyncTreeKEMState]
+variable [Trace.Invariant has% CompromisableState BareTreeSyncTreeKEMState]
 
 /-- Port of `store_treesync_treekem_state_proof`. -/
 @[instance]
@@ -301,7 +301,7 @@ theorem storeTreesyncTreekemState.proof (me: Participant) (st: TreeSyncTreeKEMSt
   step
   step_intro
   step by
-    simp only [LocalStateInv.invariant, bareSt, confirmationTag, epochKeys, TreeSyncPublicStatePred]
+    simp only [LocalStateInv.Invariant, bareSt, confirmationTag, epochKeys, TreeSyncPublicStatePred]
     refine ⟨?_, ?_, trivial, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ⟨st.treekem.keyscheduleState.initSecret, ?_, ?_⟩, ?_⟩
       <;> grind [GroupContext.mf.wf_eq, TreesyncTreekemStateVeryCoarseInvariant, TreeKEMTreeState.Valid,
         treekemPrivInvariant, treesyncTreekemStateRel]
@@ -332,7 +332,7 @@ theorem getTreesyncTreekemState.proof (me: Participant) (sid: Nat):
     subst x
     obtain ⟨leafIndex, groupContext, mySignatureKeySid, ⟨groupId, ⟨levels, tree, tokens⟩⟩,
       ⟨_, _, _, _, _, _, _, _, _, _, _⟩⟩ := bareSt
-    simp only [confirmationTag, LocalStateInv.invariant] at *
+    simp only [confirmationTag, LocalStateInv.Invariant] at *
     obtain ⟨-, -, rfl, hrel, -⟩ := ‹TreeSyncPublicStatePred tr _ ∧ _›
     obtain ⟨rfl, rfl⟩ := Sigma.mk.inj hrel
     cases ‹groupContext.groupId = groupContext.groupId›

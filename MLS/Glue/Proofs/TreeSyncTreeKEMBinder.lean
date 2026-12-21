@@ -28,7 +28,7 @@ Port-specific differences:
   (MLS*'s `match … with | Success res -> … | _ -> True`).
 - Lemmas about the TreeKEM state that need the refinements of `treekem_tree_state`
   (e.g. `fully_truncate_state_rel`) take `stTk.Valid` as an hypothesis.
-- `is_well_formed_treesync_to_treekem` is `treesyncToTreekem_wf` (on `mf.wf`).
+- `is_well_formed_treesync_to_treekem` is `treesyncToTreekem_wf` (on `mf.Wf`).
 -/
 
 namespace MLS
@@ -205,8 +205,8 @@ theorem treesyncToTreekem_position {l: Nat} (t: TreeSync Bytes tkt l):
 /-- Port of `is_well_formed_treesync_to_treekem`. -/
 public
 theorem treesyncToTreekem_wf {l: Nat} (pred: Bytes → Prop) [BytesCompatiblePred pred] (t: TreeSync Bytes tkt l)
-  (h: (TreeSync.mf tkt l).wf pred t):
-  (TreeKEM.mf l).wf pred (treesyncToTreekem t)
+  (h: (TreeSync.mf tkt l).Wf pred t):
+  (TreeKEM.mf l).Wf pred (treesyncToTreekem t)
 := by
   induction t using Tree.leftRightInduction with
   | leaf t =>

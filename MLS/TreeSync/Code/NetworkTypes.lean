@@ -24,12 +24,12 @@ structure TreeKEMTypes (Bytes: Type) [BytesLike Bytes] where
   NodeContent: Type
   mfLeafContent: NonExtensibleMessageFormat Bytes LeafContent
   mfNodeContent: NonExtensibleMessageFormat Bytes NodeContent
-  [mfLeafContent_na: mfLeafContent.IsNonAmbiguous]
+  [mfLeafContent_na: mfLeafContent.IsUnambiguous]
   [mfLeafContent_ur: mfLeafContent.HasUniqueRepresentation]
-  [mfLeafContent_pc: mfLeafContent.ParseConsumes]
-  [mfNodeContent_na: mfNodeContent.IsNonAmbiguous]
+  [mfLeafContent_pc: mfLeafContent.IsConsuming]
+  [mfNodeContent_na: mfNodeContent.IsUnambiguous]
   [mfNodeContent_ur: mfNodeContent.HasUniqueRepresentation]
-  [mfNodeContent_pc: mfNodeContent.ParseConsumes]
+  [mfNodeContent_pc: mfNodeContent.IsConsuming]
 
 attribute [instance] TreeKEMTypes.mfLeafContent_na TreeKEMTypes.mfLeafContent_ur TreeKEMTypes.mfLeafContent_pc
 attribute [instance] TreeKEMTypes.mfNodeContent_na TreeKEMTypes.mfNodeContent_ur TreeKEMTypes.mfNodeContent_pc
@@ -67,22 +67,22 @@ def LeafNodeSource.toUInt8: LeafNodeSource → UInt8
   | .commit => 3
 
 public
-instance: SubsetLeftInverse LeafNodeSource.toUInt8 LeafNodeSource.ofUInt8 where
+instance: IsPartialLeftInverse LeafNodeSource.toUInt8 LeafNodeSource.ofUInt8 where
   left_inv n := by grind [LeafNodeSource.ofUInt8, LeafNodeSource.toUInt8]
 
 public
-instance: SubsetRightInverse LeafNodeSource.toUInt8 LeafNodeSource.ofUInt8 where
+instance: IsPartialRightInverse LeafNodeSource.toUInt8 LeafNodeSource.ofUInt8 where
   right_inv x := by cases x <;> rfl
 
 public
 def LeafNodeSource.mf: NonExtensibleMessageFormat Bytes LeafNodeSource :=
-  .subsetIsomorphic .uint8 LeafNodeSource.ofUInt8 LeafNodeSource.toUInt8
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+  .partiallyIsomorphic .uint8 LeafNodeSource.ofUInt8 LeafNodeSource.toUInt8
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem LeafNodeSource.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: LeafNodeSource):
-  (LeafNodeSource.mf (Bytes := Bytes)).wf pred x = True
+  (LeafNodeSource.mf (Bytes := Bytes)).Wf pred x = True
 := by
   simp [LeafNodeSource.mf]
 
@@ -126,9 +126,9 @@ def Capabilities.g:
     (versions, ciphersuites, extensions, proposals, credentials)
 
 public
-instance: LeftInverse (Capabilities.g (Bytes := Bytes)) Capabilities.f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (Capabilities.g (Bytes := Bytes)) Capabilities.f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (Capabilities.g (Bytes := Bytes)) Capabilities.f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (Capabilities.g (Bytes := Bytes)) Capabilities.f := ⟨by intro _; rfl⟩
 
 public
 def Capabilities.mf: NonExtensibleMessageFormat Bytes (Capabilities Bytes) :=
@@ -136,12 +136,12 @@ def Capabilities.mf: NonExtensibleMessageFormat Bytes (Capabilities Bytes) :=
     (.prod (MlsList.mf ProtocolVersion.mf) (.prod (MlsList.mf CipherSuite.mf)
       (.prod (MlsList.mf ExtensionType.mf) (.prod (MlsList.mf ProposalType.mf) (MlsList.mf CredentialType.mf)))))
     Capabilities.f Capabilities.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem Capabilities.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: Capabilities Bytes):
-  (Capabilities.mf (Bytes := Bytes)).wf pred x = True
+  (Capabilities.mf (Bytes := Bytes)).Wf pred x = True
 := by
   simp [Capabilities.mf]
 
@@ -167,19 +167,19 @@ def Lifetime.g: Lifetime → UInt64 × UInt64 :=
   fun { notBefore, notAfter } => (notBefore, notAfter)
 
 public
-instance: LeftInverse Lifetime.g Lifetime.f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse Lifetime.g Lifetime.f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse Lifetime.g Lifetime.f := ⟨by intro _; rfl⟩
+instance: IsRightInverse Lifetime.g Lifetime.f := ⟨by intro _; rfl⟩
 
 public
 def Lifetime.mf: NonExtensibleMessageFormat Bytes Lifetime :=
   .isomorphic (.prod .uint64BE .uint64BE) Lifetime.f Lifetime.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem Lifetime.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: Lifetime):
-  (Lifetime.mf (Bytes := Bytes)).wf pred x = True
+  (Lifetime.mf (Bytes := Bytes)).Wf pred x = True
 := by
   simp [Lifetime.mf]
 
@@ -243,9 +243,9 @@ def g: LeafNodeData Bytes tkt → Raw Bytes tkt :=
     (content, signatureKey, credential, capabilities, ⟨source, lifetime, parentHash, extensions⟩)
 
 public
-instance: LeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 
 end LeafNodeData
 
@@ -257,14 +257,14 @@ def LeafNodeData.mf (tkt: TreeKEMTypes Bytes): NonExtensibleMessageFormat Bytes 
         .prod (StaticOption.mf (source == .keyPackage) Lifetime.mf)
           (.prod (StaticOption.mf (source == .commit) MlsBytes.mf) (MlsList.mf Extension.mf))))))))
     LeafNodeData.f LeafNodeData.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem LeafNodeData.mf.wf_eq (tkt: TreeKEMTypes Bytes) (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: LeafNodeData Bytes tkt):
-  (LeafNodeData.mf tkt).wf pred x = (
-    tkt.mfLeafContent.wf pred x.content ∧ pred x.signatureKey.val ∧ Credential.mf.wf pred x.credential ∧
-    (∀ h, pred (x.parentHash.get h).val) ∧ ∀ e ∈ x.extensions.val, Extension.mf.wf pred e
+  (LeafNodeData.mf tkt).Wf pred x = (
+    tkt.mfLeafContent.Wf pred x.content ∧ pred x.signatureKey.val ∧ Credential.mf.Wf pred x.credential ∧
+    (∀ h, pred (x.parentHash.get h).val) ∧ ∀ e ∈ x.extensions.val, Extension.mf.Wf pred e
   )
 := by
   simp [LeafNodeData.mf, LeafNodeData.g]
@@ -287,9 +287,9 @@ def g: LeafNode Bytes tkt → LeafNodeData Bytes tkt × MlsBytes Bytes :=
   fun { data, signature } => (data, signature)
 
 public
-instance: LeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 
 end LeafNode
 
@@ -297,13 +297,13 @@ end LeafNode
 public
 def LeafNode.mf (tkt: TreeKEMTypes Bytes): NonExtensibleMessageFormat Bytes (LeafNode Bytes tkt) :=
   .isomorphic (.prod (LeafNodeData.mf tkt) MlsBytes.mf) LeafNode.f LeafNode.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem LeafNode.mf.wf_eq (tkt: TreeKEMTypes Bytes) (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: LeafNode Bytes tkt):
-  (LeafNode.mf tkt).wf pred x = (
-    (LeafNodeData.mf tkt).wf pred x.data ∧ pred x.signature.val
+  (LeafNode.mf tkt).Wf pred x = (
+    (LeafNodeData.mf tkt).Wf pred x.data ∧ pred x.signature.val
   )
 := by
   simp [LeafNode.mf, LeafNode.g]
@@ -368,9 +368,9 @@ def g: LeafNodeTBS Bytes tkt → Raw Bytes tkt :=
   fun { data, groupId, leafIndex } => ⟨data, groupId, leafIndex⟩
 
 public
-instance: LeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 
 end LeafNodeTBS
 
@@ -381,13 +381,13 @@ def LeafNodeTBS.mf (tkt: TreeKEMTypes Bytes): NonExtensibleMessageFormat Bytes (
       .prod (StaticOption.mf (data.source == .update || data.source == .commit) MlsBytes.mf)
         (StaticOption.mf (data.source == .update || data.source == .commit) .uint32BE)))
     LeafNodeTBS.f LeafNodeTBS.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem LeafNodeTBS.mf.wf_eq (tkt: TreeKEMTypes Bytes) (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: LeafNodeTBS Bytes tkt):
-  (LeafNodeTBS.mf tkt).wf pred x = (
-    (LeafNodeData.mf tkt).wf pred x.data ∧ ∀ h, pred (x.groupId.get h).val
+  (LeafNodeTBS.mf tkt).Wf pred x = (
+    (LeafNodeData.mf tkt).Wf pred x.data ∧ ∀ h, pred (x.groupId.get h).val
   )
 := by
   simp [LeafNodeTBS.mf, LeafNodeTBS.g]
@@ -421,22 +421,22 @@ def g: ParentNode Bytes tkt → tkt.NodeContent × MlsBytes Bytes × MlsList (No
   fun { content, parentHash, unmergedLeaves } => (content, parentHash, unmergedLeaves)
 
 public
-instance: LeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 
 end ParentNode
 
 public
 def ParentNode.mf (tkt: TreeKEMTypes Bytes): NonExtensibleMessageFormat Bytes (ParentNode Bytes tkt) :=
   .isomorphic (.prod tkt.mfNodeContent (.prod MlsBytes.mf (MlsList.mf .uint32BE))) ParentNode.f ParentNode.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem ParentNode.mf.wf_eq (tkt: TreeKEMTypes Bytes) (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: ParentNode Bytes tkt):
-  (ParentNode.mf tkt).wf pred x = (
-    tkt.mfNodeContent.wf pred x.content ∧ pred x.parentHash.val
+  (ParentNode.mf tkt).Wf pred x = (
+    tkt.mfNodeContent.Wf pred x.content ∧ pred x.parentHash.val
   )
 := by
   simp [ParentNode.mf, ParentNode.g]
@@ -470,22 +470,22 @@ def NodeType.toUInt8: NodeType → UInt8
   | .parent => 2
 
 public
-instance: SubsetLeftInverse NodeType.toUInt8 NodeType.ofUInt8 where
+instance: IsPartialLeftInverse NodeType.toUInt8 NodeType.ofUInt8 where
   left_inv n := by grind [NodeType.ofUInt8, NodeType.toUInt8]
 
 public
-instance: SubsetRightInverse NodeType.toUInt8 NodeType.ofUInt8 where
+instance: IsPartialRightInverse NodeType.toUInt8 NodeType.ofUInt8 where
   right_inv x := by cases x <;> rfl
 
 public
 def NodeType.mf: NonExtensibleMessageFormat Bytes NodeType :=
-  .subsetIsomorphic .uint8 NodeType.ofUInt8 NodeType.toUInt8
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+  .partiallyIsomorphic .uint8 NodeType.ofUInt8 NodeType.toUInt8
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem NodeType.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: NodeType):
-  (NodeType.mf (Bytes := Bytes)).wf pred x = True
+  (NodeType.mf (Bytes := Bytes)).Wf pred x = True
 := by
   simp [NodeType.mf]
 
@@ -522,7 +522,7 @@ def internalType.mf (tkt: TreeKEMTypes Bytes): (t: NodeType) → NonExtensibleMe
   | .parent => ParentNode.mf tkt
 
 public
-instance: ∀ t, (internalType.mf tkt t).IsNonAmbiguous
+instance: ∀ t, (internalType.mf tkt t).IsUnambiguous
   | .leaf | .parent => by
     dsimp only [internalType.mf, internalType]
     infer_instance
@@ -544,24 +544,24 @@ def g: Node Bytes tkt → (t: NodeType) × internalType Bytes tkt t
   | .parent x => ⟨.parent, x⟩
 
 public
-instance: LeftInverse (g (tkt := tkt)) f := ⟨by intro ⟨t, _⟩; cases t <;> rfl⟩
+instance: IsLeftInverse (g (tkt := tkt)) f := ⟨by intro ⟨t, _⟩; cases t <;> rfl⟩
 public
-instance: RightInverse (g (tkt := tkt)) f := ⟨by intro x; cases x <;> rfl⟩
+instance: IsRightInverse (g (tkt := tkt)) f := ⟨by intro x; cases x <;> rfl⟩
 
 end Node
 
 public
 def Node.mf (tkt: TreeKEMTypes Bytes): NonExtensibleMessageFormat Bytes (Node Bytes tkt) :=
   .isomorphic (.sigma NodeType.mf (Node.internalType.mf tkt)) Node.f Node.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem Node.mf.wf_eq (tkt: TreeKEMTypes Bytes) (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: Node Bytes tkt):
-  (Node.mf tkt).wf pred x = (
+  (Node.mf tkt).Wf pred x = (
     match x with
-    | .leaf ln => (LeafNode.mf tkt).wf pred ln
-    | .parent pn => (ParentNode.mf tkt).wf pred pn
+    | .leaf ln => (LeafNode.mf tkt).Wf pred ln
+    | .parent pn => (ParentNode.mf tkt).Wf pred pn
   )
 := by
   cases x <;> simp [Node.mf, Node.g] <;> simp [Node.internalType.mf, Node.internalType]
@@ -576,12 +576,12 @@ abbrev RatchetTree (Bytes: Type) [BytesLike Bytes] (tkt: TreeKEMTypes Bytes) :=
 public
 def RatchetTree.mf (tkt: TreeKEMTypes Bytes): NonExtensibleMessageFormat Bytes (RatchetTree Bytes tkt) :=
   MlsList.mf (MlsOption.mf (Node.mf tkt))
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem RatchetTree.mf.wf_eq (tkt: TreeKEMTypes Bytes) (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: RatchetTree Bytes tkt):
-  (RatchetTree.mf tkt).wf pred x = ∀ n ∈ x.val, (MlsOption.mf (Node.mf tkt)).wf pred n
+  (RatchetTree.mf tkt).Wf pred x = ∀ n ∈ x.val, (MlsOption.mf (Node.mf tkt)).Wf pred n
 := by
   simp [RatchetTree.mf]
 

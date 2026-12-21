@@ -21,7 +21,7 @@ public
 theorem computeKeyPackageRef_knowableBy (tr: ProofTrace) (l: Label) (keyPackage: KeyPackage Bytes TreeKEM.tkt)
   (res: KeyPackageRef Bytes)
   (h: computeKeyPackageRef keyPackage = .success res)
-  (hkp: (KeyPackage.mf TreeKEM.tkt).wf (Bytes.KnowableBy l · tr) keyPackage):
+  (hkp: (KeyPackage.mf TreeKEM.tkt).Wf (Bytes.KnowableBy l · tr) keyPackage):
   res.val.KnowableBy l tr
 := by
   simp only [computeKeyPackageRef, Result.bind_eq_success, mkMlsBytes_eq_success] at h

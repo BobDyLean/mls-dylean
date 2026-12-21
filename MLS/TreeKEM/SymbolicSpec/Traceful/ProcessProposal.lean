@@ -17,7 +17,7 @@ open Comparse
 open DY DY.Comparse
 open MLS MLS.TreeDEM
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [HasTreeKEMExecTrace]
+variable [HasSymbolicBytes] [ExecTrace.Def] [HasTreeKEMExecTrace]
 
 /-! ## Process a Proposal -/
 

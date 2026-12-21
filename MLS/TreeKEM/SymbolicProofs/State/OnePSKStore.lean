@@ -27,8 +27,8 @@ open MLS
 
 section Labels
 
-variable [HasSymbolicBytes] [ExecTraceTypes]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT OnePskState)]
+variable [HasSymbolicBytes] [ExecTrace.Def]
+variable [ExecTrace has% PersistentLocalState.CompromisableState OnePskState]
 
 /--
 Port of `psk_label` (with `psk_label_input`):
@@ -38,34 +38,34 @@ when a PSK state of `prin` with this identifier is compromised.
 @[expose]
 public
 def pskLabel (prin: Participant) (pskId: PreSharedKeyIdShort): Label where
-  isCorrupt tr := ∃ psk, PersistentLocalState.LocalStateCompromised prin ({ pskId, psk }: OnePskState) tr
+  IsCorrupt tr := ∃ psk, PersistentLocalState.LocalStateCompromised prin ({ pskId, psk }: OnePskState) tr
 
 end Labels
 
 section StateInvariant
 
 variable [HasSymbolicInvariants]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT OnePskState)]
+variable [ExecTrace has% PersistentLocalState.CompromisableState OnePskState]
 
 /-- Port of `one_psk_state_pred`: the invariant of PSK states. -/
 public
 instance onePskStateInv: PersistentLocalState.CompromisableLocalStateInv OnePskState where
-  invariant me st tr :=
-    PreSharedKeyIdShort.mf.wf (Bytes.Publishable · tr) st.pskId ∧
+  Invariant me st tr :=
+    PreSharedKeyIdShort.mf.Wf (Bytes.Publishable · tr) st.pskId ∧
     st.psk.KnowableBy (pskLabel me st.pskId) tr
-  invariant_later me st tr1 tr2 := by
+  invariant_mono me st tr1 tr2 := by
     grind
-  invariant_implies_KnowableBy me st tr h := by
+  knowableBy_of_invariant me st tr h := by
     obtain ⟨pskId, psk⟩ := st
-    have hflow: (pskLabel me pskId).canFlow
+    have hflow: (pskLabel me pskId).CanFlow
         (PersistentLocalState.label me ({ pskId, psk }: OnePskState)) tr.erase := by
-      simp only [Label.canFlow, pskLabel]
+      simp only [Label.CanFlow, pskLabel]
       grind
     have := wf_knowableBy_of_publishable PreSharedKeyIdShort.mf
       (PersistentLocalState.label me ({ pskId, psk }: OnePskState)) tr pskId h.1
-    simp only [DY.Comparse.IsWellFormed, DY.Comparse.ParseableSerializeable.mf, DY.Comparse.ParseableSerializeableNE.mf,
+    simp only [DY.Comparse.IsWellFormed, DY.Comparse.ParseableSerializable.mf, DY.Comparse.ParseableSerializableNonExtensible.mf,
       NonExtensibleMessageFormat.toExtensible.wf_eq, OnePskState.mf.wf_eq]
-    grind [Bytes.KnowableBy, canFlowTrans]
+    grind [Bytes.KnowableBy, Label.canFlow_trans]
 
 end StateInvariant
 
@@ -73,10 +73,10 @@ section Proofs
 
 open PersistentLocalState
 
-variable [HasSymbolicInvariants] [TraceInvariant]
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT OnePskState)]
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT OnePskState)]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT OnePskState)]
+variable [HasSymbolicInvariants] [Trace.Invariant.Def]
+variable [ExecTrace has% CompromisableState OnePskState]
+variable [ProofTrace has% CompromisableState OnePskState]
+variable [Trace.Invariant has% CompromisableState OnePskState]
 
 /-- Port of `get_psk_proof`. -/
 @[instance]
@@ -90,7 +90,7 @@ theorem getPsk.proof (me: Participant) (pskSid: Nat):
   unfold getPsk
   step
   step
-  simp only [LocalStateInv.invariant] at *
+  simp only [LocalStateInv.Invariant] at *
   grind
 
 /-- Port of `store_psk_proof`. -/
@@ -100,14 +100,14 @@ theorem storePsk.proof (me: Participant) (pskId: PreSharedKeyIdShort) (psk: Byte
   HoareTriple
     (storePsk me pskId psk)
     (fun tr =>
-      PreSharedKeyIdShort.mf.wf (Bytes.Publishable · tr) pskId ∧
+      PreSharedKeyIdShort.mf.Wf (Bytes.Publishable · tr) pskId ∧
       psk.KnowableBy (pskLabel me pskId) tr
     )
     (fun _ _ => True)
 := by
   unfold storePsk
   step by
-    simp only [LocalStateInv.invariant]
+    simp only [LocalStateInv.Invariant]
     grind
   trivial
 

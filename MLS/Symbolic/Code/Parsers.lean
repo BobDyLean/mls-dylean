@@ -32,9 +32,9 @@ def leafG: BareTree Leaf Node 0 → Leaf
   | .leaf x => x
 
 public
-instance: LeftInverse (leafG (Leaf := Leaf) (Node := Node)) leafF := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (leafG (Leaf := Leaf) (Node := Node)) leafF := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (leafG (Leaf := Leaf) (Node := Node)) leafF := ⟨by intro x; cases x; rfl⟩
+instance: IsRightInverse (leafG (Leaf := Leaf) (Node := Node)) leafF := ⟨by intro x; cases x; rfl⟩
 
 /-- Port of `tree_internal_node` (with its fields `left`, `data`, `right`, in this order). -/
 public
@@ -46,9 +46,9 @@ def nodeG {l: Nat}: BareTree Leaf Node (l+1) → BareTree Leaf Node l × Node ×
   | .node data left right => (left, data, right)
 
 public
-instance {l: Nat}: LeftInverse (nodeG (Leaf := Leaf) (Node := Node) (l := l)) nodeF := ⟨by intro _; rfl⟩
+instance {l: Nat}: IsLeftInverse (nodeG (Leaf := Leaf) (Node := Node) (l := l)) nodeF := ⟨by intro _; rfl⟩
 public
-instance {l: Nat}: RightInverse (nodeG (Leaf := Leaf) (Node := Node) (l := l)) nodeF := ⟨by intro x; cases x; rfl⟩
+instance {l: Nat}: IsRightInverse (nodeG (Leaf := Leaf) (Node := Node) (l := l)) nodeF := ⟨by intro x; cases x; rfl⟩
 
 end BareTree
 
@@ -67,11 +67,11 @@ namespace BareTree.mf
 variable (mfLeaf: NonExtensibleMessageFormat Bytes Leaf) (mfNode: NonExtensibleMessageFormat Bytes Node)
 
 public
-instance [mfLeaf.IsNonAmbiguous] [mfNode.IsNonAmbiguous]:
-  ∀ l, (BareTree.mf mfLeaf mfNode l).IsNonAmbiguous
+instance [mfLeaf.IsUnambiguous] [mfNode.IsUnambiguous]:
+  ∀ l, (BareTree.mf mfLeaf mfNode l).IsUnambiguous
   | 0 => by dsimp only [BareTree.mf]; infer_instance
   | l+1 => by
-    have := instIsNonAmbiguous l
+    have := instIsUnambiguous l
     dsimp only [BareTree.mf]
     infer_instance
 
@@ -85,11 +85,11 @@ instance [mfLeaf.HasUniqueRepresentation] [mfNode.HasUniqueRepresentation]:
     infer_instance
 
 public
-instance [mfLeaf.ParseConsumes]:
-  ∀ l, (BareTree.mf mfLeaf mfNode l).ParseConsumes
+instance [mfLeaf.IsConsuming]:
+  ∀ l, (BareTree.mf mfLeaf mfNode l).IsConsuming
   | 0 => by dsimp only [BareTree.mf]; infer_instance
   | l+1 => by
-    have := instParseConsumes l
+    have := instIsConsuming l
     dsimp only [BareTree.mf]
     infer_instance
 
@@ -97,7 +97,7 @@ instance [mfLeaf.ParseConsumes]:
 @[simp]
 public
 theorem wf_leaf (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: Leaf):
-  (BareTree.mf mfLeaf mfNode 0).wf pred (.leaf x) = mfLeaf.wf pred x
+  (BareTree.mf mfLeaf mfNode 0).Wf pred (.leaf x) = mfLeaf.Wf pred x
 := by
   simp [BareTree.mf, BareTree.leafG]
 
@@ -106,8 +106,8 @@ theorem wf_leaf (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: Leaf):
 public
 theorem wf_node {l: Nat} (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: Node) (left right: BareTree Leaf Node l):
-  (BareTree.mf mfLeaf mfNode (l+1)).wf pred (.node x left right) = (
-    mfNode.wf pred x ∧ (BareTree.mf mfLeaf mfNode l).wf pred left ∧ (BareTree.mf mfLeaf mfNode l).wf pred right
+  (BareTree.mf mfLeaf mfNode (l+1)).Wf pred (.node x left right) = (
+    mfNode.Wf pred x ∧ (BareTree.mf mfLeaf mfNode l).Wf pred left ∧ (BareTree.mf mfLeaf mfNode l).Wf pred right
   )
 := by
   simp only [BareTree.mf, NonExtensibleMessageFormat.isomorphic.wf_eq, BareTree.nodeG,
@@ -127,9 +127,9 @@ def g {l: Nat}: Tree Leaf Node l → Nat × BareTree Leaf Node l :=
   fun { position, bareTree } => (position, bareTree)
 
 public
-instance {l: Nat}: LeftInverse (g (Leaf := Leaf) (Node := Node) (l := l)) f := ⟨by intro _; rfl⟩
+instance {l: Nat}: IsLeftInverse (g (Leaf := Leaf) (Node := Node) (l := l)) f := ⟨by intro _; rfl⟩
 public
-instance {l: Nat}: RightInverse (g (Leaf := Leaf) (Node := Node) (l := l)) f := ⟨by intro _; rfl⟩
+instance {l: Nat}: IsRightInverse (g (Leaf := Leaf) (Node := Node) (l := l)) f := ⟨by intro _; rfl⟩
 
 end Tree
 
@@ -146,7 +146,7 @@ namespace Tree.mf
 variable (mfLeaf: NonExtensibleMessageFormat Bytes Leaf) (mfNode: NonExtensibleMessageFormat Bytes Node)
 
 public
-instance (l: Nat) [mfLeaf.IsNonAmbiguous] [mfNode.IsNonAmbiguous]: (Tree.mf mfLeaf mfNode l).IsNonAmbiguous := by
+instance (l: Nat) [mfLeaf.IsUnambiguous] [mfNode.IsUnambiguous]: (Tree.mf mfLeaf mfNode l).IsUnambiguous := by
   dsimp only [Tree.mf]
   infer_instance
 
@@ -158,14 +158,14 @@ instance (l: Nat) [mfLeaf.HasUniqueRepresentation] [mfNode.HasUniqueRepresentati
   infer_instance
 
 public
-instance (l: Nat): (Tree.mf mfLeaf mfNode l).ParseConsumes := by
+instance (l: Nat): (Tree.mf mfLeaf mfNode l).IsConsuming := by
   dsimp only [Tree.mf]
   infer_instance
 
 /-- Not `@[simp]`: use `wf_pack_leaf` / `wf_pack_node` (and `wf_zero` / `wf_succ`) on trees built from views. -/
 public
 theorem wf_eq {l: Nat} (pred: Bytes → Prop) [BytesCompatiblePred pred] (t: Tree Leaf Node l):
-  (Tree.mf mfLeaf mfNode l).wf pred t = (BareTree.mf mfLeaf mfNode l).wf pred t.bareTree
+  (Tree.mf mfLeaf mfNode l).Wf pred t = (BareTree.mf mfLeaf mfNode l).Wf pred t.bareTree
 := by
   simp [Tree.mf, Tree.g]
 
@@ -173,7 +173,7 @@ theorem wf_eq {l: Nat} (pred: Bytes → Prop) [BytesCompatiblePred pred] (t: Tre
 @[simp]
 public
 theorem wf_pack_leaf (pred: Bytes → Prop) [BytesCompatiblePred pred] (content: Leaf) (position: Nat):
-  (Tree.mf mfLeaf mfNode 0).wf pred (LeftRightView.leaf content position).pack = mfLeaf.wf pred content
+  (Tree.mf mfLeaf mfNode 0).Wf pred (LeftRightView.leaf content position).pack = mfLeaf.Wf pred content
 := by
   simp [LeftRightView.pack, wf_eq]
 
@@ -182,8 +182,8 @@ theorem wf_pack_leaf (pred: Bytes → Prop) [BytesCompatiblePred pred] (content:
 public
 theorem wf_pack_node {l: Nat} (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (content: Node) (left right: Tree Leaf Node l):
-  (Tree.mf mfLeaf mfNode (l+1)).wf pred (LeftRightView.node content left right).pack = (
-    mfNode.wf pred content ∧ (Tree.mf mfLeaf mfNode l).wf pred left ∧ (Tree.mf mfLeaf mfNode l).wf pred right
+  (Tree.mf mfLeaf mfNode (l+1)).Wf pred (LeftRightView.node content left right).pack = (
+    mfNode.Wf pred content ∧ (Tree.mf mfLeaf mfNode l).Wf pred left ∧ (Tree.mf mfLeaf mfNode l).Wf pred right
   )
 := by
   simp [LeftRightView.pack, wf_eq]
@@ -192,7 +192,7 @@ theorem wf_pack_node {l: Nat} (pred: Bytes → Prop) [BytesCompatiblePred pred]
 @[simp]
 public
 theorem wf_pack_childSibling_leaf (pred: Bytes → Prop) [BytesCompatiblePred pred] (content: Leaf) (position: Nat):
-  (Tree.mf mfLeaf mfNode 0).wf pred (ChildSiblingView.leaf content position).pack = mfLeaf.wf pred content
+  (Tree.mf mfLeaf mfNode 0).Wf pred (ChildSiblingView.leaf content position).pack = mfLeaf.Wf pred content
 := by
   simp [ChildSiblingView.pack]
 
@@ -201,8 +201,8 @@ theorem wf_pack_childSibling_leaf (pred: Bytes → Prop) [BytesCompatiblePred pr
 public
 theorem wf_pack_childSibling_node {l: Nat} (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (content: Node) (child sibling: Tree Leaf Node l):
-  (Tree.mf mfLeaf mfNode (l+1)).wf pred (ChildSiblingView.node content child sibling).pack = (
-    mfNode.wf pred content ∧ (Tree.mf mfLeaf mfNode l).wf pred child ∧ (Tree.mf mfLeaf mfNode l).wf pred sibling
+  (Tree.mf mfLeaf mfNode (l+1)).Wf pred (ChildSiblingView.node content child sibling).pack = (
+    mfNode.Wf pred content ∧ (Tree.mf mfLeaf mfNode l).Wf pred child ∧ (Tree.mf mfLeaf mfNode l).Wf pred sibling
   )
 := by
   simp only [ChildSiblingView.pack]
@@ -211,7 +211,7 @@ theorem wf_pack_childSibling_node {l: Nat} (pred: Bytes → Prop) [BytesCompatib
 /-- Well-formedness of a leaf, through its projections. -/
 public
 theorem wf_zero (pred: Bytes → Prop) [BytesCompatiblePred pred] (t: Tree Leaf Node 0):
-  (Tree.mf mfLeaf mfNode 0).wf pred t = mfLeaf.wf pred t.leafContent
+  (Tree.mf mfLeaf mfNode 0).Wf pred t = mfLeaf.Wf pred t.leafContent
 := by
   obtain ⟨_, bt⟩ := t
   cases bt
@@ -220,8 +220,8 @@ theorem wf_zero (pred: Bytes → Prop) [BytesCompatiblePred pred] (t: Tree Leaf 
 /-- Well-formedness of a node, through its projections. -/
 public
 theorem wf_succ {l: Nat} (pred: Bytes → Prop) [BytesCompatiblePred pred] (t: Tree Leaf Node (l+1)):
-  (Tree.mf mfLeaf mfNode (l+1)).wf pred t = (
-    mfNode.wf pred t.nodeContent ∧ (Tree.mf mfLeaf mfNode l).wf pred t.left ∧ (Tree.mf mfLeaf mfNode l).wf pred t.right
+  (Tree.mf mfLeaf mfNode (l+1)).Wf pred t = (
+    mfNode.Wf pred t.nodeContent ∧ (Tree.mf mfLeaf mfNode l).Wf pred t.left ∧ (Tree.mf mfLeaf mfNode l).Wf pred t.right
   )
 := by
   obtain ⟨_, bt⟩ := t
@@ -243,9 +243,9 @@ def leafG: Path Leaf Node 0 → Leaf
   | .leaf x => x
 
 public
-instance: LeftInverse (leafG (Leaf := Leaf) (Node := Node)) leafF := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (leafG (Leaf := Leaf) (Node := Node)) leafF := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (leafG (Leaf := Leaf) (Node := Node)) leafF := ⟨by intro x; cases x; rfl⟩
+instance: IsRightInverse (leafG (Leaf := Leaf) (Node := Node)) leafF := ⟨by intro x; cases x; rfl⟩
 
 /-- Port of `path_internal_node` (with its fields `data`, `next`, in this order). -/
 public
@@ -257,9 +257,9 @@ def nodeG {l: Nat}: Path Leaf Node (l+1) → Node × Path Leaf Node l
   | .node data next => (data, next)
 
 public
-instance {l: Nat}: LeftInverse (nodeG (Leaf := Leaf) (Node := Node) (l := l)) nodeF := ⟨by intro _; rfl⟩
+instance {l: Nat}: IsLeftInverse (nodeG (Leaf := Leaf) (Node := Node) (l := l)) nodeF := ⟨by intro _; rfl⟩
 public
-instance {l: Nat}: RightInverse (nodeG (Leaf := Leaf) (Node := Node) (l := l)) nodeF := ⟨by intro x; cases x; rfl⟩
+instance {l: Nat}: IsRightInverse (nodeG (Leaf := Leaf) (Node := Node) (l := l)) nodeF := ⟨by intro x; cases x; rfl⟩
 
 end Path
 
@@ -275,11 +275,11 @@ namespace Path.mf
 variable (mfLeaf: NonExtensibleMessageFormat Bytes Leaf) (mfNode: NonExtensibleMessageFormat Bytes Node)
 
 public
-instance [mfLeaf.IsNonAmbiguous] [mfNode.IsNonAmbiguous]:
-  ∀ l, (Path.mf mfLeaf mfNode l).IsNonAmbiguous
+instance [mfLeaf.IsUnambiguous] [mfNode.IsUnambiguous]:
+  ∀ l, (Path.mf mfLeaf mfNode l).IsUnambiguous
   | 0 => by dsimp only [Path.mf]; infer_instance
   | l+1 => by
-    have := instIsNonAmbiguous l
+    have := instIsUnambiguous l
     dsimp only [Path.mf]
     infer_instance
 
@@ -293,11 +293,11 @@ instance [mfLeaf.HasUniqueRepresentation] [mfNode.HasUniqueRepresentation]:
     infer_instance
 
 public
-instance [mfLeaf.ParseConsumes]:
-  ∀ l, (Path.mf mfLeaf mfNode l).ParseConsumes
+instance [mfLeaf.IsConsuming]:
+  ∀ l, (Path.mf mfLeaf mfNode l).IsConsuming
   | 0 => by dsimp only [Path.mf]; infer_instance
   | l+1 => by
-    have := instParseConsumes l
+    have := instIsConsuming l
     dsimp only [Path.mf]
     infer_instance
 
@@ -305,7 +305,7 @@ instance [mfLeaf.ParseConsumes]:
 @[simp]
 public
 theorem wf_leaf (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: Leaf):
-  (Path.mf mfLeaf mfNode 0).wf pred (.leaf x) = mfLeaf.wf pred x
+  (Path.mf mfLeaf mfNode 0).Wf pred (.leaf x) = mfLeaf.Wf pred x
 := by
   simp [Path.mf, Path.leafG]
 
@@ -313,7 +313,7 @@ theorem wf_leaf (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: Leaf):
 @[simp]
 public
 theorem wf_node {l: Nat} (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: Node) (next: Path Leaf Node l):
-  (Path.mf mfLeaf mfNode (l+1)).wf pred (.node x next) = (mfNode.wf pred x ∧ (Path.mf mfLeaf mfNode l).wf pred next)
+  (Path.mf mfLeaf mfNode (l+1)).Wf pred (.node x next) = (mfNode.Wf pred x ∧ (Path.mf mfLeaf mfNode l).Wf pred next)
 := by
   simp [Path.mf, Path.nodeG]
 

@@ -40,21 +40,21 @@ The top-level protocol provides them after combining the corresponding instances
 
 public
 class HasSymbolicBytes where
-  [bytesFunc: BytesFunctor]
-  [bytesFunc0: BytesFunctor.Has DY.Literal.SubF]
-  [bytesFunc1: BytesFunctor.Has DY.Concat.SubF]
-  [bytesFunc2: BytesFunctor.Has DY.Hash.SubF]
-  [bytesFunc3: BytesFunctor.Has DySlop.KdfExtract.SubF]
-  [bytesFunc4: BytesFunctor.Has DySlop.KdfExpand.SubF]
-  [bytesFunc5: BytesFunctor.Has DySlop.Kem.SubF]
-  [bytesFunc6: BytesFunctor.Has DySlop.Signature.SubF]
-  [bytesFunc7: BytesFunctor.Has DySlop.Aead.SubF]
-  [bytesFunc8: BytesFunctor.Has DySlop.Mac.SubF]
-  [bytesFunc9: BytesFunctor.Has DY.Random.SubF]
-  [bytesLen: BytesLength]
-  [bytesLen0: BytesLength.Has DY.Literal.SubF.length]
-  [bytesLen1: BytesLength.Has DY.Concat.SubF.length]
-  [bytesLen2: BytesLength.Has DY.Hash.SubF.length]
+  [bytesFunc: Bytes.Def]
+  [bytesFunc0: Bytes has% DY.Literal]
+  [bytesFunc1: Bytes has% DY.Concat]
+  [bytesFunc2: Bytes has% DY.Hash]
+  [bytesFunc3: Bytes has% DySlop.KdfExtract]
+  [bytesFunc4: Bytes has% DySlop.KdfExpand]
+  [bytesFunc5: Bytes has% DySlop.Kem]
+  [bytesFunc6: Bytes has% DySlop.Signature]
+  [bytesFunc7: Bytes has% DySlop.Aead]
+  [bytesFunc8: Bytes has% DySlop.Mac]
+  [bytesFunc9: Bytes has% DY.Random]
+  [bytesLen: Bytes.length.Def]
+  [bytesLen0: Bytes.length has% DY.Literal]
+  [bytesLen1: Bytes.length has% DY.Concat]
+  [bytesLen2: Bytes.length has% DY.Hash]
 
 attribute [reducible, scoped instance] HasSymbolicBytes.bytesFunc
 attribute [reducible, scoped instance] HasSymbolicBytes.bytesFunc0
@@ -77,24 +77,24 @@ public scoped instance [HasSymbolicBytes]: DySlop.HPKE.HasHpkeBytes where
 
 public
 class HasSymbolicInvariants extends HasSymbolicBytes where
-  [execTraceTypes: ExecTraceTypes]
-  [proofTraceTypes: ProofTraceTypes]
+  [execTraceTypes: ExecTrace.Def]
+  [proofTraceTypes: ProofTrace.Def]
   [signPred: DySlop.Signature.SignPred]
   [kdfExpandUsage: DySlop.KdfExpand.KdfExpandUsage]
   [hpkePred: DySlop.HPKE.HpkePred]
   [aeadPred: DySlop.Aead.AeadPred]
   [macPred: DySlop.Mac.MacPred]
-  [bytesInv: BytesInvariants]
-  [bytesInvProofs: BytesInvariantsProofs]
-  [bytesInv0: BytesInvariants.Has DY.Literal.invariants]
-  [bytesInv1: BytesInvariants.Has DY.Concat.invariants]
-  [bytesInv2: BytesInvariants.Has DySlop.KdfExpand.invariants]
-  [bytesInv3: BytesInvariants.Has DySlop.Kem.invariants]
-  [bytesInv4: BytesInvariants.Has DySlop.Signature.invariants]
-  [bytesInv5: BytesInvariants.Has DySlop.Aead.invariants]
-  [bytesInv6: BytesInvariants.Has DY.Hash.invariants]
-  [bytesInv7: BytesInvariants.Has DySlop.KdfExtract.invariants]
-  [bytesInv8: BytesInvariants.Has DySlop.Mac.invariants]
+  [bytesInv: Bytes.Invariants.Def]
+  [bytesInvProofs: Bytes.Invariants.Lawful]
+  [bytesInv0: Bytes.Invariants has% DY.Literal]
+  [bytesInv1: Bytes.Invariants has% DY.Concat]
+  [bytesInv2: Bytes.Invariants has% DySlop.KdfExpand]
+  [bytesInv3: Bytes.Invariants has% DySlop.Kem]
+  [bytesInv4: Bytes.Invariants has% DySlop.Signature]
+  [bytesInv5: Bytes.Invariants has% DySlop.Aead]
+  [bytesInv6: Bytes.Invariants has% DY.Hash]
+  [bytesInv7: Bytes.Invariants has% DySlop.KdfExtract]
+  [bytesInv8: Bytes.Invariants has% DySlop.Mac]
 
 attribute [reducible, scoped instance] HasSymbolicInvariants.execTraceTypes
 attribute [reducible, scoped instance] HasSymbolicInvariants.proofTraceTypes
@@ -132,7 +132,7 @@ instance cryptoBytesBytes: CryptoBytes Bytes where
   hashHash_ne_empty buf := by
     intro h
     have := congrArg BytesLike.length (Result.success.inj h)
-    simp [BytesLike.length, BytesLike.empty, DY.Hash.length_hash, DY.Hash.hashLength_neq_0] at this
+    simp [BytesLike.length, BytesLike.empty, DY.Hash.length_hash, DY.Hash.hashLength_ne_zero] at this
   hashOutputLength := 32
 
   kdfLength := 32
@@ -234,7 +234,7 @@ def mkMlsSigkeyUsage (who: Participant): Usage :=
 
 /-- Port of `extract_result`. -/
 public
-def extractResult [ExecTraceTypes] {α: Type} (x: Result α): Traceful α :=
+def extractResult [ExecTrace.Def] {α: Type} (x: Result α): Traceful α :=
   match x with
   | .success y => pure y
   | _ => failure

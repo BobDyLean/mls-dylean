@@ -24,7 +24,7 @@ After each epoch, the members check that they agree on the epoch secrets.
 
 The traces of `scenario` and `fullScenario` are reachable (`scenario_reachable`, `fullScenario_reachable`,
 in `MLS.TreeKEM.SymbolicSpecProofs.SanityChecks`):
-the runs only use the actions of `MLS.TreeKEM.reachability` and reads of the states,
+the runs only use the actions of `MLS.TreeKEM.transitionSystem` and reads of the states,
 and the attacker only sends messages it knows: skeletons of literals, and proposals built from messages it received
 (it reads the group identifier in a commit, and samples the nonce of the resumption PSK with `Random.attackerGenRand`).
 -/
@@ -38,7 +38,7 @@ open DySlop.Map (Map)
 
 /-! ## Top-level instances (execution only) -/
 
-#combine +toplevel into BytesFunctor, BytesLength, attackerKnowledge from
+#combine +toplevel into Bytes, Bytes.length, Bytes.AttackerKnows from
   DY.Random,
   DY.Literal,
   DY.Concat,
@@ -52,7 +52,7 @@ open DySlop.Map (Map)
 
 public instance: HasSymbolicBytes where
 
-#combine +toplevel into ExecEntryT, baseAttackerKnowledge from
+#combine +toplevel into ExecTrace, Trace.BaseAttackerKnows from
   Network,
   DY.Random,
   PersistentLocalState.CompromisableState TreeSyncSignatureKeyState,
@@ -82,8 +82,8 @@ public instance: HasTreeKEMExecTrace where
 
 /-- The empty `MlsList`. -/
 public
-def emptyMlsList {α: Type} {mf: NonExtensibleMessageFormat Bytes α} [mf.ParseConsumes]: MlsList mf :=
-  ⟨[], by simp [BytesLike.empty_length, mlsNatPred]⟩
+def emptyMlsList {α: Type} {mf: NonExtensibleMessageFormat Bytes α} [mf.IsConsuming]: MlsList mf :=
+  ⟨[], by simp [BytesLike.length_empty, mlsNatPred]⟩
 
 /-- A leaf node skeleton: its credential, keys and signature are replaced by the honest participant. -/
 public

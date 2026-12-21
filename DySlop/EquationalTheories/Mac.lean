@@ -29,16 +29,16 @@ namespace Mac
 
 /-- Port of `Mac`. -/
 public
-structure SubF (Bytes: Type) where
+structure BytesPart.Functor (Bytes: Type) where
   key: Bytes
   msg: Bytes
 
 public
-instance: ALaCarte.FunctorSizeOf SubF where
+instance: ALaCarte.FunctorSizeOf BytesPart.Functor where
   sizeOf | {key, msg} => sizeOf key + sizeOf msg
 
 public
-instance: ALaCarte.Representable SubF where
+instance: ALaCarte.Representable BytesPart.Functor where
   CtorId := Unit
   ctors | () => { Data := Unit, nRec := 2 }
 
@@ -52,38 +52,38 @@ instance: ALaCarte.Representable SubF where
     let key := as[0]
     let msg := as[1]
     { key, msg }
-  from_to | {key, msg} => by rfl
-  to_from
+  fromRepr_toRepr | {key, msg} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {key, msg} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
 
-public instance: ALaCarte.RepresentableDecidableEq SubF where
-public instance: ALaCarte.RepresentableOrd SubF where
-public instance: SubBytesFunctor SubF where
+public instance: ALaCarte.RepresentableDecidableEq BytesPart.Functor where
+public instance: ALaCarte.RepresentableOrd BytesPart.Functor where
+public instance: Bytes.Part BytesPart.Functor where
 
 public
-def SubF.length [BytesFunctor]: Bytes.PartialLength SubF :=
+def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
   fun _ _ =>
     32
 
 end Mac
 
-#combine into BytesFunctor, BytesLength from
+#combine into Bytes, Bytes.length from
   Mac
 
-variable [BytesFunctor] [BytesFunctor.Has SubF]
+variable [Bytes.Def] [Bytes has% Mac]
 
 public
-abbrev Mac.SubF.pack (x: Mac.SubF Bytes) := BytesView.pack x
+abbrev Mac.BytesPart.Functor.pack (x: Mac.BytesPart.Functor Bytes) := BytesView.pack x
 
 public
 instance: CanMac Bytes where
   macCompute key msg :=
-    ({key, msg}: Mac.SubF Bytes).pack
+    ({key, msg}: Mac.BytesPart.Functor Bytes).pack
 
   macVerify key msg tag :=
-    match tag.view? Mac.SubF with
+    match tag.view? Mac.BytesPart.Functor with
     | some { key := key', msg := msg' } =>
       key = key' && msg = msg'
     | none => false
@@ -100,42 +100,42 @@ theorem mac_verify_auth
 @[simp]
 public
 theorem length_macCompute
-  [BytesLength] [BytesLength.Has SubF.length]
+  [Bytes.length.Def] [Bytes.length has% Mac]
   (key msg: Bytes)
   : Bytes.length (macCompute key msg) = 32
 := by
   simp only [macCompute]
-  grind [Mac.SubF.length]
+  grind [Mac.BytesPart.length]
 
 end Constructors
 
 section AttackerKnowledge
 
 public
-def macCompute.attackerKnowledge [BytesFunctor] [BytesFunctor.Has SubF]: SubAttackerKnowledge SubF where
-  pred p out :=
+def macCompute.attackerKnows [Bytes.Def] [Bytes has% Mac]: Bytes.AttackerKnows.Part BytesPart.Functor where
+  Pred p out :=
     ∃ key msg,
       out = macCompute key msg ∧
       p key ∧
       p msg
 
-#combine [BytesFunctor.Has SubF] into attackerKnowledge' from
+#combine [Bytes has% Mac] into Bytes.AttackerKnows.merge from
   macCompute
 
-variable [BytesFunctor] [BytesFunctor.Has SubF]
-variable [ExecTraceTypes] [BaseAttackerKnowledge]
-variable [AttackerKnowledge] [AttackerKnowledge.Has attackerKnowledge]
+variable [Bytes.Def] [Bytes has% Mac]
+variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
+variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows has% Mac]
 
 public
-theorem attacker_knows_macCompute
+theorem attackerKnows_macCompute
   (key msg: Bytes) (tr: ExecTrace)
   : key.AttackerKnows tr →
     msg.AttackerKnows tr →
     (macCompute key msg).AttackerKnows tr
 := by
   intro h_key h_msg
-  apply Bytes.AttackerKnows.prove macCompute.attackerKnowledge
-  simp only [macCompute.attackerKnowledge]
+  apply Bytes.AttackerKnows.of_operation macCompute.attackerKnows
+  simp only [macCompute.attackerKnows]
   grind
 
 end AttackerKnowledge
@@ -144,8 +144,8 @@ section Invariants
 
 section Definition
 
-variable [ExecTraceTypes] [ProofTraceTypes]
-variable [BytesFunctor]
+variable [ExecTrace.Def] [ProofTrace.Def]
+variable [Bytes.Def]
 
 /--
   Port of `mac_crypto_predicate`.
@@ -153,38 +153,38 @@ variable [BytesFunctor]
 -/
 public
 class MacPred where
-  pred: [BytesWellFormed] → [GetUsage] → [GetLabel] → (keyUsage: Usage) → (key msg: Bytes) → ProofTrace → Prop
+  Pred: [Bytes.WellFormed.Def] → [Bytes.usage.Def] → [Bytes.label.Def] → (keyUsage: Usage) → (key msg: Bytes) → ProofTrace → Prop
 
 /-- Port of `mac_crypto_predicate.pred_later`. -/
 public
-class MacPredProof [BytesInvariants] [MacPred] where
-  pred_later:
-    [BytesWellFormedLater] → [GetUsageLater] → [GetLabelLater] →
+class MacPred.Lawful [Bytes.Invariants.Def] [MacPred] where
+  pred_mono:
+    [Bytes.WellFormed.mono.Proof] → [Bytes.usage.mono.Proof] → [Bytes.label.mono.Proof] →
     ∀ keyUsg key msg tr1 tr2,
       key.WellFormed tr1 →
       msg.WellFormed tr1 →
       tr1 ≤ tr2 →
-      MacPred.pred keyUsg key msg tr1 →
-      MacPred.pred keyUsg key msg tr2
+      MacPred.Pred keyUsg key msg tr1 →
+      MacPred.Pred keyUsg key msg tr2
 
-grind_pattern MacPredProof.pred_later => tr1 ≤ tr2, MacPred.pred keyUsg key msg tr1
+grind_pattern MacPred.Lawful.pred_mono => tr1 ≤ tr2, MacPred.Pred keyUsg key msg tr1
 
 public
-theorem MacPredProof.pred_later_fast
-  [BytesInvariants] [MacPred] [MacPredProof] [BytesInvariantsProofs]
+theorem MacPred.Lawful.pred_mono_fast
+  [Bytes.Invariants.Def] [MacPred] [MacPred.Lawful] [Bytes.Invariants.Lawful]
   (keyUsg: Usage) (key msg: Bytes) (tr1 tr2: ProofTrace)
   : key.Invariant tr1 →
     msg.Invariant tr1 →
     tr1 ≤ tr2 →
-    MacPred.pred keyUsg key msg tr1 →
-    MacPred.pred keyUsg key msg tr2
+    MacPred.Pred keyUsg key msg tr1 →
+    MacPred.Pred keyUsg key msg tr2
 := by grind
 
-grind_pattern [grind_later] MacPredProof.pred_later_fast => tr1 ≤ tr2, MacPred.pred keyUsg key msg tr1
+grind_pattern [grind_mono] MacPred.Lawful.pred_mono_fast => tr1 ≤ tr2, MacPred.Pred keyUsg key msg tr1
 
 public
-def Mac.invariants [MacPred]: Bytes.PartialInvariants Mac.SubF where
-  well_formed := fun {key, msg} rec tr =>
+def Mac.BytesPart.invariants [MacPred]: Bytes.Invariants.Part Mac.BytesPart.Functor where
+  WellFormed := fun {key, msg} rec tr =>
     (rec key) tr ∧
     (rec msg) tr
 
@@ -194,7 +194,7 @@ def Mac.invariants [MacPred]: Bytes.PartialInvariants Mac.SubF where
   label := fun {key := _, msg} rec tr =>
     (rec msg) tr
 
-  invariant := fun {key, msg} rec tr =>
+  Invariant := fun {key, msg} rec tr =>
     (rec key) tr ∧
     (rec msg) tr ∧
     (
@@ -205,38 +205,38 @@ def Mac.invariants [MacPred]: Bytes.PartialInvariants Mac.SubF where
         key.HasUsage keyUsg tr ∧
         keyUsg.type = "MacKey" ∧
         -- - the custom (protocol-specific) invariant hold (authentication)
-        MacPred.pred keyUsg key msg tr
+        MacPred.Pred keyUsg key msg tr
       ) ∨ (
         -- Attacker case:
         -- the attacker knows the key
-        (key.label tr).canFlow Label.pub tr.erase
+        (key.label tr).CanFlow Label.pub tr.erase
       )
     )
 
 public
-theorem Mac.invariantsProofs [BytesInvariants] [MacPred] [MacPredProof]: Bytes.PartialInvariantsProofs Mac.invariants where
+theorem Mac.BytesPart.invariantsLawful [Bytes.Invariants.Def] [MacPred] [MacPred.Lawful]: Bytes.Invariants.Part.Lawful Mac.BytesPart.invariants where
 
 end Definition
 
 #combine [MacPred] into
-  BytesInvariants,
-  BytesInvariantsProofs [MacPredProof]
+  Bytes.Invariants,
+  Bytes.Invariants.Lawful [MacPred.Lawful]
 from
   Mac
 
-variable [ExecTraceTypes] [ProofTraceTypes]
-variable [BytesFunctor] [BytesFunctor.Has SubF]
+variable [ExecTrace.Def] [ProofTrace.Def]
+variable [Bytes.Def] [Bytes has% Mac]
 variable [MacPred]
-variable [BytesInvariants] [BytesInvariants.Has invariants]
+variable [Bytes.Invariants.Def] [Bytes.Invariants has% Mac]
 
 /-- Port of `bytes_well_formed_mac_compute`. -/
 @[simp]
 public
-theorem macCompute.WellFormed
+theorem macCompute.wellFormed
   (key msg: Bytes) (tr: ProofTrace)
   : (macCompute key msg).WellFormed tr = (key.WellFormed tr ∧ msg.WellFormed tr)
 := by
-  simp [macCompute, Bytes.WellFormed.eq, Mac.invariants]
+  simp [macCompute, Bytes.wellFormed_pack, Mac.BytesPart.invariants]
 
 /-- Port of `get_label_mac_compute`. -/
 @[simp]
@@ -245,11 +245,11 @@ theorem macCompute.label
   (key msg: Bytes) (tr: ProofTrace)
   : (macCompute key msg).label tr = msg.label tr
 := by
-  simp [macCompute, Bytes.label.eq, Mac.invariants]
+  simp [macCompute, Bytes.label_pack, Mac.BytesPart.invariants]
 
 /-- Port of `bytes_invariant_mac_compute`. -/
 public
-theorem macCompute.Invariant
+theorem macCompute.invariant
   (key: Bytes) (keyUsg: Usage) (msg: Bytes) (tr: ProofTrace)
   : key.Invariant tr →
     msg.Invariant tr →
@@ -257,21 +257,21 @@ theorem macCompute.Invariant
     (
       (
         keyUsg.type = "MacKey" ∧
-        MacPred.pred keyUsg key msg tr
+        MacPred.Pred keyUsg key msg tr
       ) ∨ (
-        (key.label tr).canFlow Label.pub tr.erase
+        (key.label tr).CanFlow Label.pub tr.erase
       )
     ) →
     (macCompute key msg).Invariant tr
 := by
-  simp [macCompute, Bytes.Invariant.eq, Mac.invariants]
+  simp [macCompute, Bytes.invariant_pack, Mac.BytesPart.invariants]
   grind
 
-grind_pattern macCompute.Invariant => (macCompute key msg).Invariant tr, key.HasUsage keyUsg tr
+grind_pattern macCompute.invariant => (macCompute key msg).Invariant tr, key.HasUsage keyUsg tr
 
 /-- Port of `bytes_invariant_mac_verify`. -/
 public
-theorem macVerify.Invariant
+theorem macVerify.invariant
   (key: Bytes) (keyUsg: Usage) (msg tag: Bytes) (tr: ProofTrace)
   : key.Invariant tr →
     msg.Invariant tr →
@@ -281,9 +281,9 @@ theorem macVerify.Invariant
     (
       (
         keyUsg.type = "MacKey" →
-        MacPred.pred keyUsg key msg tr
+        MacPred.Pred keyUsg key msg tr
       ) ∨ (
-        (key.label tr).canFlow Label.pub tr.erase
+        (key.label tr).CanFlow Label.pub tr.erase
       )
     )
 := by
@@ -291,9 +291,9 @@ theorem macVerify.Invariant
   simp only [macVerify] at h_verify
   split at h_verify
   · rename_i key' msg' _
-    obtain rfl: tag = ({key := key', msg := msg'}: Mac.SubF Bytes).pack := by grind
-    have := Bytes.HasUsage_inj key keyUsg
-    simp_all [Bytes.Invariant.eq, Mac.invariants]
+    obtain rfl: tag = ({key := key', msg := msg'}: Mac.BytesPart.Functor Bytes).pack := by grind
+    have := Bytes.hasUsage_inj key keyUsg
+    simp_all [Bytes.invariant_pack, Mac.BytesPart.invariants]
     grind
   · simp at h_verify
 
@@ -301,27 +301,27 @@ end Invariants
 
 section AttackerKnowledgeTheorem
 
-variable [ExecTraceTypes] [ProofTraceTypes] [TraceInvariant]
-variable [BytesFunctor] [BytesInvariants]
-variable [BytesFunctor.Has SubF]
+variable [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
+variable [Bytes.Def] [Bytes.Invariants.Def]
+variable [Bytes has% Mac]
 variable [MacPred]
-variable [BytesInvariants.Has invariants]
+variable [Bytes.Invariants has% Mac]
 
 /-- Port of `mac_compute_preserves_publishability`. -/
 public
-instance: SubAttackerKnowledgeTheorem macCompute.attackerKnowledge where
+instance: Bytes.publishable_of_attackerKnows.Part macCompute.attackerKnows where
   pf := by
-    simp only [macCompute.attackerKnowledge]
+    simp only [macCompute.attackerKnows]
     intro out tr h_tr ⟨key, msg, ⟨ h_out, h_inputs ⟩⟩
     subst h_out
     simp_all [Bytes.Publishable]
-    simp [macCompute, Bytes.Invariant.eq, Mac.invariants]
+    simp [macCompute, Bytes.invariant_pack, Mac.BytesPart.invariants]
     grind
 
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [BytesFunctor.Has SubF] [MacPred] [BytesInvariants.Has invariants] into SubAttackerKnowledgeTheorem' from
+#combine [Bytes has% Mac] [MacPred] [Bytes.Invariants has% Mac] into Bytes.publishable_of_attackerKnows.merge from
   macCompute
 
 end AttackerKnowledgeTheorem

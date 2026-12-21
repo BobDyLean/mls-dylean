@@ -33,8 +33,8 @@ open MLS
 
 section Labels
 
-variable [HasSymbolicBytes] [ExecTraceTypes]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [HasSymbolicBytes] [ExecTrace.Def]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 
 /--
 Port of `signature_key_label` (with `signature_key_label_pred`):
@@ -44,7 +44,7 @@ when a signature key state of `prin`, whose signature key has the verification k
 @[expose]
 public
 def signatureKeyLabel (prin: Participant) (signatureVk: Bytes): Label where
-  isCorrupt tr :=
+  IsCorrupt tr :=
     ∃ signatureSk,
       DySlop.Signature.vk signatureSk = signatureVk ∧
       PersistentLocalState.LocalStateCompromised prin ({ signatureSk }: TreeSyncSignatureKeyState) tr
@@ -52,12 +52,12 @@ def signatureKeyLabel (prin: Participant) (signatureVk: Bytes): Label where
 /-- Port of `signature_key_label_can_flow_public`. -/
 public
 theorem signatureKeyLabel_canFlow_pub (tr: ExecTrace) (prin: Participant) (signatureVk: Bytes)
-  : (signatureKeyLabel prin signatureVk).canFlow Label.pub tr →
+  : (signatureKeyLabel prin signatureVk).CanFlow Label.pub tr →
     ∃ signatureSk,
       PersistentLocalState.LocalStateCompromised prin ({ signatureSk }: TreeSyncSignatureKeyState) tr ∧
       DySlop.Signature.vk signatureSk = signatureVk
 := by
-  rw [← canFlowPubEqIsCorrupt]
+  rw [← Label.isCorrupt_eq_canFlow_pub]
   grind [signatureKeyLabel]
 
 /-- Port of `signature_sk_to_signature_key_label`. -/
@@ -70,7 +70,7 @@ end Labels
 section Predicates
 
 variable [HasSymbolicInvariants]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 
 /-- Port of `is_signature_key_sk`. -/
 @[expose]
@@ -85,20 +85,20 @@ def IsSignatureKeySk (tr: ProofTrace) (prin: Participant) (signatureSk: Bytes): 
 public
 def IsSignatureKeyVk (tr: ProofTrace) (prin: Participant) (signatureVk: Bytes): Prop :=
   signatureVk.Publishable tr ∧
-  signatureVk.signkeyLabel tr = signatureKeyLabel prin signatureVk ∧
-  signatureVk.SignkeyHasUsage (mkMlsSigkeyUsage prin) tr
+  signatureVk.signKeyLabel tr = signatureKeyLabel prin signatureVk ∧
+  signatureVk.SignKeyHasUsage (mkMlsSigkeyUsage prin) tr
 
 /-- Signature keys stay signature keys when the trace grows (MLS* uses an SMT pattern). -/
 public
-theorem IsSignatureKeySk_later (tr1 tr2: ProofTrace) (prin: Participant) (signatureSk: Bytes)
+theorem IsSignatureKeySk.mono (tr1 tr2: ProofTrace) (prin: Participant) (signatureSk: Bytes)
   : tr1 ≤ tr2 →
     IsSignatureKeySk tr1 prin signatureSk →
     IsSignatureKeySk tr2 prin signatureSk
 := by
   grind [IsSignatureKeySk]
 
-grind_pattern IsSignatureKeySk_later => tr1 ≤ tr2, IsSignatureKeySk tr1 prin signatureSk
-grind_pattern [grind_later] IsSignatureKeySk_later => tr1 ≤ tr2, IsSignatureKeySk tr1 prin signatureSk
+grind_pattern IsSignatureKeySk.mono => tr1 ≤ tr2, IsSignatureKeySk tr1 prin signatureSk
+grind_pattern [grind_mono] IsSignatureKeySk.mono => tr1 ≤ tr2, IsSignatureKeySk tr1 prin signatureSk
 
 /-- Signature keys satisfy the bytes invariant (for the preconditions found by `step`, as in DyLean's examples). -/
 public
@@ -108,19 +108,19 @@ theorem IsSignatureKeySk_imp_Invariant (tr: ProofTrace) (prin: Participant) (sig
   grind [IsSignatureKeySk]
 
 grind_pattern IsSignatureKeySk_imp_Invariant => IsSignatureKeySk tr prin signatureSk
-grind_pattern [grind_later] IsSignatureKeySk_imp_Invariant => IsSignatureKeySk tr prin signatureSk
+grind_pattern [grind_mono] IsSignatureKeySk_imp_Invariant => IsSignatureKeySk tr prin signatureSk
 
 /-- Verification keys stay verification keys when the trace grows (MLS* uses an SMT pattern). -/
 public
-theorem IsSignatureKeyVk_later (tr1 tr2: ProofTrace) (prin: Participant) (signatureVk: Bytes)
+theorem IsSignatureKeyVk.mono (tr1 tr2: ProofTrace) (prin: Participant) (signatureVk: Bytes)
   : tr1 ≤ tr2 →
     IsSignatureKeyVk tr1 prin signatureVk →
     IsSignatureKeyVk tr2 prin signatureVk
 := by
   grind [IsSignatureKeyVk]
 
-grind_pattern IsSignatureKeyVk_later => tr1 ≤ tr2, IsSignatureKeyVk tr1 prin signatureVk
-grind_pattern [grind_later] IsSignatureKeyVk_later => tr1 ≤ tr2, IsSignatureKeyVk tr1 prin signatureVk
+grind_pattern IsSignatureKeyVk.mono => tr1 ≤ tr2, IsSignatureKeyVk tr1 prin signatureVk
+grind_pattern [grind_mono] IsSignatureKeyVk.mono => tr1 ≤ tr2, IsSignatureKeyVk tr1 prin signatureVk
 
 end Predicates
 
@@ -129,7 +129,7 @@ section StateInvariant
 open PersistentLocalState
 
 variable [HasSymbolicInvariants]
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% CompromisableState TreeSyncSignatureKeyState]
 
 /--
 Port of `treesync_signature_key_state_pred`: the invariant of signature key states
@@ -137,15 +137,15 @@ Port of `treesync_signature_key_state_pred`: the invariant of signature key stat
 -/
 public
 instance treeSyncSignatureKeyStateInv: CompromisableLocalStateInv TreeSyncSignatureKeyState where
-  invariant prin st tr := IsSignatureKeySk tr prin st.signatureSk
-  invariant_later prin st tr1 tr2 := by
+  Invariant prin st tr := IsSignatureKeySk tr prin st.signatureSk
+  invariant_mono prin st tr1 tr2 := by
     grind [IsSignatureKeySk]
-  invariant_implies_KnowableBy prin st tr h := by
+  knowableBy_of_invariant prin st tr h := by
     obtain ⟨sk⟩ := st
-    have hflow: (signatureKeyLabel prin (DySlop.Signature.vk sk)).canFlow (label prin ({ signatureSk := sk }: TreeSyncSignatureKeyState)) tr.erase := by
-      simp only [Label.canFlow, signatureKeyLabel]
+    have hflow: (signatureKeyLabel prin (DySlop.Signature.vk sk)).CanFlow (label prin ({ signatureSk := sk }: TreeSyncSignatureKeyState)) tr.erase := by
+      simp only [Label.CanFlow, signatureKeyLabel]
       grind
-    simp only [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf, Comparse.ParseableSerializeableNE.mf,
+    simp only [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf, Comparse.ParseableSerializableNonExtensible.mf,
       _root_.Comparse.NonExtensibleMessageFormat.toExtensible.wf_eq, TreeSyncSignatureKeyState.mf.wf_eq]
     grind [IsSignatureKeySk, Bytes.KnowableBy]
 
@@ -155,17 +155,17 @@ section Proofs
 
 open PersistentLocalState
 
-variable [HasSymbolicInvariants] [TraceInvariant]
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT TreeSyncSignatureKeyState)]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT TreeSyncSignatureKeyState)]
+variable [HasSymbolicInvariants] [Trace.Invariant.Def]
+variable [ExecTrace has% CompromisableState TreeSyncSignatureKeyState]
+variable [ProofTrace has% CompromisableState TreeSyncSignatureKeyState]
+variable [Trace.Invariant has% CompromisableState TreeSyncSignatureKeyState]
 
 /-- Port of `mk_signature_key_invariant`. -/
 @[instance]
 public
 theorem mkSignatureKey.proof
-  [ExecTraceTypes.Has Random.ExecEntryT] [ProofTraceTypes.Has Random.ProofEntryT] [TraceInvariant.Has Random.ProofEntryT]
-  [BytesInvariants.Has DY.Random.invariants]
+  [ExecTrace has% Random] [ProofTrace has% Random] [Trace.Invariant has% Random]
+  [Bytes.Invariants has% DY.Random]
   (prin: Participant):
   HoareTriple
     (mkSignatureKey prin)
@@ -175,7 +175,7 @@ theorem mkSignatureKey.proof
   unfold mkSignatureKey
   step with ⟨ signatureSkToSignatureKeyLabel prin, mkMlsSigkeyUsage prin ⟩
   step by
-    simp only [LocalStateInv.invariant]
+    simp only [LocalStateInv.Invariant]
     grind [IsSignatureKeySk, signatureSkToSignatureKeyLabel]
   trivial
 
@@ -191,7 +191,7 @@ theorem getSignatureKeySk.proof (prin: Participant) (sid: Nat):
   unfold getSignatureKeySk
   step
   step
-  simp_all only [LocalStateInv.invariant]
+  simp_all only [LocalStateInv.Invariant]
 
 /-- Port of `get_signature_key_vk_invariant`. -/
 @[instance]

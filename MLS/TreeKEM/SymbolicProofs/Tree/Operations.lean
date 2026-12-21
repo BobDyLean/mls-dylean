@@ -46,7 +46,7 @@ open MLS MLS.TreeSync
 
 section Usages
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
+variable [HasSymbolicBytes] [ExecTrace.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
 
 /-- Port of `one_path_secret_usage_to_path_secret_label`. -/
 public
@@ -90,7 +90,7 @@ end Usages
 
 section Predicates
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [ProofTraceTypes]
+variable [HasSymbolicBytes] [ExecTrace.Def] [ProofTrace.Def]
 
 /-- Port of `mls_hpke_updatepathnode_pred`. -/
 public
@@ -99,11 +99,11 @@ def mlsHpkeUpdatepathnodePred: EncryptWithLabelPred.Local ["UpdatePathNode"] :=
 
 /-- Port of the `pred_later` field of `mls_hpke_updatepathnode_pred`. -/
 public
-theorem mlsHpkeUpdatepathnodePredProof [BytesInvariants]: EncryptWithLabelPred.LocalProof mlsHpkeUpdatepathnodePred :=
+theorem mlsHpkeUpdatepathnodePredProof [Bytes.Invariants.Def]: EncryptWithLabelPred.LocalProof mlsHpkeUpdatepathnodePred :=
   EncryptWithLabelPred.LocalProof.single fun _ msg _ tr1 tr2 hmsg _ hle ⟨data, h⟩ =>
-    ⟨data, Bytes.HasUsage_later msg _ tr1 tr2 hmsg hle h⟩
+    ⟨data, Bytes.HasUsage.mono msg _ tr1 tr2 hmsg hle h⟩
 
-theorem mlsHpkeUpdatepathnodePred_pred [BytesInvariants] (msg context: Bytes) (tr: ProofTrace):
+theorem mlsHpkeUpdatepathnodePred_pred [Bytes.Invariants.Def] (msg context: Bytes) (tr: ProofTrace):
   mlsHpkeUpdatepathnodePred.pred "UpdatePathNode" BytesLike.empty msg context tr ↔
     ∃ data, msg.HasUsage (Usage.kdfExpandKey "MLS.PathSecret" data) tr
 := by
@@ -126,8 +126,8 @@ class HasMlsTreekemInvariants: Prop where
   [expandPath: ExpandWithLabelUsage.Has "MLS.PathSecret" expandUsagePathSecretPath]
   [expandNode: ExpandWithLabelUsage.Has "MLS.PathSecret" expandUsagePathSecretNode]
   [encryptUpdatePathNode: EncryptWithLabelPred.Has "MLS.NodeHpkeKey" mlsHpkeUpdatepathnodePred]
-  [hpkeKdfExpand: KdfExpand.KdfExpandUsage.Has HPKE.kdfExpandUsage]
-  [hpkeAead: Aead.AeadPred.Has HPKE.aeadPred]
+  [hpkeKdfExpand: KdfExpand.KdfExpandUsage has% HPKE]
+  [hpkeAead: Aead.AeadPred has% HPKE]
 
 attribute [scoped instance] HasMlsTreekemInvariants.expandPath
 attribute [scoped instance] HasMlsTreekemInvariants.expandNode
@@ -482,9 +482,9 @@ end Code
 /-! ## Path secrets -/
 
 /-- Port of `generate_path_secrets_correct_join_lemma`. -/
-theorem equivalent_join_of_equivalent [BytesFunctor] [ExecTraceTypes] (l1 l1' l2 l3: Label) (tr: ExecTrace)
-  (h1: l1.equivalent l1' tr) (h3: l3.equivalent (l1.join l2) tr):
-  l3.equivalent (l1'.join l2) tr
+theorem equivalent_join_of_equivalent [Bytes.Def] [ExecTrace.Def] (l1 l1' l2 l3: Label) (tr: ExecTrace)
+  (h1: l1.Equivalent l1' tr) (h3: l3.Equivalent (l1.join l2) tr):
+  l3.Equivalent (l1'.join l2) tr
 :=
   Label.equivalent_trans _ _ _ _ h3 (Label.equivalent_join _ _ _ _ _ h1 (Label.equivalent_refl _ _))
 
@@ -496,7 +496,7 @@ variable [HasSymbolicInvariants] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace
 omit [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace] in
 /-- The public key of an HPKE private key satisfying the invariant is publishable. -/
 theorem hpkePk_publishable (sk: Bytes) (tr: ProofTrace) (h: sk.Invariant tr): (hpkePk sk).Publishable tr :=
-  ⟨by rwa [hpkePk.Invariant], by rw [hpkePk.label]; exact canFlowRefl _ _⟩
+  ⟨by rwa [hpkePk.invariant], by rw [hpkePk.label]; exact Label.canFlow_refl _ _⟩
 
 theorem expandUsagePathSecretPath_toUsage (x: PathSecretUsage) (prkLabel: Label) (context: Bytes) (len: Nat):
   expandUsagePathSecretPath.getUsage "path" x.toUsage context len = PathSecretUsage.toUsage x.tail ∧
@@ -509,7 +509,7 @@ theorem expandUsagePathSecretPath_toUsage (x: PathSecretUsage) (prkLabel: Label)
 theorem expandUsagePathSecretPath_kdfExpandKey (data: Bytes) (prkLabel: Label) (context: Bytes) (len: Nat) (tr: ExecTrace):
   (∃ data', expandUsagePathSecretPath.getUsage "path" (Usage.kdfExpandKey "MLS.PathSecret" data) context len =
     Usage.kdfExpandKey "MLS.PathSecret" data') ∧
-  (expandUsagePathSecretPath.getLabel "path" (Usage.kdfExpandKey "MLS.PathSecret" data) prkLabel context len).canFlow prkLabel tr
+  (expandUsagePathSecretPath.getLabel "path" (Usage.kdfExpandKey "MLS.PathSecret" data) prkLabel context len).CanFlow prkLabel tr
 := by
   simp only [expandUsagePathSecretPath, ExpandWithLabelUsage.Local.getUsage_single, ExpandWithLabelUsage.Local.getLabel_single]
   refine ⟨?_, ?_⟩
@@ -529,7 +529,7 @@ theorem expandUsagePathSecretNode_eq (prkUsage: Usage) (prkLabel: Label) (contex
 public
 def LeafSkIsCorrect (leafSk: Bytes) (me: Participant) (_groupId: MlsBytes Bytes) (tr: ProofTrace): Prop :=
   leafSk.Invariant tr ∧
-  (leafSk.label tr).equivalent (nodeKeyLabel me (hpkePk leafSk)) tr.erase ∧
+  (leafSk.label tr).Equivalent (nodeKeyLabel me (hpkePk leafSk)) tr.erase ∧
   leafSk.HasUsage nodeKeyUsage tr
 
 /-- Port of `leaf_pk_is_correct`. -/
@@ -537,7 +537,7 @@ def LeafSkIsCorrect (leafSk: Bytes) (me: Participant) (_groupId: MlsBytes Bytes)
 public
 def LeafPkIsCorrect (leafPk: Bytes) (me: Participant) (_groupId: MlsBytes Bytes) (tr: ProofTrace): Prop :=
   leafPk.Publishable tr ∧
-  (leafPk.hpkeSkLabel tr).equivalent (nodeKeyLabel me leafPk) tr.erase ∧
+  (leafPk.hpkeSkLabel tr).Equivalent (nodeKeyLabel me leafPk) tr.erase ∧
   leafPk.HpkeSkHasUsage nodeKeyUsage tr
 
 /-- Port of `path_secret_is_correct`. -/
@@ -546,7 +546,7 @@ def PathSecretIsCorrect (committer: Participant) (committerLeafPk: Bytes) (isAtR
   (pathSecret: Bytes) {l: Nat} (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes) (li: Nat) (tr: ProofTrace): Prop
 :=
   pathSecret.Invariant tr ∧
-  (pathSecret.label tr).equivalent ((nodeKeyLabel committer committerLeafPk).join (nodeSkLabelNocommitter t groupId li)) tr.erase ∧
+  (pathSecret.label tr).Equivalent ((nodeKeyLabel committer committerLeafPk).join (nodeSkLabelNocommitter t groupId li)) tr.erase ∧
   (∃ data, pathSecret.HasUsage (Usage.kdfExpandKey "MLS.PathSecret" data) tr) ∧
   (isAtRoot → pathSecret.HasUsage (PathSecretUsage.toUsage []) tr)
 
@@ -566,7 +566,7 @@ def PathSecretsAreCorrect (me: Participant): (isAtRoot: Bool) → {l: Nat} → T
 
 /-- Port of `path_secrets_are_correct_later`. -/
 public
-theorem PathSecretsAreCorrect_later {l: Nat} (me: Participant) (isAtRoot: Bool) (t: TreeSync Bytes tkt l) (li: Nat)
+theorem PathSecretsAreCorrect.mono {l: Nat} (me: Participant) (isAtRoot: Bool) (t: TreeSync Bytes tkt l) (li: Nat)
   (groupId: MlsBytes Bytes) (p: PathSecrets Bytes l) (tr1 tr2: ProofTrace)
   : tr1 ≤ tr2 →
     PathSecretsAreCorrect me isAtRoot t li groupId p tr1 →
@@ -578,8 +578,8 @@ theorem PathSecretsAreCorrect_later {l: Nat} (me: Participant) (isAtRoot: Bool) 
   | node opn pNext ih =>
     cases opn <;> simp only [PathSecretsAreCorrect, PathSecretIsCorrect] <;> grind
 
-grind_pattern PathSecretsAreCorrect_later => tr1 ≤ tr2, PathSecretsAreCorrect me isAtRoot t li groupId p tr1
-grind_pattern [grind_later] PathSecretsAreCorrect_later => tr1 ≤ tr2, PathSecretsAreCorrect me isAtRoot t li groupId p tr1
+grind_pattern PathSecretsAreCorrect.mono => tr1 ≤ tr2, PathSecretsAreCorrect me isAtRoot t li groupId p tr1
+grind_pattern [grind_mono] PathSecretsAreCorrect.mono => tr1 ≤ tr2, PathSecretsAreCorrect me isAtRoot t li groupId p tr1
 
 theorem nodeSkLabelNocommitter_zero (t: TreeSync Bytes tkt 0) (groupId: MlsBytes Bytes) (li: Nat)
   (hli: t.containsLeafIndex li):
@@ -599,7 +599,7 @@ the node private key has the label of the path secret, and the usage of node key
 theorem deriveKeypairFromPathSecret_invariant (tr: ProofTrace) (pathSecret sk pk data: Bytes)
   (h: deriveKeypairFromPathSecret pathSecret = .success (sk, pk))
   (hinv: pathSecret.Invariant tr) (husg: pathSecret.HasUsage (Usage.kdfExpandKey "MLS.PathSecret" data) tr):
-  pk = hpkePk sk ∧ sk.Invariant tr ∧ sk.HasUsage nodeKeyUsage tr ∧ (sk.label tr).equivalent (pathSecret.label tr) tr.erase
+  pk = hpkePk sk ∧ sk.Invariant tr ∧ sk.HasUsage nodeKeyUsage tr ∧ (sk.label tr).Equivalent (pathSecret.label tr) tr.erase
 := by
   obtain ⟨hexp, rfl⟩ := deriveKeypairFromPathSecret_eq_success pathSecret sk pk h
   have := expandWithLabel.Invariant expandUsagePathSecretNode "MLS.PathSecret" tr pathSecret _ "node" _ _ sk hexp hinv
@@ -615,7 +615,7 @@ theorem deriveNextPathSecret_invariant (tr: ProofTrace) (pathSecret nextPathSecr
   (h: deriveNextPathSecret pathSecret = .success nextPathSecret)
   (hinv: pathSecret.Invariant tr) (husg: pathSecret.HasUsage x.toUsage tr):
   nextPathSecret.Invariant tr ∧ nextPathSecret.HasUsage (PathSecretUsage.toUsage x.tail) tr ∧
-  (nextPathSecret.label tr).equivalent ((pathSecret.label tr).join x.headLabel) tr.erase
+  (nextPathSecret.label tr).Equivalent ((pathSecret.label tr).join x.headLabel) tr.erase
 := by
   rw [deriveNextPathSecret_eq] at h
   have := expandWithLabel.Invariant expandUsagePathSecretPath "MLS.PathSecret" tr pathSecret _ "path" _ _ nextPathSecret h hinv
@@ -628,13 +628,13 @@ theorem deriveNextPathSecret_invariant_weak (tr: ProofTrace) (pathSecret nextPat
   (h: deriveNextPathSecret pathSecret = .success nextPathSecret)
   (hinv: pathSecret.Invariant tr) (husg: pathSecret.HasUsage (Usage.kdfExpandKey "MLS.PathSecret" data) tr):
   nextPathSecret.Invariant tr ∧ (∃ data', nextPathSecret.HasUsage (Usage.kdfExpandKey "MLS.PathSecret" data') tr) ∧
-  (nextPathSecret.label tr).canFlow (pathSecret.label tr) tr.erase
+  (nextPathSecret.label tr).CanFlow (pathSecret.label tr) tr.erase
 := by
   rw [deriveNextPathSecret_eq] at h
   obtain ⟨hN, hNUsg, hNLabel⟩ := expandWithLabel.Invariant expandUsagePathSecretPath "MLS.PathSecret" tr pathSecret _ "path"
     _ _ nextPathSecret h hinv (BytesCompatiblePred.pred_empty (pred := (Bytes.Invariant · tr))) husg rfl rfl (by simp)
   obtain ⟨⟨data', hdata'⟩, hlabel⟩ := expandUsagePathSecretPath_kdfExpandKey data (pathSecret.label tr) BytesLike.empty 32 tr.erase
-  exact ⟨hN, ⟨data', hdata' ▸ hNUsg⟩, canFlowTrans _ _ _ _ hNLabel.1 hlabel⟩
+  exact ⟨hN, ⟨data', hdata' ▸ hNUsg⟩, Label.canFlow_trans _ _ _ _ hNLabel.1 hlabel⟩
 
 /--
 Port of `generate_path_secrets_proof`.
@@ -648,13 +648,13 @@ theorem generatePathSecrets_proof (me: Participant) {l: Nat} (ts: TreeSync Bytes
   (hrel: treesyncTreekemRel ts tk) (hli: ts.containsLeafIndex li)
   (hleafSk: LeafSkIsCorrect leafSk me groupId tr)
   (hps0: pathSecret0.Invariant tr)
-  (hps0Label: (pathSecret0.label tr).equivalent
+  (hps0Label: (pathSecret0.label tr).Equivalent
     ((nodeKeyLabel me (hpkePk leafSk)).join (computePathSecretUsage ts groupId li acc).headLabel) tr.erase)
   (hps0Usage: pathSecret0.HasUsage (PathSecretUsage.toUsage (computePathSecretUsage ts groupId li acc).tail) tr):
   PathSecretsAreCorrect me acc.isEmpty ts li groupId p tr ∧
   pathSecretN.Invariant tr ∧
   pathSecretN.HasUsage (PathSecretUsage.toUsage acc.tail) tr ∧
-  (pathSecretN.label tr).equivalent
+  (pathSecretN.label tr).Equivalent
     ((nodeKeyLabel me (hpkePk leafSk)).join ((nodeSkLabelNocommitter ts groupId li).join acc.headLabel)) tr.erase ∧
   p.getPathLeaf = leafSk
 := by
@@ -679,7 +679,7 @@ theorem generatePathSecrets_proof (me: Participant) {l: Nat} (ts: TreeSync Bytes
       obtain ⟨hp, hmy, hmyUsage, hmyLabel, hleaf⟩ :=
         ih (h := h1) (hli := hli') (hps0Label := hps0Label) (hps0Usage := hps0Usage)
       -- the label of the path secret of the node joins the labels of the child and of the sibling
-      have hmyLabel': (myPathSecret.label tr).equivalent
+      have hmyLabel': (myPathSecret.label tr).Equivalent
           ((nodeKeyLabel me (hpkePk leafSk)).join (nodeSkLabelNocommitter ts groupId li)) tr.erase
       := by
         rw [← hsucc]
@@ -714,7 +714,7 @@ def NodeSkIsCorrect (committer: Participant) (committerLeafPk: Bytes) (nodeSk: B
   {l: Nat} (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes) (li: Nat) (tr: ProofTrace): Prop
 :=
   nodeSk.Invariant tr ∧
-  ((nodeKeyLabel committer committerLeafPk).join (nodeSkLabelNocommitter t groupId li)).equivalent (nodeSk.label tr) tr.erase ∧
+  ((nodeKeyLabel committer committerLeafPk).join (nodeSkLabelNocommitter t groupId li)).Equivalent (nodeSk.label tr) tr.erase ∧
   nodeSk.HasUsage nodeKeyUsage tr
 
 /-- The node private keys generated by a committer are node private keys of the committer's leaf. -/
@@ -723,7 +723,7 @@ theorem NodeSkIsCorrect.isNodeSkForLeafPk (committer: Participant) (committerLea
   (h: NodeSkIsCorrect committer committerLeafPk nodeSk t groupId li tr):
   IsNodeSkForLeafPk tr committer committerLeafPk nodeSk
 :=
-  ⟨h.1, canFlowTrans _ _ _ _ h.2.1.2 (Label.joinCanFlowLeft _ _ _), h.2.2⟩
+  ⟨h.1, Label.canFlow_trans _ _ _ _ h.2.1.2 (Label.join_canFlow_left _ _ _), h.2.2⟩
 
 /-- Port of `node_pk_is_correct`. -/
 @[expose]
@@ -732,7 +732,7 @@ def NodePkIsCorrect (committer: Participant) (committerLeafPk: Bytes) (isAtRoot:
   {l: Nat} (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes) (li: Nat) (tr: ProofTrace): Prop
 :=
   nodePk.Publishable tr ∧
-  ((nodeKeyLabel committer committerLeafPk).join (nodeSkLabelNocommitter t groupId li)).canFlow (nodePk.hpkeSkLabel tr) tr.erase ∧
+  ((nodeKeyLabel committer committerLeafPk).join (nodeSkLabelNocommitter t groupId li)).CanFlow (nodePk.hpkeSkLabel tr) tr.erase ∧
   nodePk.HpkeSkHasUsage nodeKeyUsage tr ∧
   (isAtRoot → IsRootNodePk tr nodePk)
 
@@ -766,7 +766,7 @@ theorem deriveKeypairFromPathSecret_proof (committer: Participant) (committerLea
   obtain ⟨hinv, hlabel, ⟨data, husg⟩, hroot⟩ := hps
   obtain ⟨rfl, hsk, hskUsg, hskLabel⟩ := deriveKeypairFromPathSecret_invariant tr pathSecret sk pk data h hinv husg
   have hlabel' := Label.equivalent_trans _ _ _ _ (Label.equivalent_symm _ _ _ hlabel) (Label.equivalent_symm _ _ _ hskLabel)
-  refine ⟨⟨hsk, hlabel', hskUsg⟩, hpkePk_publishable sk tr hsk, ?_, by rwa [HpkeSkHasUsage_hpkePk], ?_⟩
+  refine ⟨⟨hsk, hlabel', hskUsg⟩, hpkePk_publishable sk tr hsk, ?_, by rwa [hpkeSkHasUsage_hpkePk], ?_⟩
   · rw [hpkeSkLabel_hpkePk]
     exact hlabel'.1
   · exact fun hr => ⟨pathSecret, sk, h, hinv, hroot hr⟩
@@ -792,7 +792,7 @@ theorem pathSecretsToPrePathkem_proof (me: Participant) (isAtRoot: Bool) {l: Nat
     obtain ⟨hinv, hlabel, husg⟩ := hp
     simp only [Path.getPathLeaf] at hpk ⊢
     subst hpk
-    refine ⟨⟨hpkePk_publishable _ tr hinv, ?_, by rwa [HpkeSkHasUsage_hpkePk]⟩, rfl⟩
+    refine ⟨⟨hpkePk_publishable _ tr hinv, ?_, by rwa [hpkeSkHasUsage_hpkePk]⟩, rfl⟩
     rwa [hpkeSkLabel_hpkePk]
   | node opn pNext ih =>
     obtain ⟨oppk, ppkNext, rfl, h1, hsome, hpk⟩ := pathSecretsToPrePathkem_node opn pNext res h
@@ -833,14 +833,14 @@ def MultiEncryptWithLabelPreWeak {labels: List String} (l: EncryptWithLabelPred.
     r.Invariant tr ∧
     context.Invariant tr ∧
     plaintext.Invariant tr ∧
-    (plaintext.label tr).canFlow (r.label tr) tr.erase ∧
-    (r.label tr).canFlow (pk.hpkeSkLabel tr) tr.erase ∧
+    (plaintext.label tr).CanFlow (r.label tr) tr.erase ∧
+    (r.label tr).CanFlow (pk.hpkeSkLabel tr) tr.erase ∧
     r.HasUsage entropyUsageForNodeKey tr ∧ (
       (
         pk.HpkeSkHasUsage nodeKeyUsage tr ∧
         l.pred label BytesLike.empty plaintext context tr
       ) ∨ (
-        (r.label tr).canFlow Label.pub tr.erase
+        (r.label tr).CanFlow Label.pub tr.erase
       )
     )
   | _, _ => True
@@ -848,13 +848,13 @@ def MultiEncryptWithLabelPreWeak {labels: List String} (l: EncryptWithLabelPred.
 /-- Port of `hpke_ciphertext_is_publishable`. -/
 public
 def HpkeCiphertextIsPublishable (tr: ProofTrace) (c: HpkeCiphertext Bytes): Prop :=
-  HpkeCiphertext.mf.wf (Bytes.Publishable · tr) c
+  HpkeCiphertext.mf.Wf (Bytes.Publishable · tr) c
 
 /-- Port of `multi_encrypt_with_label_proof`. -/
 public
 theorem multiEncryptWithLabel_proof {labels: List String} (l: EncryptWithLabelPred.Local labels)
   [EncryptWithLabelPred.Has "MLS.NodeHpkeKey" l]
-  [KdfExpand.KdfExpandUsage.Has HPKE.kdfExpandUsage] [Aead.AeadPred.Has HPKE.aeadPred]
+  [KdfExpand.KdfExpandUsage has% HPKE] [Aead.AeadPred has% HPKE]
   (pks: List Bytes) (label: String) (context plaintext: Bytes) (rand: Randomness Bytes) (tr: ProofTrace)
   (res: List (HpkeCiphertext Bytes))
   (h: multiEncryptWithLabel pks label context plaintext rand = .success res)
@@ -886,11 +886,11 @@ def multiEncryptWithLabelEntropyGhostData (pks: List Bytes) (randLabel: Label): 
 public
 def MultiEncryptWithLabelPreStrongOne (tr: ProofTrace) (randLabel: Label) (pk: Bytes): Prop :=
   pk.Invariant tr ∧
-  randLabel.canFlow (pk.hpkeSkLabel tr) tr.erase ∧ (
+  randLabel.CanFlow (pk.hpkeSkLabel tr) tr.erase ∧ (
     (
       pk.HpkeSkHasUsage nodeKeyUsage tr
     ) ∨ (
-      randLabel.canFlow Label.pub tr.erase
+      randLabel.CanFlow Label.pub tr.erase
     )
   )
 
@@ -903,7 +903,7 @@ def MultiEncryptWithLabelPreStrong (pks: List Bytes) (context plaintext: Bytes) 
   RandomnessHasGhostData tr rand (multiEncryptWithLabelEntropyGhostData pks randLabel) ∧
   context.Invariant tr ∧
   plaintext.Invariant tr ∧
-  (plaintext.label tr).canFlow randLabel tr.erase ∧
+  (plaintext.label tr).CanFlow randLabel tr.erase ∧
   mlsHpkeUpdatepathnodePred.pred "UpdatePathNode" BytesLike.empty plaintext context tr
 
 /-- Port of `multi_encrypt_with_label_pre_strong_implies_weak`. -/
@@ -1086,11 +1086,11 @@ def NodeKeyGoodWeak {l: Nat} (tr: ProofTrace) (t: TreeSync Bytes tkt l) (groupId
 omit [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace] in
 /-- `MultiEncryptWithLabelPreStrongOne` holds for more secret labels. -/
 theorem MultiEncryptWithLabelPreStrongOne_of_canFlow (tr: ProofTrace) (randLabel randLabel': Label) (pk: Bytes)
-  (hflow: randLabel'.canFlow randLabel tr.erase) (h: MultiEncryptWithLabelPreStrongOne tr randLabel pk):
+  (hflow: randLabel'.CanFlow randLabel tr.erase) (h: MultiEncryptWithLabelPreStrongOne tr randLabel pk):
   MultiEncryptWithLabelPreStrongOne tr randLabel' pk
 := by
   obtain ⟨hinv, hpk, husg⟩ := h
-  exact ⟨hinv, canFlowTrans _ _ _ _ hflow hpk, husg.imp_right (canFlowTrans _ _ _ _ hflow)⟩
+  exact ⟨hinv, Label.canFlow_trans _ _ _ _ hflow hpk, husg.imp_right (Label.canFlow_trans _ _ _ _ hflow)⟩
 
 /-- The public keys that are good for a child are good for its parent (the label of the parent flows to the one of the child). -/
 theorem NodeKeyGoodWeak_left_right {l: Nat} (tr: ProofTrace) (t: TreeSync Bytes tkt (l+1)) (groupId: MlsBytes Bytes) (pk: Bytes)
@@ -1099,8 +1099,8 @@ theorem NodeKeyGoodWeak_left_right {l: Nat} (tr: ProofTrace) (t: TreeSync Bytes 
 := by
   rw [NodeKeyGoodWeak, nodeSkLabel, nodeSkLabelAux_left_right]
   rcases h with h | h
-  · exact MultiEncryptWithLabelPreStrongOne_of_canFlow tr _ _ _ (Label.joinCanFlowLeft _ _ _) h
-  · exact MultiEncryptWithLabelPreStrongOne_of_canFlow tr _ _ _ (Label.joinCanFlowRight _ _ _) h
+  · exact MultiEncryptWithLabelPreStrongOne_of_canFlow tr _ _ _ (Label.join_canFlow_left _ _ _) h
+  · exact MultiEncryptWithLabelPreStrongOne_of_canFlow tr _ _ _ (Label.join_canFlow_right _ _ _) h
 
 /-- `NodeKeyGoodWeak_left_right`, for the child for any leaf index `li`. -/
 theorem NodeKeyGoodWeak_of_child {l: Nat} (tr: ProofTrace) (t: TreeSync Bytes tkt (l+1)) (groupId: MlsBytes Bytes) (li: Nat)
@@ -1204,18 +1204,18 @@ variable [HasSymbolicInvariants] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace
 @[expose]
 public
 def PathkemGood {l: Nat} (p: PathKEM Bytes l) (tr: ProofTrace): Prop :=
-  (PathKEM.mf l).wf (Bytes.Publishable · tr) p
+  (PathKEM.mf l).Wf (Bytes.Publishable · tr) p
 
 omit [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace] in
 /-- `pathkem_good` stays true when the trace grows (MLS* uses SMT patterns). -/
 public
-theorem PathkemGood_later {l: Nat} (tr1 tr2: ProofTrace) (p: PathKEM Bytes l)
+theorem PathkemGood.mono {l: Nat} (tr1 tr2: ProofTrace) (p: PathKEM Bytes l)
   : tr1 ≤ tr2 → PathkemGood p tr1 → PathkemGood p tr2
 := by
   grind [PathkemGood]
 
-grind_pattern PathkemGood_later => tr1 ≤ tr2, PathkemGood p tr1
-grind_pattern [grind_later] PathkemGood_later => tr1 ≤ tr2, PathkemGood p tr1
+grind_pattern PathkemGood.mono => tr1 ≤ tr2, PathkemGood p tr1
+grind_pattern [grind_mono] PathkemGood.mono => tr1 ≤ tr2, PathkemGood p tr1
 
 /--
 Port of `encrypt_path_secrets_entropy_ghost_data`.
@@ -1296,7 +1296,7 @@ def PathSecretsGoodForJoiners (tr: ProofTrace) {l: Nat} (tree: TreeSync Bytes tk
 
 /-- `path_secrets_good_for_joiners` stays true when the trace grows (MLS* uses SMT patterns). -/
 public
-theorem PathSecretsGoodForJoiners_later {l: Nat} (tr1 tr2: ProofTrace) (tree: TreeSync Bytes tkt l)
+theorem PathSecretsGoodForJoiners.mono {l: Nat} (tr1 tr2: ProofTrace) (tree: TreeSync Bytes tkt l)
   (groupId: MlsBytes Bytes) (leaves: List Nat) (pathSecrets: List Bytes)
   : tr1 ≤ tr2 →
     PathSecretsGoodForJoiners tr1 tree groupId leaves pathSecrets →
@@ -1312,8 +1312,8 @@ theorem PathSecretsGoodForJoiners_later {l: Nat} (tr1 tr2: ProofTrace) (tree: Tr
       simp only [PathSecretsGoodForJoiners, PathSecretGoodForJoiner]
       grind
 
-grind_pattern PathSecretsGoodForJoiners_later => tr1 ≤ tr2, PathSecretsGoodForJoiners tr1 tree groupId leaves pathSecrets
-grind_pattern [grind_later] PathSecretsGoodForJoiners_later =>
+grind_pattern PathSecretsGoodForJoiners.mono => tr1 ≤ tr2, PathSecretsGoodForJoiners tr1 tree groupId leaves pathSecrets
+grind_pattern [grind_mono] PathSecretsGoodForJoiners.mono =>
   tr1 ≤ tr2,
   PathSecretsGoodForJoiners tr1 tree groupId leaves pathSecrets
 
@@ -1321,12 +1321,12 @@ grind_pattern [grind_later] PathSecretsGoodForJoiners_later =>
 theorem PathSecretIsCorrect.canFlow_sibling (committer: Participant) (committerLeafPk: Bytes) (isAtRoot: Bool)
   (pathSecret: Bytes) {l: Nat} (t: TreeSync Bytes tkt (l+1)) (groupId: MlsBytes Bytes) (li: Nat) (tr: ProofTrace)
   (h: PathSecretIsCorrect committer committerLeafPk isAtRoot pathSecret t groupId li tr):
-  (pathSecret.label tr).canFlow (nodeSkLabel (t.sibling li) groupId) tr.erase
+  (pathSecret.label tr).CanFlow (nodeSkLabel (t.sibling li) groupId) tr.erase
 := by
-  apply canFlowTrans _ _ _ _ (canFlowTrans _ _ _ _ h.2.1.1 (Label.joinCanFlowRight _ _ _))
+  apply Label.canFlow_trans _ _ _ _ (Label.canFlow_trans _ _ _ _ h.2.1.1 (Label.join_canFlow_right _ _ _))
   rw [← nodeSkLabelNocommitter_succ t groupId li,
     (nodeSkLabel_eq_of_not_mem (t.sibling li) groupId li (Tree.not_mem_sibling_self t li)).1]
-  exact Label.joinCanFlowRight _ _ _
+  exact Label.join_canFlow_right _ _ _
 
 /-- A path secret, of a path whose leaf index is not in a subtree, flows to the labels of the leaves of the subtree. -/
 theorem PathSecretIsCorrect.knowableBy_leaf (committer: Participant) (committerLeafPk: Bytes) (isAtRoot: Bool)
@@ -1338,10 +1338,10 @@ theorem PathSecretIsCorrect.knowableBy_leaf (committer: Participant) (committerL
   obtain ⟨hinv, hlabel, -⟩ := h
   refine ⟨hinv, ?_⟩
   cases hln: leafAt t leafLi with
-  | none => exact Label.secret.canFlow _ _
+  | none => exact Label.canFlow_secret _ _
   | some ln =>
     simp only [Option.map_some]
-    apply canFlowTrans _ _ _ _ (canFlowTrans _ _ _ _ hlabel.1 (Label.joinCanFlowRight _ _ _))
+    apply Label.canFlow_trans _ _ _ _ (Label.canFlow_trans _ _ _ _ hlabel.1 (Label.join_canFlow_right _ _ _))
     rw [← (nodeSkLabelAuxLeaf_of_ne ln groupId li leafLi hne).1]
     exact nodeSkLabelAux_canFlow_leaf t groupId _ leafLi ln _ hli hln
 
@@ -1421,7 +1421,7 @@ theorem encryptPathSecrets_pub_proof (me: Participant) (isAtRoot: Bool) {l: Nat}
   (hrel: treesyncTreekemRel ts tk)
   (hp: PathSecretsAreCorrect me isAtRoot ts li groupId p tr)
   (hgood: AllTreeKeysGood ts groupId tr)
-  (hgc: GroupContext.mf.wf (Bytes.Invariant · tr) groupContext)
+  (hgc: GroupContext.mf.Wf (Bytes.Invariant · tr) groupContext)
   (hrand: RandomnessHasGhostData tr rand (encryptPathSecretsEntropyGhostData ts (unAdd tk excludedLeaves) li p groupId)):
   PathkemGood updatePath tr
 := by
@@ -1513,20 +1513,20 @@ variable [HasSymbolicInvariants] [HasTreeKEMExecTrace]
 public
 def DecodedPathSecretGood (me: Participant) (myLeafPk pathSecret: Bytes) (tr: ProofTrace): Prop :=
   pathSecret.Invariant tr ∧
-  (pathSecret.label tr).canFlow (nodeKeyLabel me myLeafPk) tr.erase ∧
+  (pathSecret.label tr).CanFlow (nodeKeyLabel me myLeafPk) tr.erase ∧
   ∃ data, pathSecret.HasUsage (Usage.kdfExpandKey "MLS.PathSecret" data) tr
 
 /-- `decoded_path_secret_good` stays true when the trace grows (MLS* uses SMT patterns). -/
 public
-theorem DecodedPathSecretGood_later (tr1 tr2: ProofTrace) (me: Participant) (myLeafPk pathSecret: Bytes)
+theorem DecodedPathSecretGood.mono (tr1 tr2: ProofTrace) (me: Participant) (myLeafPk pathSecret: Bytes)
   : tr1 ≤ tr2 →
     DecodedPathSecretGood me myLeafPk pathSecret tr1 →
     DecodedPathSecretGood me myLeafPk pathSecret tr2
 := by
   grind [DecodedPathSecretGood]
 
-grind_pattern DecodedPathSecretGood_later => tr1 ≤ tr2, DecodedPathSecretGood me myLeafPk pathSecret tr1
-grind_pattern [grind_later] DecodedPathSecretGood_later =>
+grind_pattern DecodedPathSecretGood.mono => tr1 ≤ tr2, DecodedPathSecretGood me myLeafPk pathSecret tr1
+grind_pattern [grind_mono] DecodedPathSecretGood.mono =>
   tr1 ≤ tr2,
   DecodedPathSecretGood me myLeafPk pathSecret tr1
 
@@ -1534,7 +1534,7 @@ grind_pattern [grind_later] DecodedPathSecretGood_later =>
 @[expose]
 public
 def PathkemGoodWeak {l: Nat} (p: PathKEM Bytes l) (tr: ProofTrace): Prop :=
-  (PathKEM.mf l).wf (Bytes.Invariant · tr) p
+  (PathKEM.mf l).Wf (Bytes.Invariant · tr) p
 
 /-- Port of `treekem_priv_state_pred_leaf`. -/
 theorem TreekemPrivStatePred.leaf (me: Participant) {l: Nat} (pPriv: TreeKEMPriv Bytes l) (tr: ProofTrace)
@@ -1577,7 +1577,7 @@ theorem getPathSecret_proof (me: Participant) {l: Nat} (t: TreeKEM Bytes l) (myL
   (pPriv: TreeKEMPriv Bytes l) (pUpd: PathKEM Bytes l) (groupContext: GroupContext Bytes) (tr: ProofTrace)
   (pathSecret: Bytes) (level: Nat)
   (h: getPathSecret t myLi li pPriv pUpd groupContext = .success (pathSecret, level))
-  (hgc: GroupContext.mf.wf (Bytes.Invariant · tr) groupContext)
+  (hgc: GroupContext.mf.Wf (Bytes.Invariant · tr) groupContext)
   (hpriv: TreekemPrivStatePred tr me pPriv) (hupd: PathkemGoodWeak pUpd tr):
   DecodedPathSecretGood me (hpkePk pPriv.getPathLeaf) pathSecret tr
 := by
@@ -1596,10 +1596,10 @@ theorem getPathSecret_proof (me: Participant) {l: Nat} (t: TreeKEM Bytes l) (myL
       rw [HpkeCiphertext.mf.wf_eq] at hc
       obtain ⟨⟨hinv, hflow⟩, hor⟩ := decryptWithLabel.Invariant mlsHpkeUpdatepathnodePred "MLS.NodeHpkeKey" BytesLike.empty tr
         sk "UpdatePathNode" _ _ _ pathSecret hdec hsk'.1 hsk'.2.2 hc.1 hctx hc.2 (by simp)
-      refine ⟨hinv, canFlowTrans _ _ _ _ hflow hsk'.2.1, ?_⟩
+      refine ⟨hinv, Label.canFlow_trans _ _ _ _ hflow hsk'.2.1, ?_⟩
       rcases hor with hpred | hpub
       · exact (mlsHpkeUpdatepathnodePred_pred _ _ _).1 hpred
-      · exact ⟨BytesLike.empty, Bytes.HasUsage_public _ _ _ hpub.2⟩
+      · exact ⟨BytesLike.empty, Bytes.hasUsage_of_canFlow_pub _ _ _ hpub.2⟩
 
 /-- Port of `derive_next_path_secret_proof_weak`. -/
 public
@@ -1610,7 +1610,7 @@ theorem deriveNextPathSecret_proof_weak (me: Participant) (myLeafPk pathSecret: 
 := by
   obtain ⟨hinv, hflow, data, husg⟩ := hps
   obtain ⟨hN, hNUsg, hNLabel⟩ := deriveNextPathSecret_invariant_weak tr pathSecret nextPathSecret data h hinv husg
-  exact ⟨hN, canFlowTrans _ _ _ _ hNLabel hflow, hNUsg⟩
+  exact ⟨hN, Label.canFlow_trans _ _ _ _ hNLabel hflow, hNUsg⟩
 
 /-- Port of `derive_keypair_from_path_secret_proof_weak`. -/
 public
@@ -1621,7 +1621,7 @@ theorem deriveKeypairFromPathSecret_proof_weak (me: Participant) (myLeafPk pathS
 := by
   obtain ⟨hinv, hflow, data, husg⟩ := hps
   obtain ⟨-, hsk, hskUsg, hskLabel⟩ := deriveKeypairFromPathSecret_invariant tr pathSecret sk pk data h hinv husg
-  exact ⟨hsk, canFlowTrans _ _ _ _ hskLabel.1 hflow, hskUsg⟩
+  exact ⟨hsk, Label.canFlow_trans _ _ _ _ hskLabel.1 hflow, hskUsg⟩
 
 /-- Port of `path_apply_path_proof`. -/
 public
@@ -1897,10 +1897,10 @@ Port of `path_apply_path_commit_secret_proof_aux`.
 theorem pathApplyPath_commitSecret_proof_aux {l: Nat} (ts: TreeSync Bytes tkt l)
   (pathSecret sk pk: Bytes) (groupId: MlsBytes Bytes) (tr: ProofTrace) (commitSecret: Bytes)
   (h: deriveNextPathSecret pathSecret = .success commitSecret)
-  (hflow: (nodeSkLabel ts groupId).canFlow (pk.hpkeSkLabel tr) tr.erase)
+  (hflow: (nodeSkLabel ts groupId).CanFlow (pk.hpkeSkLabel tr) tr.erase)
   (hderive: deriveKeypairFromPathSecret pathSecret = .success (sk, pk))
   (hroot: IsRootNodePk tr pk):
-  (nodeSkLabel ts groupId).canFlow (commitSecret.label tr) tr.erase
+  (nodeSkLabel ts groupId).CanFlow (commitSecret.label tr) tr.erase
 := by
   -- the path secret of the root has the usage of the root (no remaining usage)
   obtain ⟨pathSecret', sk', hderive', hinv, husg⟩ := hroot
@@ -1910,7 +1910,7 @@ theorem pathApplyPath_commitSecret_proof_aux {l: Nat} (ts: TreeSync Bytes tkt l)
   obtain ⟨-, -, hc⟩ := deriveNextPathSecret_invariant tr pathSecret commitSecret [] h hinv husg
   rw [PathSecretUsage.headLabel, Label.join_secret_right] at hc
   rw [hpkeSkLabel_hpkePk] at hflow
-  grind [canFlowTrans]
+  grind [Label.canFlow_trans]
 
 omit [HasMlsTreekemInvariants] in
 /-- The root node of a tree above the TreeSync root has no unmerged leaves, and the root parent hash. -/
@@ -1940,7 +1940,7 @@ theorem pathApplyPath_commitSecret_proof (me: Participant) {l: Nat} (ts: TreeSyn
   (habove: IsAboveTreesyncRoot ts committerLi) (hcommitter: (leafAt tk committerLi).isSome)
   (hrel: treesyncTreekemRel ts tk) (hgood: AllTreeKeysGood ts groupId tr)
   (hli: ts.containsLeafIndex li) (hcommitterLi: ts.containsLeafIndex committerLi):
-  (nodeSkLabel ts groupId).canFlow (commitSecret.label tr) tr.erase
+  (nodeSkLabel ts groupId).CanFlow (commitSecret.label tr) tr.erase
 := by
   subst hrel
   rw [findLca_treesyncToTreekem] at h
@@ -1997,7 +1997,7 @@ theorem pathApplyPath_commitSecret_proof (me: Participant) {l: Nat} (ts: TreeSyn
       rcases hor with ⟨-, hroot⟩ | hpub
       · exact pathApplyPath_commitSecret_proof_aux ts pathSecret' sk _ groupId tr commitSecret hnext hflow hderive
           (hroot ⟨by omega, hph⟩)
-      · exact canFlowTrans _ _ _ _ hpub (Label.pubCanFlow _ _)
+      · exact Label.canFlow_trans _ _ _ _ hpub (Label.pub_canFlow _ _)
 
 end CommitSecret
 

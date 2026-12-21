@@ -17,7 +17,7 @@ namespace MLS
 
 open DY
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [ExecTraceTypes.Has Random.ExecEntryT]
+variable [HasSymbolicBytes] [ExecTrace.Def] [ExecTrace has% Random]
 
 /-- Port of `generate_randomness`. -/
 public

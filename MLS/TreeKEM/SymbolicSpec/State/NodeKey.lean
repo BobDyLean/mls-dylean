@@ -8,7 +8,7 @@ Port of `MLS.TreeKEM.Symbolic.State.NodeKey`: the state storing the private keys
 
 Port-specific differences:
 - The state is a DyLean local state, with its own trace entry type
-  (`PersistentLocalState.CompromisableState.ExecEntryT TreeKEMNodeKeysState`): it has no tag.
+  (`PersistentLocalState.CompromisableState.TracePart.Exec TreeKEMNodeKeysState`): it has no tag.
 - States are identified by handles instead of session identifiers.
 - Paths are not indexed by the position of the tree and the leaf index (see `MLS.TreeKEM.Types`):
   the state only stores the height `l` (MLS* also stores `i` and `li`), and `getNodeKeys` only checks it.
@@ -26,7 +26,7 @@ open MLS
 
 /-- Port of `treekem_node_keys_state`. -/
 public
-structure TreeKEMNodeKeysState [BytesFunctor] where
+structure TreeKEMNodeKeysState [Bytes.Def] where
   l: Nat
   path: TreeKEMPriv Bytes l
 
@@ -43,9 +43,9 @@ def g: TreeKEMNodeKeysState → (l: Nat) × TreeKEMPriv Bytes l :=
   fun { l, path } => ⟨l, path⟩
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end TreeKEMNodeKeysState
 
@@ -53,23 +53,23 @@ end TreeKEMNodeKeysState
 public
 def TreeKEMNodeKeysState.mf: NonExtensibleMessageFormat Bytes TreeKEMNodeKeysState :=
   .isomorphic (.sigma .unboundedNat TreeKEMPriv.mf) TreeKEMNodeKeysState.f TreeKEMNodeKeysState.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_treekem_node_keys_state_is_well_formed`. -/
 @[simp]
 public
 theorem TreeKEMNodeKeysState.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: TreeKEMNodeKeysState):
-  TreeKEMNodeKeysState.mf.wf pred x = (TreeKEMPriv.mf x.l).wf pred x.path
+  TreeKEMNodeKeysState.mf.Wf pred x = (TreeKEMPriv.mf x.l).Wf pred x.path
 := by
   simp [TreeKEMNodeKeysState.mf, TreeKEMNodeKeysState.g]
 
 /-- Port of `local_state_treekem_node_keys_state` (for its format). -/
 public
-instance TreeKEMNodeKeysState.ps: ParseableSerializeableNE TreeKEMNodeKeysState :=
-  .make TreeKEMNodeKeysState.mf
+instance TreeKEMNodeKeysState.ps: ParseableSerializableNonExtensible TreeKEMNodeKeysState :=
+  .mk TreeKEMNodeKeysState.mf
 
-variable [ExecTraceTypes] [ExecTraceTypes.Has Random.ExecEntryT]
-variable [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT TreeKEMNodeKeysState)]
+variable [ExecTrace.Def] [ExecTrace has% Random]
+variable [ExecTrace has% PersistentLocalState.State TreeKEMNodeKeysState]
 
 /--
 Port of `mk_leaf_node_key`.

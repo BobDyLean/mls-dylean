@@ -8,7 +8,7 @@ Port of `MLS.TreeKEM.Symbolic.State.OnePSKStore`: the state storing one pre-shar
 
 Port-specific differences:
 - The state is a DyLean local state, with its own trace entry type
-  (`PersistentLocalState.CompromisableState.ExecEntryT OnePskState`): it has no tag.
+  (`PersistentLocalState.CompromisableState.TracePart.Exec OnePskState`): it has no tag.
 - States are identified by handles instead of session identifiers.
 - The label (`psk_label`) is in `MLS.TreeKEM.SymbolicProofs.State.OnePSKStore`;
   so are the invariants and proofs.
@@ -48,7 +48,7 @@ def internalType.mf: (t: Fin 2) → NonExtensibleMessageFormat Bytes (internalTy
   | 1 => .prod MlsBytes.mf .uint64BE
 
 public
-instance: ∀ t, (internalType.mf t).IsNonAmbiguous
+instance: ∀ t, (internalType.mf t).IsUnambiguous
   | 0 | 1 => by
     dsimp only [internalType.mf, internalType]
     infer_instance
@@ -60,7 +60,7 @@ instance: ∀ t, (internalType.mf t).HasUniqueRepresentation
     infer_instance
 
 public
-instance: ∀ t, (internalType.mf t).ParseConsumes
+instance: ∀ t, (internalType.mf t).IsConsuming
   | 0 | 1 => by
     dsimp only [internalType.mf, internalType]
     infer_instance
@@ -76,13 +76,13 @@ def g: PreSharedKeyIdShort → (t: Fin 2) × internalType t
   | .resumptionPsk groupId epoch => ⟨1, (groupId, epoch)⟩
 
 public
-instance: LeftInverse g f := ⟨by
+instance: IsLeftInverse g f := ⟨by
   intro ⟨t, x⟩
   match t, x with
   | 0, _ => rfl
   | 1, _ => rfl⟩
 public
-instance: RightInverse g f := ⟨by intro x; cases x <;> rfl⟩
+instance: IsRightInverse g f := ⟨by intro x; cases x <;> rfl⟩
 
 end PreSharedKeyIdShort
 
@@ -90,13 +90,13 @@ end PreSharedKeyIdShort
 public
 def PreSharedKeyIdShort.mf: NonExtensibleMessageFormat Bytes PreSharedKeyIdShort :=
   .isomorphic (.sigma (.fin8 2 (by decide)) PreSharedKeyIdShort.internalType.mf) PreSharedKeyIdShort.f PreSharedKeyIdShort.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_pre_shared_key_id_short_is_well_formed`. -/
 @[simp]
 public
 theorem PreSharedKeyIdShort.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: PreSharedKeyIdShort):
-  PreSharedKeyIdShort.mf.wf pred x = (
+  PreSharedKeyIdShort.mf.Wf pred x = (
     match x with
     | .externalPsk pskId => pred pskId.val
     | .resumptionPsk groupId _ => pred groupId.val
@@ -129,9 +129,9 @@ def g: OnePskState → PreSharedKeyIdShort × Bytes :=
   fun { pskId, psk } => (pskId, psk)
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end OnePskState
 
@@ -139,23 +139,23 @@ end OnePskState
 public
 def OnePskState.mf: NonExtensibleMessageFormat Bytes OnePskState :=
   .isomorphic (.prod PreSharedKeyIdShort.mf .unboundedBytes) OnePskState.f OnePskState.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_one_psk_state_is_well_formed`. -/
 @[simp]
 public
 theorem OnePskState.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: OnePskState):
-  OnePskState.mf.wf pred x = (PreSharedKeyIdShort.mf.wf pred x.pskId ∧ pred x.psk)
+  OnePskState.mf.Wf pred x = (PreSharedKeyIdShort.mf.Wf pred x.pskId ∧ pred x.psk)
 := by
   simp only [OnePskState.mf, NonExtensibleMessageFormat.isomorphic.wf_eq, OnePskState.g,
     NonExtensibleMessageFormat.prod.wf_eq, NonExtensibleMessageFormat.unboundedBytes.wf_eq]
 
 /-- Port of `local_state_one_psk_state` (for its format). -/
 public
-instance OnePskState.ps: ParseableSerializeableNE OnePskState :=
-  .make OnePskState.mf
+instance OnePskState.ps: ParseableSerializableNonExtensible OnePskState :=
+  .mk OnePskState.mf
 
-variable [ExecTraceTypes] [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT OnePskState)]
+variable [ExecTrace.Def] [ExecTrace has% PersistentLocalState.State OnePskState]
 
 /-- Port of `get_psk`. -/
 public

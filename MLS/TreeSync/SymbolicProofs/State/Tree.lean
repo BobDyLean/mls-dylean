@@ -32,7 +32,7 @@ variable [HasSymbolicInvariants] {tkt: TreeKEMTypes Bytes}
 
 /-- Port of `ps_dy_as_tokens_is_well_formed`: tokens contain no bytes. -/
 theorem ASTokens.mf_wf {l: Nat} (pred: Bytes → Prop) [BytesCompatiblePred pred] (tokens: ASTokens DyAsToken l):
-  (ASTokens.mf DyAsToken.mf l).wf pred tokens
+  (ASTokens.mf DyAsToken.mf l).Wf pred tokens
 := by
   rw [Tree.mf.wf_eq]
   obtain ⟨_, bt⟩ := tokens
@@ -40,11 +40,11 @@ theorem ASTokens.mf_wf {l: Nat} (pred: Bytes → Prop) [BytesCompatiblePred pred
   | leaf x => cases x <;> simp [MlsOption.mf.wf_eq]
   | node c L R ihL ihR => simp_all
 
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% CompromisableState TreeSyncSignatureKeyState]
 
 /-- The credentials of a TreeSync state stay valid when the trace grows (MLS* uses SMT patterns). -/
 public
-theorem treesyncStateValid_dyAsp_later {groupId: MlsBytes Bytes} (tr1 tr2: ProofTrace)
+theorem treesyncStateValid_dyAsp_mono {groupId: MlsBytes Bytes} (tr1 tr2: ProofTrace)
   (st: TreeSyncState Bytes tkt DyAsToken groupId)
   : tr1 ≤ tr2 →
     treesyncStateValid (dyAsp tr1) st →
@@ -52,29 +52,29 @@ theorem treesyncStateValid_dyAsp_later {groupId: MlsBytes Bytes} (tr1 tr2: Proof
 := by
   grind [treesyncStateValid]
 
-grind_pattern treesyncStateValid_dyAsp_later => tr1 ≤ tr2, treesyncStateValid (dyAsp tr1) st
-grind_pattern [grind_later] treesyncStateValid_dyAsp_later => tr1 ≤ tr2, treesyncStateValid (dyAsp tr1) st
+grind_pattern treesyncStateValid_dyAsp_mono => tr1 ≤ tr2, treesyncStateValid (dyAsp tr1) st
+grind_pattern [grind_mono] treesyncStateValid_dyAsp_mono => tr1 ≤ tr2, treesyncStateValid (dyAsp tr1) st
 
 /-- Port of `treesync_public_state_pred` (its predicate). -/
 @[expose]
 public
 def TreeSyncPublicStatePred (tr: ProofTrace) (x: TreeSyncPublicState tkt): Prop :=
   x.groupId.val.Publishable tr ∧
-  (TreeSync.mf tkt x.st.levels).wf (Bytes.Publishable · tr) x.st.tree ∧
+  (TreeSync.mf tkt x.st.levels).Wf (Bytes.Publishable · tr) x.st.tree ∧
   x.st.TreeValid ∧
   treesyncStateValid (dyAsp tr) x.st
 
 /-- Port of `treesync_public_state_pred` (its `pred_later`). -/
 public
-theorem TreeSyncPublicStatePred_later (tr1 tr2: ProofTrace) (x: TreeSyncPublicState tkt)
+theorem TreeSyncPublicStatePred.mono (tr1 tr2: ProofTrace) (x: TreeSyncPublicState tkt)
   : tr1 ≤ tr2 →
     TreeSyncPublicStatePred tr1 x →
     TreeSyncPublicStatePred tr2 x
 := by
   grind [TreeSyncPublicStatePred, treesyncStateValid]
 
-grind_pattern TreeSyncPublicStatePred_later => tr1 ≤ tr2, TreeSyncPublicStatePred tr1 x
-grind_pattern [grind_later] TreeSyncPublicStatePred_later => tr1 ≤ tr2, TreeSyncPublicStatePred tr1 x
+grind_pattern TreeSyncPublicStatePred.mono => tr1 ≤ tr2, TreeSyncPublicStatePred tr1 x
+grind_pattern [grind_mono] TreeSyncPublicStatePred.mono => tr1 ≤ tr2, TreeSyncPublicStatePred tr1 x
 
 /--
 Public states of TreeSync are publishable
@@ -82,12 +82,12 @@ Public states of TreeSync are publishable
 -/
 public
 theorem TreeSyncPublicStatePred.wf (tr: ProofTrace) (x: TreeSyncPublicState tkt) (h: TreeSyncPublicStatePred tr x):
-  (TreeSyncPublicState.mf tkt).wf (Bytes.Publishable · tr) x
+  (TreeSyncPublicState.mf tkt).Wf (Bytes.Publishable · tr) x
 := by
   rw [TreeSyncPublicState.mf.wf_eq]
   exact ⟨h.1, h.2.1, ASTokens.mf_wf _ _⟩
 
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT (TreeSyncPublicState tkt))]
+variable [ExecTrace has% CompromisableState (TreeSyncPublicState tkt)]
 
 variable (tkt) in
 /--
@@ -96,11 +96,11 @@ The invariant of the public states of TreeSync (MLS*'s `treesync_public_state_pr
 -/
 public
 instance treeSyncPublicStateInv: CompromisableLocalStateInv (TreeSyncPublicState tkt) where
-  invariant _ x tr := TreeSyncPublicStatePred tr x
-  invariant_later prin x tr1 tr2 := by
+  Invariant _ x tr := TreeSyncPublicStatePred tr x
+  invariant_mono prin x tr1 tr2 := by
     grind
-  invariant_implies_KnowableBy prin x tr h := by
-    simp only [Comparse.IsWellFormed, Comparse.ParseableSerializeable.mf, Comparse.ParseableSerializeableNE.mf,
+  knowableBy_of_invariant prin x tr h := by
+    simp only [Comparse.IsWellFormed, Comparse.ParseableSerializable.mf, Comparse.ParseableSerializableNonExtensible.mf,
       NonExtensibleMessageFormat.toExtensible.wf_eq]
     exact wf_knowableBy_of_publishable (TreeSyncPublicState.mf tkt) (label prin x) tr x (TreeSyncPublicStatePred.wf tr x h)
 
@@ -110,9 +110,9 @@ the invariant of a public state of TreeSync.
 -/
 public
 theorem TreeSyncPublicState.invariant_iff (prin: Participant) (x: TreeSyncPublicState tkt) (tr: ProofTrace):
-  LocalStateInv.invariant prin x tr ↔ (
+  LocalStateInv.Invariant prin x tr ↔ (
     x.groupId.val.Publishable tr ∧
-    (TreeSync.mf tkt x.st.levels).wf (Bytes.Publishable · tr) x.st.tree ∧
+    (TreeSync.mf tkt x.st.levels).Wf (Bytes.Publishable · tr) x.st.tree ∧
     x.st.TreeValid ∧
     treesyncStateValid (dyAsp tr) x.st
   )

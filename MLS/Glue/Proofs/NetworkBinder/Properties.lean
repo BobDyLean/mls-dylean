@@ -213,9 +213,9 @@ variable {Bytes: Type} [BytesLike Bytes] (pred: Bytes → Prop) [BytesCompatible
 /-- Port of `ratchet_tree_l_pre`. -/
 theorem ratchetTreeL_wf {tkt: TreeKEMTypes Bytes} (nodes: List (Option (Node Bytes tkt)))
   (res: (l: Nat) × {newNodes: List (Option (Node Bytes tkt)) // newNodes.length = 2^(l+1) - 1})
-  (hnodes: ∀ n ∈ nodes, (MlsOption.mf (Node.mf tkt)).wf pred n)
+  (hnodes: ∀ n ∈ nodes, (MlsOption.mf (Node.mf tkt)).Wf pred n)
   (h: ratchetTreeL nodes = .success res):
-  ∀ n ∈ res.2.val, (MlsOption.mf (Node.mf tkt)).wf pred n
+  ∀ n ∈ res.2.val, (MlsOption.mf (Node.mf tkt)).Wf pred n
 := by
   unfold ratchetTreeL at h
   grind [Result.pure_eq_success, Result.error, Result.internalFailure, MlsOption.mf.wf_eq]
@@ -223,9 +223,9 @@ theorem ratchetTreeL_wf {tkt: TreeKEMTypes Bytes} (nodes: List (Option (Node Byt
 /-- Port of `ratchet_tree_to_treesync_aux_pre`. -/
 theorem ratchetTreeToTreesyncAux_wf {tkt: TreeKEMTypes Bytes} (l position: Nat) (nodes: List (Option (Node Bytes tkt)))
   (t: TreeSync Bytes tkt l)
-  (hnodes: ∀ n ∈ nodes, (MlsOption.mf (Node.mf tkt)).wf pred n)
+  (hnodes: ∀ n ∈ nodes, (MlsOption.mf (Node.mf tkt)).Wf pred n)
   (h: ratchetTreeToTreesyncAux l position nodes = .success t):
-  (TreeSync.mf tkt l).wf pred t
+  (TreeSync.mf tkt l).Wf pred t
 := by
   induction l generalizing position nodes with
   | zero =>
@@ -273,9 +273,9 @@ theorem ratchetTreeToTreesync_position {tkt: TreeKEMTypes Bytes} (nodes: Ratchet
 public
 theorem ratchetTreeToTreesync_wf {tkt: TreeKEMTypes Bytes} (nodes: RatchetTree Bytes tkt)
   (res: (l: Nat) × TreeSync Bytes tkt l)
-  (hnodes: (RatchetTree.mf tkt).wf pred nodes)
+  (hnodes: (RatchetTree.mf tkt).Wf pred nodes)
   (h: ratchetTreeToTreesync nodes = .success res):
-  (TreeSync.mf tkt res.1).wf pred res.2
+  (TreeSync.mf tkt res.1).Wf pred res.2
 := by
   simp only [ratchetTreeToTreesync, Result.bind_eq_success, Result.pure_eq_success] at h
   obtain ⟨⟨l, newNodes⟩, hl, t, ht, rfl⟩ := h
@@ -284,9 +284,9 @@ theorem ratchetTreeToTreesync_wf {tkt: TreeKEMTypes Bytes} (nodes: RatchetTree B
 /-- Port of `treesync_to_ratchet_tree_aux_pre`. -/
 theorem treesyncToRatchetTreeAux_wf {tkt: TreeKEMTypes Bytes} {l: Nat} (t: TreeSync Bytes tkt l)
   (nodes: List (Option (Node Bytes tkt)))
-  (ht: (TreeSync.mf tkt l).wf pred t)
+  (ht: (TreeSync.mf tkt l).Wf pred t)
   (h: treesyncToRatchetTreeAux t = .success nodes):
-  ∀ n ∈ nodes, (MlsOption.mf (Node.mf tkt)).wf pred n
+  ∀ n ∈ nodes, (MlsOption.mf (Node.mf tkt)).Wf pred n
 := by
   induction l generalizing nodes with
   | zero =>
@@ -301,9 +301,9 @@ theorem treesyncToRatchetTreeAux_wf {tkt: TreeKEMTypes Bytes} {l: Nat} (t: TreeS
 omit [BytesCompatiblePred pred] in
 /-- Port of `shrink_ratchet_tree_aux_pre`. -/
 theorem shrinkRatchetTreeAux_wf {tkt: TreeKEMTypes Bytes} (nodes shrinkedNodes: List (Option (Node Bytes tkt)))
-  (hnodes: ∀ n ∈ nodes, (MlsOption.mf (Node.mf tkt)).wf pred n)
+  (hnodes: ∀ n ∈ nodes, (MlsOption.mf (Node.mf tkt)).Wf pred n)
   (h: shrinkRatchetTreeAux nodes = some shrinkedNodes):
-  ∀ n ∈ shrinkedNodes, (MlsOption.mf (Node.mf tkt)).wf pred n
+  ∀ n ∈ shrinkedNodes, (MlsOption.mf (Node.mf tkt)).Wf pred n
 := by
   induction nodes generalizing shrinkedNodes with
   | nil => simp [shrinkRatchetTreeAux] at h
@@ -314,9 +314,9 @@ theorem shrinkRatchetTreeAux_wf {tkt: TreeKEMTypes Bytes} (nodes shrinkedNodes: 
 /-- Port of `shrink_ratchet_tree_pre`. -/
 theorem shrinkRatchetTree_wf {tkt: TreeKEMTypes Bytes} (nodes: List (Option (Node Bytes tkt)))
   (ratchetTree: RatchetTree Bytes tkt)
-  (hnodes: ∀ n ∈ nodes, (MlsOption.mf (Node.mf tkt)).wf pred n)
+  (hnodes: ∀ n ∈ nodes, (MlsOption.mf (Node.mf tkt)).Wf pred n)
   (h: shrinkRatchetTree nodes = .success ratchetTree):
-  (RatchetTree.mf tkt).wf pred ratchetTree
+  (RatchetTree.mf tkt).Wf pred ratchetTree
 := by
   unfold shrinkRatchetTree at h
   split at h <;> grind [mkMlsList_eq_success, RatchetTree.mf.wf_eq, shrinkRatchetTreeAux_wf]
@@ -325,9 +325,9 @@ theorem shrinkRatchetTree_wf {tkt: TreeKEMTypes Bytes} (nodes: List (Option (Nod
 public
 theorem treesyncToRatchetTree_wf {tkt: TreeKEMTypes Bytes} {l: Nat} (t: TreeSync Bytes tkt l)
   (ratchetTree: RatchetTree Bytes tkt)
-  (ht: (TreeSync.mf tkt l).wf pred t)
+  (ht: (TreeSync.mf tkt l).Wf pred t)
   (h: treesyncToRatchetTree t = .success ratchetTree):
-  (RatchetTree.mf tkt).wf pred ratchetTree
+  (RatchetTree.mf tkt).Wf pred ratchetTree
 := by
   simp only [treesyncToRatchetTree, Result.bind_eq_success] at h
   grind [shrinkRatchetTree_wf, treesyncToRatchetTreeAux_wf]
@@ -336,10 +336,10 @@ theorem treesyncToRatchetTree_wf {tkt: TreeKEMTypes Bytes} {l: Nat} (t: TreeSync
 theorem uncompressUpdatePathAux_wf {TreeLeaf TreeNode: Type} {l: Nat} (li: Nat)
   (t: Tree (Option TreeLeaf) (Option TreeNode) l)
   (leafNode: LeafNode Bytes TreeKEM.tkt) (nodes: List (TreeKEM.UpdatePathNode Bytes)) (p: SparseUpdatePath Bytes l)
-  (hleafNode: (LeafNode.mf TreeKEM.tkt).wf pred leafNode)
-  (hnodes: ∀ n ∈ nodes, TreeKEM.UpdatePathNode.mf.wf pred n)
+  (hleafNode: (LeafNode.mf TreeKEM.tkt).Wf pred leafNode)
+  (hnodes: ∀ n ∈ nodes, TreeKEM.UpdatePathNode.mf.Wf pred n)
   (h: uncompressUpdatePathAux li t (leafNode, nodes) = .success p):
-  (Path.mf (LeafNode.mf TreeKEM.tkt) (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).wf pred p
+  (Path.mf (LeafNode.mf TreeKEM.tkt) (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).Wf pred p
 := by
   induction t using Tree.childInduction li generalizing nodes with
   | leaf t =>
@@ -357,17 +357,17 @@ public
 theorem uncompressUpdatePath_wf {TreeLeaf TreeNode: Type} {l: Nat} (li: Nat)
   (t: Tree (Option TreeLeaf) (Option TreeNode) l)
   (updatePath: TreeKEM.UpdatePath Bytes) (p: SparseUpdatePath Bytes l)
-  (hupdatePath: TreeKEM.UpdatePath.mf.wf pred updatePath)
+  (hupdatePath: TreeKEM.UpdatePath.mf.Wf pred updatePath)
   (h: uncompressUpdatePath li t updatePath = .success p):
-  (Path.mf (LeafNode.mf TreeKEM.tkt) (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).wf pred p
+  (Path.mf (LeafNode.mf TreeKEM.tkt) (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).Wf pred p
 := by
   grind [TreeKEM.UpdatePath.mf.wf_eq, uncompressUpdatePath, uncompressUpdatePathAux_wf]
 
 /-- Port of `update_path_to_treesync_pre`. -/
 public
 theorem updatePathToTreesync_wf {l: Nat} (p: SparseUpdatePath Bytes l)
-  (hp: (Path.mf (LeafNode.mf TreeKEM.tkt) (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).wf pred p):
-  (PathSync.mf TreeKEM.tkt l).wf pred (updatePathToTreesync p)
+  (hp: (Path.mf (LeafNode.mf TreeKEM.tkt) (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).Wf pred p):
+  (PathSync.mf TreeKEM.tkt l).Wf pred (updatePathToTreesync p)
 := by
   induction p with
   | leaf ln => simp_all [updatePathToTreesync]
@@ -380,8 +380,8 @@ public
 theorem getPathLeaf_wf {Leaf Node: Type} {l: Nat}
   (mfLeaf: NonExtensibleMessageFormat Bytes Leaf) (mfNode: NonExtensibleMessageFormat Bytes Node)
   (p: Path Leaf Node l)
-  (hp: (Path.mf mfLeaf mfNode l).wf pred p):
-  mfLeaf.wf pred p.getPathLeaf
+  (hp: (Path.mf mfLeaf mfNode l).Wf pred p):
+  mfLeaf.Wf pred p.getPathLeaf
 := by
   induction p <;> grind [Path.getPathLeaf, Path.mf.wf_leaf, Path.mf.wf_node]
 
@@ -390,17 +390,17 @@ theorem setPathLeaf_wf {LeafIn LeafOut Node: Type} {l: Nat}
   (mfLeafIn: NonExtensibleMessageFormat Bytes LeafIn) (mfLeafOut: NonExtensibleMessageFormat Bytes LeafOut)
   (mfNode: NonExtensibleMessageFormat Bytes Node)
   (p: Path LeafIn Node l) (leaf: LeafOut)
-  (hp: (Path.mf mfLeafIn mfNode l).wf pred p)
-  (hleaf: mfLeafOut.wf pred leaf):
-  (Path.mf mfLeafOut mfNode l).wf pred (p.setPathLeaf leaf)
+  (hp: (Path.mf mfLeafIn mfNode l).Wf pred p)
+  (hleaf: mfLeafOut.Wf pred leaf):
+  (Path.mf mfLeafOut mfNode l).Wf pred (p.setPathLeaf leaf)
 := by
   induction p <;> grind [Path.setPathLeaf, Path.mf.wf_leaf, Path.mf.wf_node]
 
 /-- Port of `update_path_to_treekem_pre`. -/
 public
 theorem updatePathToTreekem_wf {l: Nat} (p: SparseUpdatePath Bytes l)
-  (hp: (Path.mf (LeafNode.mf TreeKEM.tkt) (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).wf pred p):
-  (Path.mf TreeKEM.TreeKEMLeaf.mf (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).wf pred (updatePathToTreekem p)
+  (hp: (Path.mf (LeafNode.mf TreeKEM.tkt) (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).Wf pred p):
+  (Path.mf TreeKEM.TreeKEMLeaf.mf (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).Wf pred (updatePathToTreekem p)
 := by
   have := getPathLeaf_wf pred _ _ p hp
   grind [updatePathToTreekem, setPathLeaf_wf, leafNodeToTreekem, TreeKEM.TreeKEMLeaf.mf.wf_eq,
@@ -408,9 +408,9 @@ theorem updatePathToTreekem_wf {l: Nat} (p: SparseUpdatePath Bytes l)
 
 /-- Port of `compress_update_path_aux_pre`. -/
 theorem compressUpdatePathAux_wf {l: Nat} (p: SparseUpdatePath Bytes l)
-  (hp: (Path.mf (LeafNode.mf TreeKEM.tkt) (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).wf pred p):
-  (LeafNode.mf TreeKEM.tkt).wf pred (compressUpdatePathAux p).1 ∧
-  ∀ n ∈ (compressUpdatePathAux p).2, TreeKEM.UpdatePathNode.mf.wf pred n
+  (hp: (Path.mf (LeafNode.mf TreeKEM.tkt) (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).Wf pred p):
+  (LeafNode.mf TreeKEM.tkt).Wf pred (compressUpdatePathAux p).1 ∧
+  ∀ n ∈ (compressUpdatePathAux p).2, TreeKEM.UpdatePathNode.mf.Wf pred n
 := by
   induction p with
   | leaf => simp_all [compressUpdatePathAux]
@@ -419,9 +419,9 @@ theorem compressUpdatePathAux_wf {l: Nat} (p: SparseUpdatePath Bytes l)
 /-- Port of `compress_update_path_pre`. -/
 public
 theorem compressUpdatePath_wf {l: Nat} (p: SparseUpdatePath Bytes l) (updatePath: TreeKEM.UpdatePath Bytes)
-  (hp: (Path.mf (LeafNode.mf TreeKEM.tkt) (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).wf pred p)
+  (hp: (Path.mf (LeafNode.mf TreeKEM.tkt) (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).Wf pred p)
   (h: compressUpdatePath p = .success updatePath):
-  TreeKEM.UpdatePath.mf.wf pred updatePath
+  TreeKEM.UpdatePath.mf.Wf pred updatePath
 := by
   simp only [compressUpdatePath, Result.bind_eq_success, Result.pure_eq_success, mkMlsList_eq_success] at h
   grind [TreeKEM.UpdatePath.mf.wf_eq, compressUpdatePathAux_wf]
@@ -429,9 +429,9 @@ theorem compressUpdatePath_wf {l: Nat} (p: SparseUpdatePath Bytes l) (updatePath
 /-- Port of `mls_star_paths_to_update_path_pre`. -/
 public
 theorem mlsStarPathsToUpdatePath_wf {l: Nat} (psync: PathSync Bytes TreeKEM.tkt l) (pkem: TreeKEM.PathKEM Bytes l)
-  (hpsync: (PathSync.mf TreeKEM.tkt l).wf pred psync)
-  (hpkem: (Path.mf TreeKEM.TreeKEMLeaf.mf (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).wf pred pkem):
-  (Path.mf (LeafNode.mf TreeKEM.tkt) (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).wf pred (mlsStarPathsToUpdatePath psync pkem)
+  (hpsync: (PathSync.mf TreeKEM.tkt l).Wf pred psync)
+  (hpkem: (Path.mf TreeKEM.TreeKEMLeaf.mf (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).Wf pred pkem):
+  (Path.mf (LeafNode.mf TreeKEM.tkt) (MlsOption.mf TreeKEM.UpdatePathNode.mf) l).Wf pred (mlsStarPathsToUpdatePath psync pkem)
 := by
   grind [mlsStarPathsToUpdatePath, setPathLeaf_wf, getPathLeaf_wf]
 

@@ -20,7 +20,7 @@ open Comparse
 open DY DY.Comparse
 open MLS MLS.TreeSync MLS.Bootstrap
 
-variable [HasSymbolicInvariants] [TraceInvariant] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
+variable [HasSymbolicInvariants] [Trace.Invariant.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
 variable [HasTreesyncInvariants tkt] [HasTreeKEMProofTrace]
 variable [HasKeyPackageInvariant] [HasTreesyncTreekemLinkInvariants]
 
@@ -33,9 +33,9 @@ public
 theorem generateLeafNode'.proof (me: Participant) (leafNodeSkeleton: LeafNode Bytes tkt) (signatureKeySid: Nat):
   HoareTriple
     (generateLeafNode' me leafNodeSkeleton signatureKeySid)
-    (fun tr => (LeafNode.mf tkt).wf (Bytes.Publishable · tr) leafNodeSkeleton)
+    (fun tr => (LeafNode.mf tkt).Wf (Bytes.Publishable · tr) leafNodeSkeleton)
     (fun (leafNode, _leafNodeKeySid) tr =>
-      (LeafNode.mf tkt).wf (Bytes.Publishable · tr) leafNode ∧
+      (LeafNode.mf tkt).Wf (Bytes.Publishable · tr) leafNode ∧
       credentialToPrincipal leafNode.data.credential = some me
     )
 := by
@@ -55,7 +55,7 @@ theorem generateLeafNode'.proof (me: Participant) (leafNodeSkeleton: LeafNode By
       grind [IsNodePkForLeafPk, mkMlsBytes_eq_success]
     step by
       have := principalToCredential_wf tr me credential ‹_›
-      have hsk := ‹(LeafNode.mf tkt).wf (Bytes.Publishable · tr) leafNodeSkeleton›
+      have hsk := ‹(LeafNode.mf tkt).Wf (Bytes.Publishable · tr) leafNodeSkeleton›
       simp only [LeafNode.mf.wf_eq, LeafNodeData.mf.wf_eq] at hsk
       refine ⟨?_, ‹_›⟩
       simp only [leafNodeData, LeafNodeData.mf.wf_eq]
@@ -76,10 +76,10 @@ theorem signKeyPackage'.proof (me: Participant) (keyPackageTbs: KeyPackageTBS By
     (signKeyPackage' me keyPackageTbs signatureKeySid)
     (fun tr =>
       IsInitKeyPk tr me keyPackageTbs.leafNode.data.content.val keyPackageTbs.initKey.val ∧
-      (KeyPackageTBS.mf tkt).wf (Bytes.Publishable · tr) keyPackageTbs
+      (KeyPackageTBS.mf tkt).Wf (Bytes.Publishable · tr) keyPackageTbs
     )
     (fun keyPackage tr =>
-      (KeyPackage.mf tkt).wf (Bytes.Publishable · tr) keyPackage ∧
+      (KeyPackage.mf tkt).Wf (Bytes.Publishable · tr) keyPackage ∧
       keyPackage.tbs = keyPackageTbs
     )
 := by
@@ -96,7 +96,7 @@ theorem signKeyPackage'.proof (me: Participant) (keyPackageTbs: KeyPackageTBS By
     ‹_› (by grind [IsSignatureKeySk]) (by grind) hmsg.1 (by grind [IsSignatureKeySk]) ‹_› (by grind) (by simp)
     (Or.inl ((keyPackageTbsPred_serializeNE me keyPackageTbs tr).2 (by grind [IsInitKeyPk])))
   simp only [KeyPackage.mf.wf_eq]
-  grind [mkMlsBytes_eq_success, canFlowTrans]
+  grind [mkMlsBytes_eq_success, Label.canFlow_trans]
 
 /-- Port of `_generate_key_package_proof`. -/
 @[instance]
@@ -104,9 +104,9 @@ public
 theorem generateKeyPackage'.proof (me: Participant) (keyPackageSkeleton: KeyPackage Bytes tkt) (signatureKeySid: Nat):
   HoareTriple
     (generateKeyPackage' me keyPackageSkeleton signatureKeySid)
-    (fun tr => (KeyPackage.mf tkt).wf (Bytes.Publishable · tr) keyPackageSkeleton)
+    (fun tr => (KeyPackage.mf tkt).Wf (Bytes.Publishable · tr) keyPackageSkeleton)
     (fun keyPackageStoreValue tr =>
-      (KeyPackage.mf tkt).wf (Bytes.Publishable · tr) keyPackageStoreValue.keyPackage ∧
+      (KeyPackage.mf tkt).Wf (Bytes.Publishable · tr) keyPackageStoreValue.keyPackage ∧
       credentialToPrincipal keyPackageStoreValue.keyPackage.tbs.leafNode.data.credential = some me
     )
 := by

@@ -27,19 +27,19 @@ public
 def bytesLikeByteArray : BytesLike ByteArray where
   length := ByteArray.size
   empty := .empty
-  empty_length := ByteArray.size_empty
+  length_empty := ByteArray.size_empty
   recognizeEmpty b := b.size == 0
-  recognizeEmpty_correct b := by grind [ByteArray.size_eq_zero_iff]
+  recognizeEmpty_iff b := by grind [ByteArray.size_eq_zero_iff]
   concat := (· ++ ·)
-  concat_length _ _ := ByteArray.size_append
+  length_concat _ _ := ByteArray.size_append
   split := ByteArray.splitAt
-  split_length b i := by grind [ByteArray.splitAt, ByteArray.size_extract]
+  length_split b i := by grind [ByteArray.splitAt, ByteArray.size_extract]
   split_concat b1 b2 := by
     grind [ByteArray.splitAt, ByteArray.extract_append_eq_left, ByteArray.extract_append_eq_right]
   concat_split b i := by
     grind [ByteArray.splitAt, ByteArray.extract_append_extract, ByteArray.extract_zero_size]
   toByteArray := some
   fromByteArray := id
-  fromByteArray_length _ := rfl
-  to_from_ByteArray _ := rfl
-  from_to_ByteArray _ := rfl
+  length_fromByteArray _ := rfl
+  toByteArray_fromByteArray _ := rfl
+  fromByteArray_toByteArray _ := rfl

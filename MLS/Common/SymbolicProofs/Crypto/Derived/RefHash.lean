@@ -51,9 +51,9 @@ end Invariants
 
 section AttackerKnowledge
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [BaseAttackerKnowledge] [AttackerKnowledge]
-variable [AttackerKnowledge.Has DY.Literal.attackerKnowledge] [AttackerKnowledge.Has DY.Concat.attackerKnowledge]
-variable [AttackerKnowledge.Has DY.Hash.attackerKnowledge]
+variable [HasSymbolicBytes] [ExecTrace.Def] [Trace.BaseAttackerKnows.Def] [Bytes.AttackerKnows.Def]
+variable [Bytes.AttackerKnows has% DY.Literal] [Bytes.AttackerKnows has% DY.Concat]
+variable [Bytes.AttackerKnows has% DY.Hash]
 
 /-- The attacker can compute the reference of bytes it knows. -/
 public
@@ -64,7 +64,7 @@ theorem refHash_attackerKnows (tr: ExecTrace) (label: String) (value: Bytes) (re
   simp only [refHash, Result.bind_eq_success, mkMlsAsciiString_eq_success, mkMlsBytes_eq_success,
     CryptoBytes.hashHash, Result.pure_eq_success] at h
   obtain ⟨label', -, value', rfl, rfl⟩ := h
-  apply DY.Hash.attacker_knows_hash
+  apply DY.Hash.attackerKnows_hash
   exact (pred_serializeNE_iff RefHashInput.mf (Bytes.AttackerKnows · tr) { label := label', value := value' }).2
     (by simpa using hvalue)
 

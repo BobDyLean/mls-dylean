@@ -42,7 +42,7 @@ theorem mkMlsBytes_eq_success {Bytes: Type} [BytesLike Bytes] (b: Bytes) (funNam
 
 @[simp]
 public
-theorem mkMlsList_eq_success {Bytes: Type} [BytesLike Bytes] {α: Type} {mf: NonExtensibleMessageFormat Bytes α} [mf.ParseConsumes]
+theorem mkMlsList_eq_success {Bytes: Type} [BytesLike Bytes] {α: Type} {mf: NonExtensibleMessageFormat Bytes α} [mf.IsConsuming]
   (l: List α) (funName varName: String) (x: MlsList mf):
   mkMlsList l funName varName = .success x ↔ l = x.val
 := by
@@ -69,34 +69,34 @@ theorem getMlsLabel_eq_success {Bytes: Type} [BytesLike Bytes] (label: String) (
   simp [getMlsLabel]
 
 public
-theorem serializeNE_injective {Bytes: Type} [BytesLike Bytes] {α: Type} (mf: NonExtensibleMessageFormat Bytes α) [mf.IsNonAmbiguous]:
+theorem serializeNE_injective {Bytes: Type} [BytesLike Bytes] {α: Type} (mf: NonExtensibleMessageFormat Bytes α) [mf.IsUnambiguous]:
   Function.Injective (serializeNE mf)
 := by
   intro x y h
-  have hx := ExtensibleMessageFormat.IsNonAmbiguous.parse_serialize_inv mf.toExtensible x
-  have hy := ExtensibleMessageFormat.IsNonAmbiguous.parse_serialize_inv mf.toExtensible y
+  have hx := ExtensibleMessageFormat.IsUnambiguous.parse_serialize mf.toExtensible x
+  have hy := ExtensibleMessageFormat.IsUnambiguous.parse_serialize mf.toExtensible y
   simp_all [serializeNE]
 
 /-
 Pattern for `grind`'s injectivity reasoning (as `@[grind inj]`, which cannot be used here:
-it would choose the instance hypothesis `mf.IsNonAmbiguous` as the pattern, which never appears in goals).
+it would choose the instance hypothesis `mf.IsUnambiguous` as the pattern, which never appears in goals).
 -/
 grind_pattern serializeNE_injective => serializeNE mf
 
 /-- Parsing a serialized message gives it back. -/
 @[simp, grind =]
 public
-theorem parse_serializeNE {Bytes: Type} [BytesLike Bytes] {α: Type} (mf: NonExtensibleMessageFormat Bytes α) [mf.IsNonAmbiguous]
+theorem parse_serializeNE {Bytes: Type} [BytesLike Bytes] {α: Type} (mf: NonExtensibleMessageFormat Bytes α) [mf.IsUnambiguous]
   (x: α):
   mf.toExtensible.parse (serializeNE mf x) = some x
 :=
-  ExtensibleMessageFormat.IsNonAmbiguous.parse_serialize_inv mf.toExtensible x
+  ExtensibleMessageFormat.IsUnambiguous.parse_serialize mf.toExtensible x
 
 /-- `serialize_wf_lemma` (and its converse) for `serializeNE`. -/
 public
 theorem pred_serializeNE_iff {Bytes: Type} [BytesLike Bytes] {α: Type} (mf: NonExtensibleMessageFormat Bytes α)
   (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: α)
-  : pred (serializeNE mf x) ↔ mf.wf pred x
+  : pred (serializeNE mf x) ↔ mf.Wf pred x
 := by
   rw [serializeNE, ← ExtensibleMessageFormat.wf_eq mf.toExtensible pred x, NonExtensibleMessageFormat.toExtensible.wf_eq]
 
@@ -106,10 +106,10 @@ theorem wf_of_parse {Bytes: Type} [BytesLike Bytes] {α: Type} (mf: NonExtensibl
   (pred: Bytes → Prop) [BytesCompatiblePred pred] (buf: Bytes) (x: α)
   : mf.toExtensible.parse buf = some x →
     pred buf →
-    mf.wf pred x
+    mf.Wf pred x
 := by
   intro h_parse h_buf
-  have := ExtensibleMessageFormat.HasUniqueRepresentation.serialize_parse_inv mf.toExtensible buf
+  have := ExtensibleMessageFormat.HasUniqueRepresentation.serialize_parse mf.toExtensible buf
   rw [h_parse] at this
   subst this
   exact (pred_serializeNE_iff mf pred x).1 h_buf

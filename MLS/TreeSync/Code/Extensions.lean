@@ -29,19 +29,19 @@ def ApplicationIdExt.g: ApplicationIdExt Bytes → MlsBytes Bytes :=
   ApplicationIdExt.applicationId
 
 public
-instance: LeftInverse (ApplicationIdExt.g (Bytes := Bytes)) ApplicationIdExt.f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (ApplicationIdExt.g (Bytes := Bytes)) ApplicationIdExt.f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (ApplicationIdExt.g (Bytes := Bytes)) ApplicationIdExt.f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (ApplicationIdExt.g (Bytes := Bytes)) ApplicationIdExt.f := ⟨by intro _; rfl⟩
 
 public
 def ApplicationIdExt.mf: NonExtensibleMessageFormat Bytes (ApplicationIdExt Bytes) :=
   .isomorphic MlsBytes.mf ApplicationIdExt.f ApplicationIdExt.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem ApplicationIdExt.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: ApplicationIdExt Bytes):
-  (ApplicationIdExt.mf (Bytes := Bytes)).wf pred x = pred x.applicationId.val
+  (ApplicationIdExt.mf (Bytes := Bytes)).Wf pred x = pred x.applicationId.val
 := by
   simp [ApplicationIdExt.mf, ApplicationIdExt.g]
 

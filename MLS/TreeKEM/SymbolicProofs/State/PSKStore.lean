@@ -25,24 +25,24 @@ open MLS MLS.Bootstrap
 open DySlop.Map (Map MapPred)
 
 variable [HasSymbolicInvariants]
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT (Map PskStoreKey PskStoreValue))]
+variable [ExecTrace has% CompromisableState (Map PskStoreKey PskStoreValue)]
 
 /-- Port of `psk_store_pred`. -/
 public
 instance pskStorePred: MapPred PskStoreKey PskStoreValue where
-  pred tr _ key _ := PreSharedKeyIdShort.mf.wf (Bytes.Publishable · tr) key.pskId
-  pred_later tr1 tr2 prin key value := by
+  Pred tr _ key _ := PreSharedKeyIdShort.mf.Wf (Bytes.Publishable · tr) key.pskId
+  pred_mono tr1 tr2 prin key value := by
     grind
   pred_knowable tr prin key value m _ h := by
-    show PskStoreKey.mf.wf _ _ ∧ PskStoreValue.mf.wf _ _
+    show PskStoreKey.mf.Wf _ _ ∧ PskStoreValue.mf.Wf _ _
     rw [PskStoreKey.mf.wf_eq, PskStoreValue.mf.wf_eq]
     exact ⟨wf_knowableBy_of_publishable PreSharedKeyIdShort.mf (label prin m) tr key.pskId h, trivial⟩
 
 section Proofs
 
-variable [TraceInvariant]
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT (Map PskStoreKey PskStoreValue))]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT (Map PskStoreKey PskStoreValue))]
+variable [Trace.Invariant.Def]
+variable [ProofTrace has% CompromisableState (Map PskStoreKey PskStoreValue)]
+variable [Trace.Invariant has% CompromisableState (Map PskStoreKey PskStoreValue)]
 
 /-- Invariant of `initialize_psk_store` (DY*'s `initialize_map_invariant`). -/
 @[instance]
@@ -56,9 +56,9 @@ theorem initializePskStore.proof (prin: Participant):
   unfold initializePskStore
   exact DySlop.Map.initializeMap.proof prin
 
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT OnePskState)]
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT OnePskState)]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT OnePskState)]
+variable [ExecTrace has% CompromisableState OnePskState]
+variable [ProofTrace has% CompromisableState OnePskState]
+variable [Trace.Invariant has% CompromisableState OnePskState]
 
 /-- Port of `retrieve_psks_proof`. -/
 @[instance]
@@ -91,7 +91,7 @@ theorem rememberPsk.proof (me: Participant) (sid: Nat) (pskId: PreSharedKeyIdSho
   HoareTriple
     (rememberPsk me sid pskId psk)
     (fun tr =>
-      PreSharedKeyIdShort.mf.wf (Bytes.Publishable · tr) pskId ∧
+      PreSharedKeyIdShort.mf.Wf (Bytes.Publishable · tr) pskId ∧
       psk.KnowableBy (pskLabel me pskId) tr
     )
     (fun _ _ => True)
@@ -99,7 +99,7 @@ theorem rememberPsk.proof (me: Participant) (sid: Nat) (pskId: PreSharedKeyIdSho
   unfold rememberPsk
   step
   step by
-    simp only [MapPred.pred]
+    simp only [MapPred.Pred]
     grind
   trivial
 

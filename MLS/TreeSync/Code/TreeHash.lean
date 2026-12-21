@@ -42,21 +42,21 @@ def g: LeafNodeTreeHashInput Bytes tkt → UInt32 × Option (LeafNode Bytes tkt)
   fun { leafIndex, leafNode } => (leafIndex, leafNode)
 
 public
-instance: LeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 
 end LeafNodeTreeHashInput
 
 public
 def LeafNodeTreeHashInput.mf (tkt: TreeKEMTypes Bytes): NonExtensibleMessageFormat Bytes (LeafNodeTreeHashInput Bytes tkt) :=
   .isomorphic (.prod .uint32BE (MlsOption.mf (LeafNode.mf tkt))) LeafNodeTreeHashInput.f LeafNodeTreeHashInput.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem LeafNodeTreeHashInput.mf.wf_eq (tkt: TreeKEMTypes Bytes) (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: LeafNodeTreeHashInput Bytes tkt):
-  (LeafNodeTreeHashInput.mf tkt).wf pred x = (MlsOption.mf (LeafNode.mf tkt)).wf pred x.leafNode
+  (LeafNodeTreeHashInput.mf tkt).Wf pred x = (MlsOption.mf (LeafNode.mf tkt)).Wf pred x.leafNode
 := by
   simp [LeafNodeTreeHashInput.mf, LeafNodeTreeHashInput.g]
 
@@ -86,9 +86,9 @@ def g: ParentNodeTreeHashInput Bytes tkt → Option (ParentNode Bytes tkt) × Ml
   fun { parentNode, leftHash, rightHash } => (parentNode, leftHash, rightHash)
 
 public
-instance: LeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 
 end ParentNodeTreeHashInput
 
@@ -96,13 +96,13 @@ public
 def ParentNodeTreeHashInput.mf (tkt: TreeKEMTypes Bytes): NonExtensibleMessageFormat Bytes (ParentNodeTreeHashInput Bytes tkt) :=
   .isomorphic (.prod (MlsOption.mf (ParentNode.mf tkt)) (.prod MlsBytes.mf MlsBytes.mf))
     ParentNodeTreeHashInput.f ParentNodeTreeHashInput.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem ParentNodeTreeHashInput.mf.wf_eq (tkt: TreeKEMTypes Bytes) (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: ParentNodeTreeHashInput Bytes tkt):
-  (ParentNodeTreeHashInput.mf tkt).wf pred x = (
-    (MlsOption.mf (ParentNode.mf tkt)).wf pred x.parentNode ∧ pred x.leftHash.val ∧ pred x.rightHash.val
+  (ParentNodeTreeHashInput.mf tkt).Wf pred x = (
+    (MlsOption.mf (ParentNode.mf tkt)).Wf pred x.parentNode ∧ pred x.leftHash.val ∧ pred x.rightHash.val
   )
 := by
   simp [ParentNodeTreeHashInput.mf, ParentNodeTreeHashInput.g]
@@ -138,7 +138,7 @@ def internalType.mf (tkt: TreeKEMTypes Bytes): (t: NodeType) → NonExtensibleMe
   | .parent => ParentNodeTreeHashInput.mf tkt
 
 public
-instance: ∀ t, (internalType.mf tkt t).IsNonAmbiguous
+instance: ∀ t, (internalType.mf tkt t).IsUnambiguous
   | .leaf | .parent => by
     dsimp only [internalType.mf, internalType]
     infer_instance
@@ -160,24 +160,24 @@ def g: TreeHashInput Bytes tkt → (t: NodeType) × internalType Bytes tkt t
   | .parent x => ⟨.parent, x⟩
 
 public
-instance: LeftInverse (g (tkt := tkt)) f := ⟨by intro ⟨t, _⟩; cases t <;> rfl⟩
+instance: IsLeftInverse (g (tkt := tkt)) f := ⟨by intro ⟨t, _⟩; cases t <;> rfl⟩
 public
-instance: RightInverse (g (tkt := tkt)) f := ⟨by intro x; cases x <;> rfl⟩
+instance: IsRightInverse (g (tkt := tkt)) f := ⟨by intro x; cases x <;> rfl⟩
 
 end TreeHashInput
 
 public
 def TreeHashInput.mf (tkt: TreeKEMTypes Bytes): NonExtensibleMessageFormat Bytes (TreeHashInput Bytes tkt) :=
   .isomorphic (.sigma NodeType.mf (TreeHashInput.internalType.mf tkt)) TreeHashInput.f TreeHashInput.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem TreeHashInput.mf.wf_eq (tkt: TreeKEMTypes Bytes) (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: TreeHashInput Bytes tkt):
-  (TreeHashInput.mf tkt).wf pred x = (
+  (TreeHashInput.mf tkt).Wf pred x = (
     match x with
-    | .leaf x => (LeafNodeTreeHashInput.mf tkt).wf pred x
-    | .parent x => (ParentNodeTreeHashInput.mf tkt).wf pred x
+    | .leaf x => (LeafNodeTreeHashInput.mf tkt).Wf pred x
+    | .parent x => (ParentNodeTreeHashInput.mf tkt).Wf pred x
   )
 := by
   cases x <;> simp [TreeHashInput.mf, TreeHashInput.g] <;> simp [TreeHashInput.internalType.mf, TreeHashInput.internalType]

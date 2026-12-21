@@ -32,14 +32,14 @@ def parseWithMlsLabel (mf: NonExtensibleMessageFormat Bytes α) (label: α → M
 
 public
 theorem parseWithMlsLabel_serializeNE
-  (mf: NonExtensibleMessageFormat Bytes α) [mf.IsNonAmbiguous] (label: α → MlsAsciiString (Bytes := Bytes))
+  (mf: NonExtensibleMessageFormat Bytes α) [mf.IsUnambiguous] (label: α → MlsAsciiString (Bytes := Bytes))
   (x: α) (l: String)
   : (label x).val.val = "MLS 1.0 " ++ l →
     parseWithMlsLabel mf label (serializeNE mf x) = some (l, x)
 := by
   intro h
   unfold parseWithMlsLabel
-  rw [serializeNE, ExtensibleMessageFormat.IsNonAmbiguous.parse_serialize_inv]
+  rw [serializeNE, ExtensibleMessageFormat.IsUnambiguous.parse_serialize]
   simp only [h, stripPrefix?_append]
 
 /-- `parse_wf_lemma` for `parseWithMlsLabel`. -/
@@ -49,7 +49,7 @@ theorem wf_of_parseWithMlsLabel
   (pred: Bytes → Prop) [BytesCompatiblePred pred] (buf: Bytes) (l: String) (x: α)
   : parseWithMlsLabel mf label buf = some (l, x) →
     pred buf →
-    mf.wf pred x
+    mf.Wf pred x
 := by
   intro h h_buf
   unfold parseWithMlsLabel at h

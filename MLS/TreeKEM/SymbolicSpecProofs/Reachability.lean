@@ -20,9 +20,9 @@ public meta import DY.Meta.CombineMacro
 
 /-!
 Reachable traces satisfy the trace invariant (not in MLS*, see `MLS.TreeKEM.SymbolicSpec.Reachability`):
-every action of the reachability configuration `MLS.TreeKEM.reachability` preserves the trace invariant,
+every action of the reachability configuration `MLS.TreeKEM.transitionSystem` preserves the trace invariant,
 by the Hoare triples of the traceful functions (`createGroup.proof`, …).
-Hence `Trace.Reachable_implies_Invariant MLS.TreeKEM.reachability` turns the security theorem
+Hence `Trace.invariant_of_reachable MLS.TreeKEM.transitionSystem` turns the security theorem
 (stated on proof traces satisfying the invariant) into a theorem on reachable execution traces.
 
 As the security theorem, it is stated on the top-level instances (`ProtocolInvariants.lean`).
@@ -36,51 +36,51 @@ open DySlop.Map (Map)
 
 section ReachabilityImpliesInvariant
 
-public instance: ReachableImpliesInvariant mkSignatureKey.reachability :=
+public instance: Trace.invariant_of_reachable.Part mkSignatureKey.transitionSystem :=
   .mk (fun me => mkSignatureKey.proof me)
-public instance: ReachableImpliesInvariant initializeAsCache.reachability :=
+public instance: Trace.invariant_of_reachable.Part initializeAsCache.transitionSystem :=
   .mk (fun me => initializeAsCache.proof me)
-public instance: ReachableImpliesInvariant initializeKeyPackageStore.reachability :=
+public instance: Trace.invariant_of_reachable.Part initializeKeyPackageStore.transitionSystem :=
   .mk (fun me => initializeKeyPackageStore.proof me)
-public instance: ReachableImpliesInvariant initializeProposalCache.reachability :=
+public instance: Trace.invariant_of_reachable.Part initializeProposalCache.transitionSystem :=
   .mk (fun me => initializeProposalCache.proof me)
-public instance: ReachableImpliesInvariant initializeUpdateCache.reachability :=
+public instance: Trace.invariant_of_reachable.Part initializeUpdateCache.transitionSystem :=
   .mk (fun me => initializeUpdateCache.proof me)
-public instance: ReachableImpliesInvariant initializePskStore.reachability :=
+public instance: Trace.invariant_of_reachable.Part initializePskStore.transitionSystem :=
   .mk (fun me => initializePskStore.proof me)
-public instance: ReachableImpliesInvariant verifyCredential.reachability :=
+public instance: Trace.invariant_of_reachable.Part verifyCredential.transitionSystem :=
   .mk (fun (me, authServiceSid, who, whoSignatureKeySid) => verifyCredential.proof me authServiceSid who whoSignatureKeySid)
-public instance: ReachableImpliesInvariant createGroup.reachability :=
+public instance: Trace.invariant_of_reachable.Part createGroup.transitionSystem :=
   .mk (fun (me, mySignatureKeySid, authServiceSid, leafNodeSkeletonTs) =>
     createGroup.proof me mySignatureKeySid authServiceSid leafNodeSkeletonTs)
-public instance: ReachableImpliesInvariant generateKeyPackage.reachability :=
+public instance: Trace.invariant_of_reachable.Part generateKeyPackage.transitionSystem :=
   .mk (fun (me, keyPackageSkeletonTs, signatureKeySid, keyPackageStoreSid) =>
     generateKeyPackage.proof me keyPackageSkeletonTs signatureKeySid keyPackageStoreSid)
-public instance: ReachableImpliesInvariant generateUpdateProposal.reachability :=
+public instance: Trace.invariant_of_reachable.Part generateUpdateProposal.transitionSystem :=
   .mk (fun (me, updateCacheSid, groupStateSid, leafNodeSkeletonTs, signatureKeySid) =>
     generateUpdateProposal.proof me updateCacheSid groupStateSid leafNodeSkeletonTs signatureKeySid)
-public instance: ReachableImpliesInvariant processProposal.reachability :=
+public instance: Trace.invariant_of_reachable.Part processProposal.transitionSystem :=
   .mk (fun (me, proposalCacheSid, proposalTs, sender) => processProposal.proof me proposalCacheSid proposalTs sender)
-public instance: ReachableImpliesInvariant createCommitAndWelcome.reachability :=
+public instance: Trace.invariant_of_reachable.Part createCommitAndWelcome.transitionSystem :=
   .mk (fun (me, authServiceSid, proposalCacheSid, updateCacheSid, pskStoreSid, groupStateSid, messageSkeletonTs) =>
     createCommitAndWelcome.proof me authServiceSid proposalCacheSid updateCacheSid pskStoreSid groupStateSid
       messageSkeletonTs)
-public instance: ReachableImpliesInvariant processCommit.reachability :=
+public instance: Trace.invariant_of_reachable.Part processCommit.transitionSystem :=
   .mk (fun (me, authServiceSid, proposalCacheSid, updateCacheSid, pskStoreSid, groupStateSid, commitTs) =>
     processCommit.proof me authServiceSid proposalCacheSid updateCacheSid pskStoreSid groupStateSid commitTs)
-public instance: ReachableImpliesInvariant processWelcome.reachability :=
+public instance: Trace.invariant_of_reachable.Part processWelcome.transitionSystem :=
   .mk (fun (me, keyPackageStoreSid, authServiceSid, pskStoreSid, welcomeTs, ratchetTreeTs) =>
     processWelcome.proof me keyPackageStoreSid authServiceSid pskStoreSid welcomeTs ratchetTreeTs)
 
-public instance (StateT: Type) [Comparse.ParseableSerializeable StateT]
-  [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT StateT)]
-  [ProofTraceTypes.Has (PersistentLocalState.CompromisableState.ProofEntryT StateT)]
+public instance (StateT: Type) [Comparse.ParseableSerializable StateT]
+  [ExecTrace has% PersistentLocalState.CompromisableState StateT]
+  [ProofTrace has% PersistentLocalState.CompromisableState StateT]
   [PersistentLocalState.CompromisableLocalStateInv StateT]
-  [TraceInvariant.Has (PersistentLocalState.CompromisableState.ProofEntryT StateT)]:
-  ReachableImpliesInvariant (compromiseState.reachability StateT) :=
+  [Trace.Invariant has% PersistentLocalState.CompromisableState StateT]:
+  Trace.invariant_of_reachable.Part (compromiseState.transitionSystem StateT) :=
   .mk (fun handle => PersistentLocalState.compromise.proof handle)
 
-#combine into ReachabilityTheorem from
+#combine into Trace.invariant_of_reachable from
   Network,
   DY.Random,
   mkSignatureKey,

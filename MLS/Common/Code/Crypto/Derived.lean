@@ -61,7 +61,7 @@ def mkMlsBytes {Bytes: Type} [BytesLike Bytes] (b: Bytes) (funName varName: Stri
 /-- Port of `mk_mls_list`. -/
 @[expose]
 public
-def mkMlsList {Bytes: Type} [BytesLike Bytes] {α: Type} {mf: NonExtensibleMessageFormat Bytes α} [mf.ParseConsumes]
+def mkMlsList {Bytes: Type} [BytesLike Bytes] {α: Type} {mf: NonExtensibleMessageFormat Bytes α} [mf.IsConsuming]
   (l: List α) (funName varName: String): Result (MlsList mf)
 :=
   if h: mlsNatPred (BytesLike.length ((ExtensibleMessageFormat.list mf).serialize l)) then
@@ -146,21 +146,21 @@ def g {Bytes: Type} [BytesLike Bytes]: SignContent Bytes → MlsAsciiString (Byt
   fun { label, content } => (label, content)
 
 public
-instance {Bytes: Type} [BytesLike Bytes]: LeftInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
+instance {Bytes: Type} [BytesLike Bytes]: IsLeftInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
 public
-instance {Bytes: Type} [BytesLike Bytes]: RightInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
+instance {Bytes: Type} [BytesLike Bytes]: IsRightInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
 
 end SignContent
 
 public
 def SignContent.mf {Bytes: Type} [BytesLike Bytes]: NonExtensibleMessageFormat Bytes (SignContent Bytes) :=
   .isomorphic (.prod MlsAsciiString.mf MlsBytes.mf) SignContent.f SignContent.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem SignContent.mf.wf_eq {Bytes: Type} [BytesLike Bytes] (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: SignContent Bytes):
-  (SignContent.mf (Bytes := Bytes)).wf pred x = pred x.content.val
+  (SignContent.mf (Bytes := Bytes)).Wf pred x = pred x.content.val
 := by
   simp [SignContent.mf, SignContent.g]
 
@@ -218,21 +218,21 @@ def g {Bytes: Type} [BytesLike Bytes]: KdfLabel Bytes → UInt16 × MlsAsciiStri
   fun { length, label, context } => (length, label, context)
 
 public
-instance {Bytes: Type} [BytesLike Bytes]: LeftInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
+instance {Bytes: Type} [BytesLike Bytes]: IsLeftInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
 public
-instance {Bytes: Type} [BytesLike Bytes]: RightInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
+instance {Bytes: Type} [BytesLike Bytes]: IsRightInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
 
 end KdfLabel
 
 public
 def KdfLabel.mf {Bytes: Type} [BytesLike Bytes]: NonExtensibleMessageFormat Bytes (KdfLabel Bytes) :=
   .isomorphic (.prod .uint16BE (.prod MlsAsciiString.mf MlsBytes.mf)) KdfLabel.f KdfLabel.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem KdfLabel.mf.wf_eq {Bytes: Type} [BytesLike Bytes] (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: KdfLabel Bytes):
-  (KdfLabel.mf (Bytes := Bytes)).wf pred x = pred x.context.val
+  (KdfLabel.mf (Bytes := Bytes)).Wf pred x = pred x.context.val
 := by
   simp [KdfLabel.mf, KdfLabel.g]
 
@@ -275,21 +275,21 @@ def g {Bytes: Type} [BytesLike Bytes]: EncryptContext Bytes → MlsAsciiString (
   fun { label, context } => (label, context)
 
 public
-instance {Bytes: Type} [BytesLike Bytes]: LeftInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
+instance {Bytes: Type} [BytesLike Bytes]: IsLeftInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
 public
-instance {Bytes: Type} [BytesLike Bytes]: RightInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
+instance {Bytes: Type} [BytesLike Bytes]: IsRightInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
 
 end EncryptContext
 
 public
 def EncryptContext.mf {Bytes: Type} [BytesLike Bytes]: NonExtensibleMessageFormat Bytes (EncryptContext Bytes) :=
   .isomorphic (.prod MlsAsciiString.mf MlsBytes.mf) EncryptContext.f EncryptContext.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem EncryptContext.mf.wf_eq {Bytes: Type} [BytesLike Bytes] (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: EncryptContext Bytes):
-  (EncryptContext.mf (Bytes := Bytes)).wf pred x = pred x.context.val
+  (EncryptContext.mf (Bytes := Bytes)).Wf pred x = pred x.context.val
 := by
   simp [EncryptContext.mf, EncryptContext.g]
 
@@ -336,21 +336,21 @@ def g {Bytes: Type} [BytesLike Bytes]: RefHashInput Bytes → MlsAsciiString (By
   fun { label, value } => (label, value)
 
 public
-instance {Bytes: Type} [BytesLike Bytes]: LeftInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
+instance {Bytes: Type} [BytesLike Bytes]: IsLeftInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
 public
-instance {Bytes: Type} [BytesLike Bytes]: RightInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
+instance {Bytes: Type} [BytesLike Bytes]: IsRightInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
 
 end RefHashInput
 
 public
 def RefHashInput.mf {Bytes: Type} [BytesLike Bytes]: NonExtensibleMessageFormat Bytes (RefHashInput Bytes) :=
   .isomorphic (.prod MlsAsciiString.mf MlsBytes.mf) RefHashInput.f RefHashInput.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem RefHashInput.mf.wf_eq {Bytes: Type} [BytesLike Bytes] (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: RefHashInput Bytes):
-  (RefHashInput.mf (Bytes := Bytes)).wf pred x = pred x.value.val
+  (RefHashInput.mf (Bytes := Bytes)).Wf pred x = pred x.value.val
 := by
   simp [RefHashInput.mf, RefHashInput.g]
 

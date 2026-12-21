@@ -33,62 +33,62 @@ open DY
 open MLS MLS.TreeSync MLS.Bootstrap
 open DySlop.Map (Map)
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
+variable [HasSymbolicBytes] [ExecTrace.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
 
 /-! ## Reachability configuration -/
 
 section Reachability
 
-variable [BaseAttackerKnowledge] [AttackerKnowledge]
+variable [Trace.BaseAttackerKnows.Def] [Bytes.AttackerKnows.Def]
 
 -- The reachability configurations are exposed, as in DyLean's examples:
--- `#combine` compiles them into the `ReachabilityConfig` instance, and
+-- `#combine` compiles them into the `TransitionSystem` instance, and
 -- the proofs that reachable traces satisfy the invariant unfold them.
 @[expose] public section
 
-def mkSignatureKey.reachability: ReachabilityConfig :=
+def mkSignatureKey.transitionSystem: TransitionSystem :=
   .make (fun me => mkSignatureKey me)
-def initializeAsCache.reachability: ReachabilityConfig :=
+def initializeAsCache.transitionSystem: TransitionSystem :=
   .make (fun me => initializeAsCache me)
-def initializeKeyPackageStore.reachability: ReachabilityConfig :=
+def initializeKeyPackageStore.transitionSystem: TransitionSystem :=
   .make (fun me => initializeKeyPackageStore me)
-def initializeProposalCache.reachability: ReachabilityConfig :=
+def initializeProposalCache.transitionSystem: TransitionSystem :=
   .make (fun me => initializeProposalCache me)
-def initializeUpdateCache.reachability: ReachabilityConfig :=
+def initializeUpdateCache.transitionSystem: TransitionSystem :=
   .make (fun me => initializeUpdateCache me)
-def initializePskStore.reachability: ReachabilityConfig :=
+def initializePskStore.transitionSystem: TransitionSystem :=
   .make (fun me => initializePskStore me)
-def verifyCredential.reachability: ReachabilityConfig :=
+def verifyCredential.transitionSystem: TransitionSystem :=
   .make (fun (me, authServiceSid, who, whoSignatureKeySid) => verifyCredential me authServiceSid who whoSignatureKeySid)
-def createGroup.reachability: ReachabilityConfig :=
+def createGroup.transitionSystem: TransitionSystem :=
   .make (fun (me, mySignatureKeySid, authServiceSid, leafNodeSkeletonTs) =>
     createGroup me mySignatureKeySid authServiceSid leafNodeSkeletonTs)
-def generateKeyPackage.reachability: ReachabilityConfig :=
+def generateKeyPackage.transitionSystem: TransitionSystem :=
   .make (fun (me, keyPackageSkeletonTs, signatureKeySid, keyPackageStoreSid) =>
     generateKeyPackage me keyPackageSkeletonTs signatureKeySid keyPackageStoreSid)
-def generateUpdateProposal.reachability: ReachabilityConfig :=
+def generateUpdateProposal.transitionSystem: TransitionSystem :=
   .make (fun (me, updateCacheSid, groupStateSid, leafNodeSkeletonTs, signatureKeySid) =>
     generateUpdateProposal me updateCacheSid groupStateSid leafNodeSkeletonTs signatureKeySid)
-def processProposal.reachability: ReachabilityConfig :=
+def processProposal.transitionSystem: TransitionSystem :=
   .make (fun (me, proposalCacheSid, proposalTs, sender) => processProposal me proposalCacheSid proposalTs sender)
-def createCommitAndWelcome.reachability: ReachabilityConfig :=
+def createCommitAndWelcome.transitionSystem: TransitionSystem :=
   .make (fun (me, authServiceSid, proposalCacheSid, updateCacheSid, pskStoreSid, groupStateSid, messageSkeletonTs) =>
     createCommitAndWelcome me authServiceSid proposalCacheSid updateCacheSid pskStoreSid groupStateSid messageSkeletonTs)
-def processCommit.reachability: ReachabilityConfig :=
+def processCommit.transitionSystem: TransitionSystem :=
   .make (fun (me, authServiceSid, proposalCacheSid, updateCacheSid, pskStoreSid, groupStateSid, commitTs) =>
     processCommit me authServiceSid proposalCacheSid updateCacheSid pskStoreSid groupStateSid commitTs)
-def processWelcome.reachability: ReachabilityConfig :=
+def processWelcome.transitionSystem: TransitionSystem :=
   .make (fun (me, keyPackageStoreSid, authServiceSid, pskStoreSid, welcomeTs, ratchetTreeTs) =>
     processWelcome me keyPackageStoreSid authServiceSid pskStoreSid welcomeTs ratchetTreeTs)
 
 /-- The attacker compromises a state of type `StateT` (given its handle). -/
-def compromiseState.reachability (StateT: Type) [Comparse.ParseableSerializeable StateT]
-  [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT StateT)]: ReachabilityConfig :=
+def compromiseState.transitionSystem (StateT: Type) [Comparse.ParseableSerializable StateT]
+  [ExecTrace has% PersistentLocalState.CompromisableState StateT]: TransitionSystem :=
   .make (fun handle => PersistentLocalState.compromise StateT handle)
 
 end
 
-#combine into ReachabilityConfig from
+#combine into TransitionSystem from
   Network,
   DY.Random,
   mkSignatureKey,

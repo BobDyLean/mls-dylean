@@ -12,7 +12,7 @@ Port-specific differences:
 - `compute_commit_secret_label` is `computeCommitSecretLabel`, in `MLS.TreeKEM.SymbolicProofs.KeySchedule`.
 - Lemmas about functions returning a `Result` take the result and the success hypothesis
   (MLS*'s `match … with | Success … -> … | _ -> True`).
-- MLS*'s `is_well_formed _ (is_publishable tr) group_context` is `GroupContext.mf.wf (Bytes.Publishable · tr) groupContext`.
+- MLS*'s `is_well_formed _ (is_publishable tr) group_context` is `GroupContext.mf.Wf (Bytes.Publishable · tr) groupContext`.
 - The namespace is MLS*'s module name `MLS.TreeKEM.Symbolic.API.KeySchedule`, as its names (`commit_proof`, …)
   are reused by other modules.
 -/
@@ -24,7 +24,7 @@ open DY
 open MLS MLS.TreeSync MLS.Bootstrap MLS.TreeKEM MLS.TreeKEM.API.KeySchedule
 
 variable [HasSymbolicInvariants] [HasTreeKEMExecTrace]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 
 /-! ## Invariants -/
 
@@ -41,10 +41,10 @@ def TreekemKeyscheduleStateGood (tr: ProofTrace) (st: TreeKEMKeyscheduleState By
   IsEpochSecret tr .initSecret groupContext st.initSecret ∧
   st.epochKeys.confirmationTag.Publishable tr
 
-omit [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)] in
+omit [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState] in
 /-- `treekem_keyschedule_state_good` stays true when the trace grows (MLS* uses SMT patterns). -/
 public
-theorem TreekemKeyscheduleStateGood_later (tr1 tr2: ProofTrace) (st: TreeKEMKeyscheduleState Bytes)
+theorem TreekemKeyscheduleStateGood.mono (tr1 tr2: ProofTrace) (st: TreeKEMKeyscheduleState Bytes)
   (groupContext: GroupContext Bytes):
   tr1 ≤ tr2 →
   TreekemKeyscheduleStateGood tr1 st groupContext →
@@ -53,8 +53,8 @@ theorem TreekemKeyscheduleStateGood_later (tr1 tr2: ProofTrace) (st: TreeKEMKeys
   unfold TreekemKeyscheduleStateGood
   grind
 
-grind_pattern TreekemKeyscheduleStateGood_later => tr1 ≤ tr2, TreekemKeyscheduleStateGood tr1 st groupContext
-grind_pattern [grind_later] TreekemKeyscheduleStateGood_later =>
+grind_pattern TreekemKeyscheduleStateGood.mono => tr1 ≤ tr2, TreekemKeyscheduleStateGood tr1 st groupContext
+grind_pattern [grind_mono] TreekemKeyscheduleStateGood.mono =>
   tr1 ≤ tr2,
   TreekemKeyscheduleStateGood tr1 st groupContext
 
@@ -67,14 +67,14 @@ The last conjunct is useful to store the resumption PSK in the PSK store
 public
 def TreekemKeyscheduleStateLabelGoodAux (tr: ProofTrace) (epochSecretLabel: Label)
   (st: TreeKEMKeyscheduleState Bytes) (groupContext: GroupContext Bytes): Prop :=
-  (epochSecretLabel.join (mkEpochSecretLabel .senderDataSecret groupContext)).canFlow (st.epochKeys.senderDataSecret.label tr) tr.erase ∧
-  (epochSecretLabel.join (mkEpochSecretLabel .exporterSecret groupContext)).canFlow (st.epochKeys.exporterSecret.label tr) tr.erase ∧
-  (epochSecretLabel.join (mkEpochSecretLabel .externalSecret groupContext)).canFlow (st.epochKeys.externalSecret.label tr) tr.erase ∧
-  (epochSecretLabel.join (mkEpochSecretLabel .membershipKey groupContext)).canFlow (st.epochKeys.membershipKey.label tr) tr.erase ∧
-  (epochSecretLabel.join (mkEpochSecretLabel .resumptionPsk groupContext)).canFlow (st.epochKeys.resumptionPsk.label tr) tr.erase ∧
-  (epochSecretLabel.join (mkEpochSecretLabel .epochAuthenticator groupContext)).canFlow (st.epochKeys.epochAuthenticator.label tr) tr.erase ∧
-  (epochSecretLabel.join (mkEpochSecretLabel .initSecret groupContext)).canFlow (st.initSecret.label tr) tr.erase ∧
-  (st.epochKeys.resumptionPsk.label tr).canFlow (mkEpochSecretLabel .resumptionPsk groupContext) tr.erase
+  (epochSecretLabel.join (mkEpochSecretLabel .senderDataSecret groupContext)).CanFlow (st.epochKeys.senderDataSecret.label tr) tr.erase ∧
+  (epochSecretLabel.join (mkEpochSecretLabel .exporterSecret groupContext)).CanFlow (st.epochKeys.exporterSecret.label tr) tr.erase ∧
+  (epochSecretLabel.join (mkEpochSecretLabel .externalSecret groupContext)).CanFlow (st.epochKeys.externalSecret.label tr) tr.erase ∧
+  (epochSecretLabel.join (mkEpochSecretLabel .membershipKey groupContext)).CanFlow (st.epochKeys.membershipKey.label tr) tr.erase ∧
+  (epochSecretLabel.join (mkEpochSecretLabel .resumptionPsk groupContext)).CanFlow (st.epochKeys.resumptionPsk.label tr) tr.erase ∧
+  (epochSecretLabel.join (mkEpochSecretLabel .epochAuthenticator groupContext)).CanFlow (st.epochKeys.epochAuthenticator.label tr) tr.erase ∧
+  (epochSecretLabel.join (mkEpochSecretLabel .initSecret groupContext)).CanFlow (st.initSecret.label tr) tr.erase ∧
+  (st.epochKeys.resumptionPsk.label tr).CanFlow (mkEpochSecretLabel .resumptionPsk groupContext) tr.erase
 
 /-- Port of `compute_epoch_secret_label`. -/
 @[expose]
@@ -96,7 +96,7 @@ def TreekemKeyscheduleStateLabelGood (tr: ProofTrace) (initSecret: Bytes) (commi
 
 /-- Port of `treekem_keyschedule_state_label_good_later`. -/
 public
-theorem TreekemKeyscheduleStateLabelGood_later (tr1 tr2: ProofTrace)
+theorem TreekemKeyscheduleStateLabelGood.mono (tr1 tr2: ProofTrace)
   (initSecret: Bytes) (commitSecretLabel: Label) (joiners: List (KeyPackage Bytes tkt))
   (psks: List (PreSharedKeyId Bytes × Bytes)) (st: TreeKEMKeyscheduleState Bytes) (groupContext: GroupContext Bytes)
   (hinit: initSecret.Invariant tr1) (hpsks: PsksBytesInvariant tr1 psks)
@@ -108,25 +108,25 @@ theorem TreekemKeyscheduleStateLabelGood_later (tr1 tr2: ProofTrace)
   intro hle h
   unfold TreekemKeyscheduleStateLabelGood TreekemKeyscheduleStateLabelGoodAux computeEpochSecretLabel at *
   unfold TreekemKeyscheduleStateGood IsEpochSecret at hgood
-  grind [Bytes.label_later_fast]
+  grind [Bytes.label.mono_fast]
 
-grind_pattern TreekemKeyscheduleStateLabelGood_later =>
+grind_pattern TreekemKeyscheduleStateLabelGood.mono =>
   tr1 ≤ tr2,
   TreekemKeyscheduleStateLabelGood tr1 initSecret commitSecretLabel joiners psks st groupContext
-grind_pattern [grind_later] TreekemKeyscheduleStateLabelGood_later =>
+grind_pattern [grind_mono] TreekemKeyscheduleStateLabelGood.mono =>
   tr1 ≤ tr2,
   TreekemKeyscheduleStateLabelGood tr1 initSecret commitSecretLabel joiners psks st groupContext
 
-omit [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)] in
+omit [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState] in
 /-- Port of `treekem_keyschedule_state_label_good_aux_can_flow`. -/
 theorem TreekemKeyscheduleStateLabelGoodAux_canFlow (tr: ProofTrace) (epochLabel1 epochLabel2: Label)
   (st: TreeKEMKeyscheduleState Bytes) (groupContext: GroupContext Bytes)
   (h: TreekemKeyscheduleStateLabelGoodAux tr epochLabel1 st groupContext)
-  (hflow: epochLabel2.canFlow epochLabel1 tr.erase):
+  (hflow: epochLabel2.CanFlow epochLabel1 tr.erase):
   TreekemKeyscheduleStateLabelGoodAux tr epochLabel2 st groupContext
 := by
   unfold TreekemKeyscheduleStateLabelGoodAux at *
-  grind [Label.canFlow]
+  grind [Label.CanFlow]
 
 /-- Port of `treekem_keyschedule_state_label_good_can_flow`. -/
 public
@@ -134,19 +134,19 @@ theorem TreekemKeyscheduleStateLabelGood_canFlow (tr: ProofTrace)
   (initSecret: Bytes) (commitSecretLabel1 commitSecretLabel2: Label) (joiners: List (KeyPackage Bytes tkt))
   (psks: List (PreSharedKeyId Bytes × Bytes)) (st: TreeKEMKeyscheduleState Bytes) (groupContext: GroupContext Bytes)
   (h: TreekemKeyscheduleStateLabelGood tr initSecret commitSecretLabel1 joiners psks st groupContext)
-  (hflow: commitSecretLabel2.canFlow commitSecretLabel1 tr.erase):
+  (hflow: commitSecretLabel2.CanFlow commitSecretLabel1 tr.erase):
   TreekemKeyscheduleStateLabelGood tr initSecret commitSecretLabel2 joiners psks st groupContext
 := by
   apply TreekemKeyscheduleStateLabelGoodAux_canFlow tr _ _ st groupContext h
-  grind [computeEpochSecretLabel, Label.canFlow]
+  grind [computeEpochSecretLabel, Label.CanFlow]
 
 /-! ## Proofs -/
 
 omit [HasTreeKEMExecTrace]
-  [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)] in
+  [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState] in
 theorem GroupContext.wf_invariant_of_publishable (tr: ProofTrace) (groupContext: GroupContext Bytes)
-  (h: GroupContext.mf.wf (Bytes.Publishable · tr) groupContext):
-  GroupContext.mf.wf (Bytes.Invariant · tr) groupContext
+  (h: GroupContext.mf.Wf (Bytes.Publishable · tr) groupContext):
+  GroupContext.mf.Wf (Bytes.Invariant · tr) groupContext
 :=
   (pred_serializeNE_iff _ _ _).1 ((pred_serializeNE_iff _ (Bytes.Publishable · tr) _).2 h).1
 
@@ -157,7 +157,7 @@ public
 theorem createFromEpochSecret_proof (tr: ProofTrace) (epochSecret: Bytes) (groupContext: GroupContext Bytes)
   (st: TreeKEMKeyscheduleState Bytes) (encryptionSecret: Bytes)
   (h: createFromEpochSecret epochSecret groupContext = .success (st, encryptionSecret))
-  (hinv: epochSecret.Invariant tr) (hgc: GroupContext.mf.wf (Bytes.Publishable · tr) groupContext)
+  (hinv: epochSecret.Invariant tr) (hgc: GroupContext.mf.Wf (Bytes.Publishable · tr) groupContext)
   (husg: epochSecret.HasUsage (Usage.kdfExpandKey "MLS.TreeKEM.EpochSecret" (serializeNE GroupContext.mf groupContext)) tr):
   TreekemKeyscheduleStateGood tr st groupContext ∧
   TreekemKeyscheduleStateLabelGoodAux tr (epochSecret.label tr) st groupContext ∧
@@ -180,7 +180,7 @@ theorem createFromEpochSecret_proof (tr: ProofTrace) (epochSecret: Bytes) (group
   have := computeConfirmationTag_proof tr confirmationKey _ confirmationTag h6 hconf.1 hgc.2.2.1 ⟨groupContext, hconf.2.1⟩
   refine ⟨?_, ?_, hauth⟩ <;>
     simp only [TreekemKeyscheduleStateGood, TreekemKeyscheduleStateLabelGoodAux, IsEpochSecret, mkEpochSecretLabel] at * <;>
-    grind [Label.canFlow]
+    grind [Label.CanFlow]
 
 /--
 Port of `create_from_joiner_secret_proof`.
@@ -192,10 +192,10 @@ theorem createFromJoinerSecret_proof (tr: ProofTrace) (joinerSecret: Bytes) (psk
   (groupContext: GroupContext Bytes) (st: TreeKEMKeyscheduleState Bytes) (encryptionSecret: Bytes)
   (h: createFromJoinerSecret joinerSecret psks groupContext = .success (st, encryptionSecret))
   (hjoiner: joinerSecret.Invariant tr) (hpsks: PsksBytesInvariant tr psks)
-  (hgc: GroupContext.mf.wf (Bytes.Publishable · tr) groupContext):
+  (hgc: GroupContext.mf.Wf (Bytes.Publishable · tr) groupContext):
   TreekemKeyscheduleStateGood tr st groupContext ∧
   TreekemKeyscheduleStateAuthStrong st joinerSecret psks groupContext ∧
-  (st.epochKeys.resumptionPsk.label tr).canFlow (mkEpochSecretLabel .resumptionPsk groupContext) tr.erase
+  (st.epochKeys.resumptionPsk.label tr).CanFlow (mkEpochSecretLabel .resumptionPsk groupContext) tr.erase
 := by
   simp only [createFromJoinerSecret, Result.bind_eq_success] at h
   obtain ⟨epochSecret, h1, h2⟩ := h
@@ -213,7 +213,7 @@ theorem commit_proof (tr: ProofTrace) (st: TreeKEMKeyscheduleState Bytes) (optCo
   (h: commit st optCommitSecret psks groupContext = .success (newSt, encryptionSecret, welcomeSecrets))
   (hjoiners: TxHashContainsJoiners groupContext.confirmedTranscriptHash.val joiners)
   (hinit: st.initSecret.Invariant tr) (hcommit: ∀ commitSecret ∈ optCommitSecret, commitSecret.Invariant tr)
-  (hpsks: PsksBytesInvariant tr psks) (hgc: GroupContext.mf.wf (Bytes.Publishable · tr) groupContext):
+  (hpsks: PsksBytesInvariant tr psks) (hgc: GroupContext.mf.Wf (Bytes.Publishable · tr) groupContext):
   TreekemKeyscheduleStateGood tr newSt groupContext ∧
   TreekemKeyscheduleStateLabelGood tr st.initSecret (computeCommitSecretLabel tr optCommitSecret) joiners psks newSt groupContext ∧
   TreekemKeyscheduleStateAuthStrong newSt welcomeSecrets.joinerSecret psks groupContext ∧
@@ -233,7 +233,7 @@ theorem commit_proof (tr: ProofTrace) (st: TreeKEMKeyscheduleState Bytes) (optCo
     simp [TreekemKeyscheduleStateAuthStrong, h2, h3]
   refine ⟨hgood, ?_, hauth, ⟨_, _, _, hauth⟩, hjInv, ?_⟩
   · apply TreekemKeyscheduleStateLabelGoodAux_canFlow tr _ _ newSt' groupContext hlabel
-    grind [computeEpochSecretLabel, Label.canFlow]
-  · grind [Label.canFlow]
+    grind [computeEpochSecretLabel, Label.CanFlow]
+  · grind [Label.CanFlow]
 
 end MLS.TreeKEM.Symbolic.API.KeySchedule

@@ -71,9 +71,9 @@ def g: OnePathSecretUsage → Raw :=
   fun { l, t, groupId, committerLeafIndex } => (⟨l, t⟩, groupId, committerLeafIndex)
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end OnePathSecretUsage
 
@@ -81,12 +81,12 @@ end OnePathSecretUsage
 public
 def OnePathSecretUsage.mf: NonExtensibleMessageFormat Bytes OnePathSecretUsage :=
   .isomorphic (.prod (.sigma .unboundedNat (TreeSync.mf tkt)) (.prod MlsBytes.mf .unboundedNat)) OnePathSecretUsage.f OnePathSecretUsage.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem OnePathSecretUsage.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: OnePathSecretUsage):
-  OnePathSecretUsage.mf.wf pred x = ((TreeSync.mf tkt x.l).wf pred x.t ∧ pred x.groupId.val)
+  OnePathSecretUsage.mf.Wf pred x = ((TreeSync.mf tkt x.l).Wf pred x.t ∧ pred x.groupId.val)
 := by
   simp [OnePathSecretUsage.mf, OnePathSecretUsage.g]
 
@@ -100,7 +100,7 @@ def PathSecretUsage.mf: NonExtensibleMessageFormat Bytes PathSecretUsage :=
   .unboundedList OnePathSecretUsage.mf
 
 public
-instance: PathSecretUsage.mf.IsNonAmbiguous := by
+instance: PathSecretUsage.mf.IsUnambiguous := by
   unfold PathSecretUsage.mf
   infer_instance
 
@@ -121,7 +121,7 @@ theorem PathSecretUsage.ofUsage_toUsage (x: PathSecretUsage):
   PathSecretUsage.ofUsage x.toUsage = some x
 := by
   simp [PathSecretUsage.ofUsage, PathSecretUsage.toUsage, Usage.kdfExpandKey, serializeNE,
-    ExtensibleMessageFormat.IsNonAmbiguous.parse_serialize_inv]
+    ExtensibleMessageFormat.IsUnambiguous.parse_serialize]
 
 end PathSecretUsage
 
@@ -143,15 +143,15 @@ def IsRootNodePk (tr: ProofTrace) (nodePk: Bytes): Prop :=
 
 /-- Root node public keys stay root node public keys when the trace grows. -/
 public
-theorem IsRootNodePk_later (tr1 tr2: ProofTrace) (nodePk: Bytes)
+theorem IsRootNodePk.mono (tr1 tr2: ProofTrace) (nodePk: Bytes)
   : tr1 ≤ tr2 →
     IsRootNodePk tr1 nodePk →
     IsRootNodePk tr2 nodePk
 := by
   grind [IsRootNodePk]
 
-grind_pattern IsRootNodePk_later => tr1 ≤ tr2, IsRootNodePk tr1 nodePk
-grind_pattern [grind_later] IsRootNodePk_later => tr1 ≤ tr2, IsRootNodePk tr1 nodePk
+grind_pattern IsRootNodePk.mono => tr1 ≤ tr2, IsRootNodePk tr1 nodePk
+grind_pattern [grind_mono] IsRootNodePk.mono => tr1 ≤ tr2, IsRootNodePk tr1 nodePk
 
 end RootNodePk
 
@@ -159,7 +159,7 @@ end RootNodePk
 
 section Labels
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
+variable [HasSymbolicBytes] [ExecTrace.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
 
 /-- Port of `principal_leaf_node_has_been_verified_label`. -/
 public
@@ -206,7 +206,7 @@ deriving DecidableEq
 
 section Labels
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
+variable [HasSymbolicBytes] [ExecTrace.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
 
 /-- Port of `node_sk_label_aux_leaf`. -/
 @[expose]
@@ -272,10 +272,10 @@ omit [HasTreeSyncExecTrace tkt] in
 /-- The label of the verification of a leaf node is corrupt when some principal has verified it. -/
 theorem leafNodeHasBeenVerifiedLabel_isCorrupt (leafNode: LeafNode Bytes tkt) (groupId: MlsBytes Bytes) (leafIndex: Nat)
   (tr: ExecTrace):
-  (leafNodeHasBeenVerifiedLabel leafNode groupId leafIndex).isCorrupt tr ↔
+  (leafNodeHasBeenVerifiedLabel leafNode groupId leafIndex).IsCorrupt tr ↔
     ∃ prin, tr.EventLogged ({ prin, leafNode, groupId, leafIndex }: LeafNodeHasBeenVerified tkt)
 := by
-  simp [leafNodeHasBeenVerifiedLabel, principalLeafNodeHasBeenVerifiedLabel, ProtocolEvent.label_isCorrupt]
+  simp [leafNodeHasBeenVerifiedLabel, principalLeafNodeHasBeenVerifiedLabel, ProtocolEvent.isCorrupt_label]
 
 /--
 Port of `guarded_signature_key_label_is_corrupt`.
@@ -284,15 +284,15 @@ MLS*'s `prefix tr (find_event_triggered_at_timestamp tr me …)` is the prefix b
 public
 theorem guardedSignatureKeyLabel_isCorrupt (tr: ExecTrace) (me prin: Participant)
   (leafNode: LeafNode Bytes tkt) (groupId: MlsBytes Bytes) (leafIndex: Nat)
-  (h: (guardedSignatureKeyLabel leafNode groupId leafIndex).isCorrupt tr)
+  (h: (guardedSignatureKeyLabel leafNode groupId leafIndex).IsCorrupt tr)
   (hprin: credentialToPrincipal leafNode.data.credential = some prin)
   (hev: IHaveVerifiedLeafNode tr me leafNode groupId leafIndex):
   ∃ i, tr.EventFirstLoggedAt ({ prin := me, leafNode, groupId, leafIndex }: LeafNodeHasBeenVerified tkt) i ∧
-    (signatureKeyLabel prin leafNode.data.signatureKey.val).isCorrupt (tr.prefix i)
+    (signatureKeyLabel prin leafNode.data.signatureKey.val).IsCorrupt (tr.prefix i)
 := by
   simp only [guardedSignatureKeyLabel, hprin] at h
   apply Label.isCorrupt_guarded_event _ _ _ _ hev
-  apply Label.guarded_canFlow _ _ _ _ _ _ (fun _ => canFlowRefl _ _) _ (Trace.le_refl tr) h
+  apply Label.guarded_canFlow _ _ _ _ _ _ (fun _ => Label.canFlow_refl _ _) _ (Trace.le_refl tr) h
   exact fun _ => Label.bigJoin_canFlow _ me _
 
 end Labels
@@ -309,7 +309,7 @@ public
 def groupHasTreeEventPred (tr: ProofTrace) (ev: GroupHasTreeEvent tkt): Prop :=
   nodeNotBlank ev.t ∧
   (getNodeContent ev.t).Invariant tr ∧
-  (nodeSkLabelCanonNosig ev.t ev.groupId ev.authentifierLeafIndex).canFlow ((getNodeContent ev.t).hpkeSkLabel tr) tr.erase ∧
+  (nodeSkLabelCanonNosig ev.t ev.groupId ev.authentifierLeafIndex).CanFlow ((getNodeContent ev.t).hpkeSkLabel tr) tr.erase ∧
   (getNodeContent ev.t).HpkeSkHasUsage nodeKeyUsage tr ∧
   ((1 ≤ ev.l ∧ getParentHashOf ev.t = some rootParentHash) → IsRootNodePk tr (getNodeContent ev.t))
 
@@ -320,7 +320,7 @@ def leafNodeSignedEventPred (tr: ProofTrace) (ev: LeafNodeSignedEvent tkt): Prop
   match ev.lnTbs.data.source with
   | .keyPackage =>
     ev.lnTbs.data.content.val.Invariant tr ∧
-    (nodeKeyLabel ev.prin ev.lnTbs.data.content.val).canFlow (ev.lnTbs.data.content.val.hpkeSkLabel tr) tr.erase ∧
+    (nodeKeyLabel ev.prin ev.lnTbs.data.content.val).CanFlow (ev.lnTbs.data.content.val.hpkeSkLabel tr) tr.erase ∧
     ev.lnTbs.data.content.val.HpkeSkHasUsage nodeKeyUsage tr
   | _ => True
 
@@ -331,19 +331,19 @@ The fields are scoped instances in the namespace `MLS.TreeKEM`; the top-level pr
 (`instance: HasTreesyncTreekemLinkInvariants where`).
 -/
 public
-class HasTreesyncTreekemLinkInvariants [TraceInvariant] where
+class HasTreesyncTreekemLinkInvariants [Trace.Invariant.Def] where
   [leafNodeTbs: SignWithLabelPred.Has (leafNodeSignPred tkt)]
-  [proofTrace0: ProofTraceTypes.Has (ProtocolEvent.ProofEntryT (LeafNodeHasBeenVerified tkt))]
+  [proofTrace0: ProofTrace has% ProtocolEvent (LeafNodeHasBeenVerified tkt)]
   [eventInv0: ProtocolEvent.EventInv (LeafNodeHasBeenVerified tkt)]
-  [traceInv0: TraceInvariant.Has (ProtocolEvent.ProofEntryT (LeafNodeHasBeenVerified tkt))]
+  [traceInv0: Trace.Invariant has% ProtocolEvent (LeafNodeHasBeenVerified tkt)]
   [eventPred0: ProtocolEvent.EventInv.Has (leafNodeHasBeenVerifiedPred (tkt := tkt))]
-  [proofTrace1: ProofTraceTypes.Has (ProtocolEvent.ProofEntryT (GroupHasTreeEvent tkt))]
+  [proofTrace1: ProofTrace has% ProtocolEvent (GroupHasTreeEvent tkt)]
   [eventInv1: ProtocolEvent.EventInv (GroupHasTreeEvent tkt)]
-  [traceInv1: TraceInvariant.Has (ProtocolEvent.ProofEntryT (GroupHasTreeEvent tkt))]
+  [traceInv1: Trace.Invariant has% ProtocolEvent (GroupHasTreeEvent tkt)]
   [eventPred1: ProtocolEvent.EventInv.Has groupHasTreeEventPred]
-  [proofTrace2: ProofTraceTypes.Has (ProtocolEvent.ProofEntryT (LeafNodeSignedEvent tkt))]
+  [proofTrace2: ProofTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
   [eventInv2: ProtocolEvent.EventInv (LeafNodeSignedEvent tkt)]
-  [traceInv2: TraceInvariant.Has (ProtocolEvent.ProofEntryT (LeafNodeSignedEvent tkt))]
+  [traceInv2: Trace.Invariant has% ProtocolEvent (LeafNodeSignedEvent tkt)]
   [eventPred2: ProtocolEvent.EventInv.Has leafNodeSignedEventPred]
 
 attribute [scoped instance] HasTreesyncTreekemLinkInvariants.leafNodeTbs
@@ -373,12 +373,12 @@ variable [HasSymbolicInvariants] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace
 public
 def NodeKeyGood {l: Nat} (tr: ProofTrace) (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes): Prop :=
   (getNodeContent t).Invariant tr ∧
-  (nodeSkLabelCanon t groupId).canFlow ((getNodeContent t).hpkeSkLabel tr) tr.erase ∧ (
+  (nodeSkLabelCanon t groupId).CanFlow ((getNodeContent t).hpkeSkLabel tr) tr.erase ∧ (
     (
       (getNodeContent t).HpkeSkHasUsage nodeKeyUsage tr ∧
       ((1 ≤ l ∧ getParentHashOf t = some rootParentHash) → IsRootNodePk tr (getNodeContent t))
     ) ∨ (
-      (nodeSkLabelCanon t groupId).canFlow Label.pub tr.erase
+      (nodeSkLabelCanon t groupId).CanFlow Label.pub tr.erase
     )
   )
 
@@ -614,7 +614,7 @@ theorem canonicalizeUnmergedLeaves_zero (t: TreeSync Bytes tkt 0): canonicalizeU
 
 /-- The node content of a well-formed tree satisfies the predicate. -/
 theorem getNodeContent_wf {l: Nat} (pred: Bytes → Prop) [BytesCompatiblePred pred] (t: TreeSync Bytes tkt l)
-  (hwf: (TreeSync.mf tkt l).wf pred t):
+  (hwf: (TreeSync.mf tkt l).Wf pred t):
   pred (getNodeContent t)
 := by
   cases l with
@@ -631,7 +631,7 @@ end Trees
 
 section Lemmas
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
+variable [HasSymbolicBytes] [ExecTrace.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
 
 public
 theorem nodeSkLabelAux_zero (t: TreeSync Bytes tkt 0) (groupId: MlsBytes Bytes) (ty: NodeLabelType):
@@ -656,15 +656,15 @@ This characterization replaces MLS*'s inductions on the tree in the lemmas compa
 public
 theorem nodeSkLabelAux_isCorrupt {l: Nat} (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes) (ty: NodeLabelType)
   (tr: ExecTrace):
-  (nodeSkLabelAux t groupId ty).isCorrupt tr ↔
-    ∃ li ln, t.containsLeafIndex li ∧ leafAt t li = some ln ∧ (nodeSkLabelAuxLeaf ln groupId ty li).isCorrupt tr
+  (nodeSkLabelAux t groupId ty).IsCorrupt tr ↔
+    ∃ li ln, t.containsLeafIndex li ∧ leafAt t li = some ln ∧ (nodeSkLabelAuxLeaf ln groupId ty li).IsCorrupt tr
 := by
   induction t using Tree.leftRightInduction with
   | leaf t =>
     rw [nodeSkLabelAux_zero]
     cases h: t.leafContent <;> grind [leafAt.eq_def, Tree.containsLeafIndex]
   | node t ihl ihr =>
-    rw [nodeSkLabelAux_left_right, Label.joinIsCorrupt, ihl, ihr]
+    rw [nodeSkLabelAux_left_right, Label.isCorrupt_join, ihl, ihr]
     grind [leafAt_left_right, Tree.containsLeafIndex, Tree.right_position, Tree.left_position]
 
 /-- The label of the node keys of `t1` flows to the one of `t2` when it does on each leaf of `t2`. -/
@@ -673,12 +673,12 @@ theorem nodeSkLabelAux_canFlow {l1 l2: Nat} (t1: TreeSync Bytes tkt l1) (t2: Tre
   (groupId1 groupId2: MlsBytes Bytes) (ty1 ty2: NodeLabelType) (tr: ExecTrace)
   (h: ∀ li ln2, t2.containsLeafIndex li → leafAt t2 li = some ln2 →
     ∃ ln1, t1.containsLeafIndex li ∧ leafAt t1 li = some ln1 ∧
-      (nodeSkLabelAuxLeaf ln1 groupId1 ty1 li).canFlow (nodeSkLabelAuxLeaf ln2 groupId2 ty2 li) tr):
-  (nodeSkLabelAux t1 groupId1 ty1).canFlow (nodeSkLabelAux t2 groupId2 ty2) tr
+      (nodeSkLabelAuxLeaf ln1 groupId1 ty1 li).CanFlow (nodeSkLabelAuxLeaf ln2 groupId2 ty2 li) tr):
+  (nodeSkLabelAux t1 groupId1 ty1).CanFlow (nodeSkLabelAux t2 groupId2 ty2) tr
 := by
   intro trLater hle h2
   rw [nodeSkLabelAux_isCorrupt] at h2 ⊢
-  grind [Label.canFlow]
+  grind [Label.CanFlow]
 
 /-- `nodeSkLabelAux` of a node, through the child / sibling view for any leaf index `li`. -/
 public
@@ -720,20 +720,20 @@ theorem nodeSkLabelAuxLeaf_of_ne (ln: LeafNode Bytes tkt) (groupId: MlsBytes Byt
   simp [nodeSkLabelAuxLeaf, Ne.symm h]
 
 theorem nodeSkLabelAuxLeaf_canFlow_nosig (ln: LeafNode Bytes tkt) (groupId: MlsBytes Bytes) (li i: Nat) (tr: ExecTrace):
-  (nodeSkLabelAuxLeaf ln groupId .yesCommitter i).canFlow (nodeSkLabelAuxLeaf ln groupId (.noCommitterSignature li) i) tr
+  (nodeSkLabelAuxLeaf ln groupId .yesCommitter i).CanFlow (nodeSkLabelAuxLeaf ln groupId (.noCommitterSignature li) i) tr
 := by
   by_cases h: i = li
   · -- on the committer's leaf, the signature label is replaced by `secret`
     subst h
     simp only [nodeSkLabelAuxLeaf, reduceCtorEq, ite_true, ite_false]
-    split <;> (try split) <;> grind [Label.canFlow]
+    split <;> (try split) <;> grind [Label.CanFlow]
   · rw [(nodeSkLabelAuxLeaf_of_ne _ _ _ _ h).2]
-    exact canFlowRefl _ _
+    exact Label.canFlow_refl _ _
 
 /-- The label of a leaf contains its guarded signature key label. -/
 theorem nodeSkLabelAuxLeaf_isCorrupt_of_guardedSignatureKeyLabel (ln: LeafNode Bytes tkt) (groupId: MlsBytes Bytes)
-  (i: Nat) (tr: ExecTrace) (h: (guardedSignatureKeyLabel ln groupId i).isCorrupt tr):
-  (nodeSkLabelAuxLeaf ln groupId .yesCommitter i).isCorrupt tr
+  (i: Nat) (tr: ExecTrace) (h: (guardedSignatureKeyLabel ln groupId i).IsCorrupt tr):
+  (nodeSkLabelAuxLeaf ln groupId .yesCommitter i).IsCorrupt tr
 := by
   unfold nodeSkLabelAuxLeaf guardedSignatureKeyLabel at *
   split at h <;> grind
@@ -749,10 +749,10 @@ theorem nodeSkLabelAuxLeaf_nosig_signature (ln: LeafNode Bytes tkt) (groupId: Ml
 /-- The label of the key package leaf without signature flows to the node key label of the principal of the leaf. -/
 theorem nodeSkLabelAuxLeaf_keyPackage_canFlow (ln: LeafNode Bytes tkt) (groupId: MlsBytes Bytes) (li: Nat) (prin: Participant)
   (tr: ExecTrace) (hcp: credentialToPrincipal ln.data.credential = some prin) (hsrc: ln.data.source = .keyPackage):
-  (nodeSkLabelAuxLeaf ln groupId (.noCommitterSignature li) li).canFlow (nodeKeyLabel prin ln.data.content.val) tr
+  (nodeSkLabelAuxLeaf ln groupId (.noCommitterSignature li) li).CanFlow (nodeKeyLabel prin ln.data.content.val) tr
 := by
   simp only [nodeSkLabelAuxLeaf, reduceCtorEq, hcp, hsrc]
-  grind [Label.canFlow]
+  grind [Label.CanFlow]
 
 /-! ### Labels of trees -/
 
@@ -765,7 +765,7 @@ public
 theorem nodeSkLabelAux_canFlow_leaf {l: Nat} (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes) (ty: NodeLabelType)
   (li: Nat) (ln: LeafNode Bytes tkt) (tr: ExecTrace)
   (hli: t.containsLeafIndex li) (hln: leafAt t li = some ln):
-  (nodeSkLabelAux t groupId ty).canFlow (nodeSkLabelAuxLeaf ln groupId ty li) tr
+  (nodeSkLabelAux t groupId ty).CanFlow (nodeSkLabelAuxLeaf ln groupId ty li) tr
 := by
   intro _ _ h
   grind [nodeSkLabelAux_isCorrupt]
@@ -774,7 +774,7 @@ theorem nodeSkLabelAux_canFlow_leaf {l: Nat} (t: TreeSync Bytes tkt l) (groupId:
 public
 theorem nodeSkLabel_canFlow_nodeSkLabelNosig {l: Nat} (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes)
   (committerLeafIndex: Nat) (tr: ExecTrace):
-  (nodeSkLabel t groupId).canFlow (nodeSkLabelNosig t groupId committerLeafIndex) tr
+  (nodeSkLabel t groupId).CanFlow (nodeSkLabelNosig t groupId committerLeafIndex) tr
 := by
   apply nodeSkLabelAux_canFlow
   grind [nodeSkLabelAuxLeaf_canFlow_nosig]
@@ -783,14 +783,14 @@ theorem nodeSkLabel_canFlow_nodeSkLabelNosig {l: Nat} (t: TreeSync Bytes tkt l) 
 public
 theorem nodeSkLabelCanon_canFlow_nodeSkLabelCanonNosig {l: Nat} (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes)
   (committerLeafIndex: Nat) (tr: ExecTrace):
-  (nodeSkLabelCanon t groupId).canFlow (nodeSkLabelCanonNosig t groupId committerLeafIndex) tr
+  (nodeSkLabelCanon t groupId).CanFlow (nodeSkLabelCanonNosig t groupId committerLeafIndex) tr
 :=
   nodeSkLabel_canFlow_nodeSkLabelNosig (canonicalizeUnmergedLeaves t) groupId committerLeafIndex tr
 
 /-- Port of `node_sk_label_flows_to_un_addP`. -/
 theorem nodeSkLabel_canFlow_unAddP {l: Nat} (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes) (p: Nat → Bool)
   (tr: ExecTrace):
-  (nodeSkLabel t groupId).canFlow (nodeSkLabel (TreeSync.unAddP t p) groupId) tr
+  (nodeSkLabel t groupId).CanFlow (nodeSkLabel (TreeSync.unAddP t p) groupId) tr
 := by
   apply nodeSkLabelAux_canFlow
   intro li ln hli hln
@@ -800,7 +800,7 @@ theorem nodeSkLabel_canFlow_unAddP {l: Nat} (t: TreeSync Bytes tkt l) (groupId: 
 /-- Port of `node_sk_label_flows_to_node_sk_label_canon`. -/
 public
 theorem nodeSkLabel_canFlow_nodeSkLabelCanon {l: Nat} (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes) (tr: ExecTrace):
-  (nodeSkLabel t groupId).canFlow (nodeSkLabelCanon t groupId) tr
+  (nodeSkLabel t groupId).CanFlow (nodeSkLabelCanon t groupId) tr
 :=
   nodeSkLabel_canFlow_unAddP t groupId _ tr
 
@@ -892,12 +892,12 @@ variable [HasSymbolicInvariants] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace
 the conclusion of `all_tree_keys_good_parent_hash_case` and of the leaf cases.
 -/
 def NodeKeyLabelGood {l: Nat} (tr: ProofTrace) (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes): Prop :=
-  (nodeSkLabelCanon t groupId).canFlow ((getNodeContent t).hpkeSkLabel tr) tr.erase ∧ (
+  (nodeSkLabelCanon t groupId).CanFlow ((getNodeContent t).hpkeSkLabel tr) tr.erase ∧ (
     (
       (getNodeContent t).HpkeSkHasUsage nodeKeyUsage tr ∧
       ((1 ≤ l ∧ getParentHashOf t = some rootParentHash) → IsRootNodePk tr (getNodeContent t))
     ) ∨ (
-      (nodeSkLabelCanon t groupId).canFlow Label.pub tr.erase
+      (nodeSkLabelCanon t groupId).CanFlow Label.pub tr.erase
     )
   )
 
@@ -911,19 +911,19 @@ i.e. MLS*'s authentication predicate in `all_tree_keys_good_parent_hash_case` an
 -/
 def NodeKeyGoodNosig {l: Nat} (tr: ProofTrace) (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes) (li: Nat): Prop :=
   (getNodeContent t).Invariant tr ∧
-  (nodeSkLabelCanonNosig t groupId li).canFlow ((getNodeContent t).hpkeSkLabel tr) tr.erase ∧
+  (nodeSkLabelCanonNosig t groupId li).CanFlow ((getNodeContent t).hpkeSkLabel tr) tr.erase ∧
   (getNodeContent t).HpkeSkHasUsage nodeKeyUsage tr ∧
   ((1 ≤ l ∧ getParentHashOf t = some rootParentHash) → IsRootNodePk tr (getNodeContent t))
 
-theorem NodeKeyGoodNosig_later {l: Nat} (tr1 tr2: ProofTrace) (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes) (li: Nat)
+theorem NodeKeyGoodNosig.mono {l: Nat} (tr1 tr2: ProofTrace) (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes) (li: Nat)
   : tr1 ≤ tr2 →
     NodeKeyGoodNosig tr1 t groupId li →
     NodeKeyGoodNosig tr2 t groupId li
 := by
   grind [NodeKeyGoodNosig]
 
-grind_pattern NodeKeyGoodNosig_later => tr1 ≤ tr2, NodeKeyGoodNosig tr1 t groupId li
-grind_pattern [grind_later] NodeKeyGoodNosig_later => tr1 ≤ tr2, NodeKeyGoodNosig tr1 t groupId li
+grind_pattern NodeKeyGoodNosig.mono => tr1 ≤ tr2, NodeKeyGoodNosig tr1 t groupId li
+grind_pattern [grind_mono] NodeKeyGoodNosig.mono => tr1 ≤ tr2, NodeKeyGoodNosig tr1 t groupId li
 
 /-- The node key properties of a tree follow from the ones of its canonicalization. -/
 theorem NodeKeyGoodNosig_of_canonicalize {l: Nat} (tr: ProofTrace) (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes)
@@ -938,7 +938,7 @@ theorem NodeKeyGoodNosig_of_canonicalize {l: Nat} (tr: ProofTrace) (t: TreeSync 
 
 /-- When the label of the node keys of a tree is corrupt, `NodeKeyLabelGood` holds. -/
 theorem NodeKeyLabelGood_of_isCorrupt {l: Nat} (tr: ProofTrace) (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes)
-  (h: (nodeSkLabelCanon t groupId).isCorrupt tr.erase):
+  (h: (nodeSkLabelCanon t groupId).IsCorrupt tr.erase):
   NodeKeyLabelGood tr t groupId
 := by
   grind [NodeKeyLabelGood, Label.canFlow_of_isCorrupt]
@@ -950,13 +950,13 @@ theorem NodeKeyLabelGood_of_NodeKeyGoodNosig {l: Nat} (trBefore tr: ProofTrace) 
 := by
   have := nodeSkLabelCanon_canFlow_nodeSkLabelCanonNosig t groupId li tr.erase
   have: NodeKeyGoodNosig tr t groupId li := by grind
-  grind [NodeKeyGoodNosig, NodeKeyLabelGood, canFlowTrans]
+  grind [NodeKeyGoodNosig, NodeKeyLabelGood, Label.canFlow_trans]
 
 end NodeKeyGoodNosig
 
 section Proofs
 
-variable [HasSymbolicInvariants] [TraceInvariant] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
+variable [HasSymbolicInvariants] [Trace.Invariant.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
 variable [HasTreesyncTreekemLinkInvariants]
 
 /-- The principal of a verified leaf node exists (the AS validated its credential, by the event predicate). -/
@@ -980,22 +980,22 @@ theorem guardedAuthentication_leafNodeHasBeenVerified (tr: ProofTrace) (me: Part
   (ln: LeafNode Bytes tkt) (groupId: MlsBytes Bytes) (li: Nat) (authPred: ProofTrace → Prop)
   (hauth: ∀ i p, leafNodeHasBeenVerifiedPred (tr.prefix i) ({ prin := p, leafNode := ln, groupId, leafIndex := li }: LeafNodeHasBeenVerified tkt) →
     ∃ prin, credentialToPrincipal ln.data.credential = some prin ∧ (
-      authPred (tr.prefix i) ∨ (signatureKeyLabel prin ln.data.signatureKey.val).isCorrupt (tr.prefix i).erase
+      authPred (tr.prefix i) ∨ (signatureKeyLabel prin ln.data.signatureKey.val).IsCorrupt (tr.prefix i).erase
     ))
   (hev: IHaveVerifiedLeafNode tr.erase me ln groupId li) (hinv: tr.Invariant):
-  (guardedSignatureKeyLabel ln groupId li).isCorrupt tr.erase ∨ ∃ i, authPred (tr.prefix i)
+  (guardedSignatureKeyLabel ln groupId li).IsCorrupt tr.erase ∨ ∃ i, authPred (tr.prefix i)
 := by
   obtain ⟨prin, hcp⟩ := exists_credentialToPrincipal tr me ln groupId li hev hinv
   simp only [guardedSignatureKeyLabel, hcp]
   refine (Label.guarded_authentication tr _ _ authPred ?_ ?_ ?_).imp_right fun ⟨i, _, hi⟩ => ⟨i, hi⟩
-  all_goals simp only [leafNodeHasBeenVerifiedLabel_isCorrupt, Trace.prefix_erase, not_exists]
+  all_goals simp only [leafNodeHasBeenVerifiedLabel_isCorrupt, Trace.erase_prefix, not_exists]
   · -- the label becomes corrupt when a principal `p` verifies the leaf node: the event predicate holds before
     intro i ⟨p, hp⟩ hng
     have := ProtocolEvent.eventLoggedAt_of_prefix_succ tr.erase _ i hp (hng p)
     obtain ⟨prin', hcp', h⟩ :=
       hauth i p (ProtocolEvent.EventInv.Has.pred_of_eventLoggedAt leafNodeHasBeenVerifiedPred tr _ i hinv this)
     obtain rfl: prin' = prin := by simp_all
-    simpa only [Trace.prefix_erase] using h.symm
+    simpa only [Trace.erase_prefix] using h.symm
   · exact fun p => ProtocolEvent.not_eventLogged_prefix_zero _ _
   · exact ⟨me, hev⟩
 
@@ -1014,7 +1014,7 @@ theorem NodeKeyLabelGood_of_authentication {l: Nat} (tr: ProofTrace) (me: Partic
   (hauth: ∀ i p, leafNodeHasBeenVerifiedPred (tr.prefix i) ({ prin := p, leafNode := ln, groupId, leafIndex := li }: LeafNodeHasBeenVerified tkt) →
     ∃ prin, credentialToPrincipal ln.data.credential = some prin ∧ (
       NodeKeyGoodNosig (tr.prefix i) t groupId li ∨
-      (signatureKeyLabel prin ln.data.signatureKey.val).isCorrupt (tr.prefix i).erase
+      (signatureKeyLabel prin ln.data.signatureKey.val).IsCorrupt (tr.prefix i).erase
     ))
   (hli: t.containsLeafIndex li) (hln: leafAt (canonicalizeUnmergedLeaves t) li = some ln)
   (hev: IHaveVerifiedLeafNode tr.erase me ln groupId li) (hinv: tr.Invariant):
@@ -1028,7 +1028,7 @@ theorem NodeKeyLabelGood_of_authentication {l: Nat} (tr: ProofTrace) (me: Partic
       (Tree.containsLeafIndex_of_position_eq t _ li (by simp) hli) hln _ (Trace.le_refl _)
     exact nodeSkLabelAuxLeaf_isCorrupt_of_guardedSignatureKeyLabel ln groupId li tr.erase hg
   · -- the node key properties held before the verification
-    exact NodeKeyLabelGood_of_NodeKeyGoodNosig _ tr t groupId li (Trace.prefix_le_self _ _) hi
+    exact NodeKeyLabelGood_of_NodeKeyGoodNosig _ tr t groupId li (Trace.prefix_le _ _) hi
 
 /-- A `GroupHasTreeEvent` on the canonicalization of `t` gives the node key properties of `t`, by its event predicate. -/
 theorem NodeKeyGoodNosig_of_treeHasEvent {l: Nat} (tr: ProofTrace) (i: Nat) (prin: Participant)
@@ -1040,7 +1040,7 @@ theorem NodeKeyGoodNosig_of_treeHasEvent {l: Nat} (tr: ProofTrace) (i: Nat) (pri
 := by
   obtain ⟨j, hj, hpred⟩ := ProtocolEvent.EventInv.Has.pred_of_eventLogged_prefix groupHasTreeEventPred tr _ i hinv hev
   have: NodeKeyGoodNosig (tr.prefix j) t groupId li := NodeKeyGoodNosig_of_canonicalize _ _ _ _ _ hli hln hsrc hpred.2
-  have := Trace.prefix_le_prefix tr j i (by omega)
+  have := Trace.prefix.mono_index tr j i (by omega)
   grind
 
 /--
@@ -1108,8 +1108,8 @@ theorem NodeKeyGoodNosig_of_leafNodeHasEvent (tr: ProofTrace) (i: Nat) (prin: Pa
     have := nodeSkLabelAuxLeaf_keyPackage_canFlow ln groupId t.position prin (tr.prefix j).erase hcp hsrc
     simp only [NodeKeyGoodNosig, nodeSkLabelCanonNosig, canonicalizeUnmergedLeaves_zero, nodeSkLabelAux_zero,
       getNodeContent_zero, hln]
-    grind [canFlowTrans]
-  have := Trace.prefix_le_prefix tr j i (by omega)
+    grind [Label.canFlow_trans]
+  have := Trace.prefix.mono_index tr j i (by omega)
   grind
 
 /--
@@ -1140,7 +1140,7 @@ theorem nodeKeyGood_of_IHaveVerifiedEveryLeafNode {l: Nat} (tr: ProofTrace) (me:
   (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes)
   (hverif: IHaveVerifiedEveryLeafNode tr.erase me t groupId)
   (hok: unmergedLeavesOk t) (hph: parentHashInvariant t) (hvalid: validLeavesInvariant groupId t)
-  (hwf: (TreeSync.mf tkt l).wf (Bytes.Invariant · tr) t) (hinv: tr.Invariant) (hnb: nodeNotBlank t):
+  (hwf: (TreeSync.mf tkt l).Wf (Bytes.Invariant · tr) t) (hinv: tr.Invariant) (hnb: nodeNotBlank t):
   NodeKeyGood tr t groupId
 := by
   rw [NodeKeyGood_iff]
@@ -1173,7 +1173,7 @@ theorem proveAllTreeKeysGood {l: Nat} (tr: ProofTrace) (me: Participant)
   (t: TreeSync Bytes tkt l) (groupId: MlsBytes Bytes)
   (hverif: IHaveVerifiedEveryLeafNode tr.erase me t groupId)
   (hok: unmergedLeavesOk t) (hph: parentHashInvariant t) (hvalid: validLeavesInvariant groupId t)
-  (hwf: (TreeSync.mf tkt l).wf (Bytes.Invariant · tr) t) (hinv: tr.Invariant):
+  (hwf: (TreeSync.mf tkt l).Wf (Bytes.Invariant · tr) t) (hinv: tr.Invariant):
   AllTreeKeysGood t groupId tr
 := by
   induction t using Tree.leftRightInduction with

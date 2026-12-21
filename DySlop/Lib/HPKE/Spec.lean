@@ -23,7 +23,7 @@ As in DyLean's examples, the instances HPKE depends on are bundled in typeclasse
 whose fields are scoped instances in the namespace `DySlop.HPKE`:
 - `HasHpkeBytes`: the equational theories used by HPKE,
 - `HasHpkeInvariants` (in `DySlop.Lib.HPKE.Lemmas`): the predicates and bytes invariants used by the HPKE theorems.
-The types (`LabeledExpandInfo`, `HpkePred`, …) only depend on `[BytesFunctor]` (and the trace types).
+The types (`LabeledExpandInfo`, `HpkePred`, …) only depend on `[Bytes.Def]` (and the trace types).
 A protocol provides the bundles after combining the corresponding instances
 (`instance: HasHpkeBytes where`, `instance: HasHpkeInvariants where`);
 a library using HPKE can extend them in its own bundles.
@@ -31,15 +31,15 @@ a library using HPKE can extend them in its own bundles.
 
 public
 class HasHpkeBytes where
-  [bytesFunc: BytesFunctor]
-  [bytesFunc0: BytesFunctor.Has DY.Literal.SubF]
-  [bytesFunc1: BytesFunctor.Has DY.Concat.SubF]
-  [bytesFunc2: BytesFunctor.Has DySlop.Kem.SubF]
-  [bytesFunc3: BytesFunctor.Has DySlop.KdfExpand.SubF]
-  [bytesFunc4: BytesFunctor.Has DySlop.Aead.SubF]
-  [bytesLen: BytesLength]
-  [bytesLen0: BytesLength.Has DY.Literal.SubF.length]
-  [bytesLen1: BytesLength.Has DY.Concat.SubF.length]
+  [bytesFunc: Bytes.Def]
+  [bytesFunc0: Bytes has% DY.Literal]
+  [bytesFunc1: Bytes has% DY.Concat]
+  [bytesFunc2: Bytes has% DySlop.Kem]
+  [bytesFunc3: Bytes has% DySlop.KdfExpand]
+  [bytesFunc4: Bytes has% DySlop.Aead]
+  [bytesLen: Bytes.length.Def]
+  [bytesLen0: Bytes.length has% DY.Literal]
+  [bytesLen1: Bytes.length has% DY.Concat]
 
 attribute [reducible, scoped instance] HasHpkeBytes.bytesFunc
 attribute [reducible, scoped instance] HasHpkeBytes.bytesFunc0
@@ -53,7 +53,7 @@ attribute [           scoped instance] HasHpkeBytes.bytesLen1
 
 section Types
 
-variable [BytesFunctor]
+variable [Bytes.Def]
 
 /--
   Port of `hpke_labeled_expand_info`, the `labeled_info` of LabeledExpand:
@@ -72,7 +72,7 @@ end Types
 variable [HasHpkeBytes]
 
 public
-instance LabeledExpandInfo.ps: ParseableSerializeable LabeledExpandInfo := .make <|
+instance LabeledExpandInfo.ps: ParseableSerializable LabeledExpandInfo := .mk <|
   .triviallyIsomorphic (.prod .uint16 (.prod .unboundedString .bytes))
     (fun ⟨len, label, info⟩ => { len, label, info })
     (fun { len, label, info } => ⟨len, label, info⟩)

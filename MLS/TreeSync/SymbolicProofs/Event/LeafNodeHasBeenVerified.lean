@@ -31,7 +31,7 @@ open MLS
 section Predicate
 
 variable [HasSymbolicInvariants] {tkt: TreeKEMTypes Bytes}
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 
 /-- Port of `leaf_node_has_been_verified_pred`. -/
 @[expose]
@@ -39,7 +39,7 @@ public
 def leafNodeHasBeenVerifiedPred (tr: ProofTrace) (ev: LeafNodeHasBeenVerified tkt): Prop :=
   -- preconditions of `verifyWithLabel.Invariant`
   ev.groupId.val.Invariant tr ∧
-  (LeafNode.mf tkt).wf (Bytes.Invariant · tr) ev.leafNode ∧
+  (LeafNode.mf tkt).Wf (Bytes.Invariant · tr) ev.leafNode ∧
   (∃ token, (dyAsp tr).credentialOk (leafNodeToAsInput ev.leafNode) token) ∧
   -- verification succeeded
   leafIsValid ev.leafNode ev.groupId ev.leafIndex
@@ -48,8 +48,8 @@ end Predicate
 
 section Lemmas
 
-variable [HasSymbolicBytes] [ExecTraceTypes] {tkt: TreeKEMTypes Bytes}
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (LeafNodeHasBeenVerified tkt))]
+variable [HasSymbolicBytes] [ExecTrace.Def] {tkt: TreeKEMTypes Bytes}
+variable [ExecTrace has% ProtocolEvent (LeafNodeHasBeenVerified tkt)]
 
 public
 theorem IHaveVerifiedEveryLeafNode_zero (tr: ExecTrace) (me: Participant) (t: TreeSync Bytes tkt 0) (groupId: MlsBytes Bytes):
@@ -114,7 +114,7 @@ theorem IHaveVerifiedEveryLeafNode_intro {l: Nat} (tr: ExecTrace) (me: Participa
 
 /-- Verified leaf nodes stay verified when the trace grows (MLS* uses an SMT pattern). -/
 public
-theorem IHaveVerifiedLeafNode_le (tr1 tr2: ExecTrace) (me: Participant) (ln: LeafNode Bytes tkt)
+theorem IHaveVerifiedLeafNode.mono (tr1 tr2: ExecTrace) (me: Participant) (ln: LeafNode Bytes tkt)
   (groupId: MlsBytes Bytes) (leafIndex: Nat)
   : tr1 ≤ tr2 →
     IHaveVerifiedLeafNode tr1 me ln groupId leafIndex →
@@ -122,12 +122,12 @@ theorem IHaveVerifiedLeafNode_le (tr1 tr2: ExecTrace) (me: Participant) (ln: Lea
 := by
   grind [IHaveVerifiedLeafNode]
 
-grind_pattern IHaveVerifiedLeafNode_le => tr1 ≤ tr2, IHaveVerifiedLeafNode tr1 me ln groupId leafIndex
-grind_pattern [grind_later] IHaveVerifiedLeafNode_le => tr1 ≤ tr2, IHaveVerifiedLeafNode tr1 me ln groupId leafIndex
+grind_pattern IHaveVerifiedLeafNode.mono => tr1 ≤ tr2, IHaveVerifiedLeafNode tr1 me ln groupId leafIndex
+grind_pattern [grind_mono] IHaveVerifiedLeafNode.mono => tr1 ≤ tr2, IHaveVerifiedLeafNode tr1 me ln groupId leafIndex
 
 /-- Port of `i_have_verified_every_leaf_node_later`. -/
 public
-theorem IHaveVerifiedEveryLeafNode_le {l: Nat} (tr1 tr2: ExecTrace) (me: Participant) (t: TreeSync Bytes tkt l)
+theorem IHaveVerifiedEveryLeafNode.mono {l: Nat} (tr1 tr2: ExecTrace) (me: Participant) (t: TreeSync Bytes tkt l)
   (groupId: MlsBytes Bytes)
   : tr1 ≤ tr2 →
     IHaveVerifiedEveryLeafNode tr1 me t groupId →
@@ -140,8 +140,8 @@ theorem IHaveVerifiedEveryLeafNode_le {l: Nat} (tr1 tr2: ExecTrace) (me: Partici
     rw [IHaveVerifiedEveryLeafNode_succ _ _ _ _ t.position, IHaveVerifiedEveryLeafNode_succ _ _ _ _ t.position]
     grind
 
-grind_pattern IHaveVerifiedEveryLeafNode_le => tr1 ≤ tr2, IHaveVerifiedEveryLeafNode tr1 me t groupId
-grind_pattern [grind_later] IHaveVerifiedEveryLeafNode_le => tr1 ≤ tr2, IHaveVerifiedEveryLeafNode tr1 me t groupId
+grind_pattern IHaveVerifiedEveryLeafNode.mono => tr1 ≤ tr2, IHaveVerifiedEveryLeafNode tr1 me t groupId
+grind_pattern [grind_mono] IHaveVerifiedEveryLeafNode.mono => tr1 ≤ tr2, IHaveVerifiedEveryLeafNode tr1 me t groupId
 
 theorem logLeafNodeVerificationEvents_zero (me: Participant) (t: TreeSync Bytes tkt 0) (groupId: MlsBytes Bytes):
   logLeafNodeVerificationEvents me t groupId = (
@@ -167,12 +167,12 @@ end Lemmas
 
 section Proofs
 
-variable [HasSymbolicInvariants] [TraceInvariant] {tkt: TreeKEMTypes Bytes}
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (LeafNodeHasBeenVerified tkt))]
-variable [ProofTraceTypes.Has (ProtocolEvent.ProofEntryT (LeafNodeHasBeenVerified tkt))]
+variable [HasSymbolicInvariants] [Trace.Invariant.Def] {tkt: TreeKEMTypes Bytes}
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
+variable [ExecTrace has% ProtocolEvent (LeafNodeHasBeenVerified tkt)]
+variable [ProofTrace has% ProtocolEvent (LeafNodeHasBeenVerified tkt)]
 variable [ProtocolEvent.EventInv (LeafNodeHasBeenVerified tkt)]
-variable [TraceInvariant.Has (ProtocolEvent.ProofEntryT (LeafNodeHasBeenVerified tkt))]
+variable [Trace.Invariant has% ProtocolEvent (LeafNodeHasBeenVerified tkt)]
 variable [ProtocolEvent.EventInv.Has (leafNodeHasBeenVerifiedPred (tkt := tkt))]
 
 /-- Port of `log_leaf_node_verification_event_proof`. -/
@@ -184,7 +184,7 @@ theorem logLeafNodeVerificationEvent.proof (me: Participant)
     (logLeafNodeVerificationEvent me leafNode groupId leafIndex)
     (fun tr =>
       groupId.val.Invariant tr ∧
-      (LeafNode.mf tkt).wf (Bytes.Invariant · tr) leafNode ∧
+      (LeafNode.mf tkt).Wf (Bytes.Invariant · tr) leafNode ∧
       (∃ token, (dyAsp tr).credentialOk (leafNodeToAsInput leafNode) token) ∧
       leafIsValid leafNode groupId leafIndex
     )
@@ -206,7 +206,7 @@ theorem logLeafNodeVerificationEvents.proof {l: Nat} (me: Participant)
     (logLeafNodeVerificationEvents me t groupId)
     (fun tr =>
       groupId.val.Invariant tr ∧
-      (TreeSync.mf tkt l).wf (Bytes.Invariant · tr) t ∧
+      (TreeSync.mf tkt l).Wf (Bytes.Invariant · tr) t ∧
       (∃ tokens: ASTokens DyAsToken l, t.position = tokens.position ∧ allCredentialsOk (dyAsp tr) t tokens) ∧
       validLeavesInvariant groupId t
     )

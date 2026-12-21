@@ -19,8 +19,8 @@ namespace MLS.TreeSync
 open DY
 open MLS MLS.TreeSync.API
 
-variable [HasSymbolicBytes] [ExecTraceTypes] {tkt: TreeKEMTypes Bytes}
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (LeafNodeHasBeenVerified tkt))]
+variable [HasSymbolicBytes] [ExecTrace.Def] {tkt: TreeKEMTypes Bytes}
+variable [ExecTrace has% ProtocolEvent (LeafNodeHasBeenVerified tkt)]
 variable {groupId: MlsBytes Bytes}
 
 /-- `IHaveVerifiedEveryLeafNode`, stated with `leafAtNat`. -/

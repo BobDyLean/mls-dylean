@@ -26,20 +26,20 @@ open MLS MLS.TreeSync MLS.Bootstrap
 open DySlop.Map (Map)
 
 public
-class HasTreeKEMExecTrace [HasSymbolicBytes] [ExecTraceTypes] where
-  [traceExec0: ExecTraceTypes.Has Network.ExecEntryT]
-  [traceExec1: ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeKEMNodeKeysState)]
-  [traceExec2: ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeKEMEpochSecret)]
-  [traceExec3: ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT BareTreeSyncTreeKEMState)]
-  [traceExec4: ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT OnePskState)]
-  [traceExec5: ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT (Map PskStoreKey PskStoreValue))]
-  [traceExec6: ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT (Map ProposalCacheKey ProposalAndSender))]
-  [traceExec7: ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT (Map UpdateCacheKey UpdateCacheValue))]
-  [traceExec8: ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT BootstrapInitKeyState)]
-  [traceExec9: ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT KeyPackageStorePre)]
-  [traceExec10: ExecTraceTypes.Has (ProtocolEvent.ExecEntryT IAmInGroup)]
-  [traceExec11: ExecTraceTypes.Has (ProtocolEvent.ExecEntryT KeyPackageHasBeenVerified)]
-  [traceExec12: ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (LeafNodeHasBeenVerified tkt))]
+class HasTreeKEMExecTrace [HasSymbolicBytes] [ExecTrace.Def] where
+  [traceExec0: ExecTrace has% Network]
+  [traceExec1: ExecTrace has% PersistentLocalState.CompromisableState TreeKEMNodeKeysState]
+  [traceExec2: ExecTrace has% PersistentLocalState.CompromisableState TreeKEMEpochSecret]
+  [traceExec3: ExecTrace has% PersistentLocalState.CompromisableState BareTreeSyncTreeKEMState]
+  [traceExec4: ExecTrace has% PersistentLocalState.CompromisableState OnePskState]
+  [traceExec5: ExecTrace has% PersistentLocalState.CompromisableState (Map PskStoreKey PskStoreValue)]
+  [traceExec6: ExecTrace has% PersistentLocalState.CompromisableState (Map ProposalCacheKey ProposalAndSender)]
+  [traceExec7: ExecTrace has% PersistentLocalState.CompromisableState (Map UpdateCacheKey UpdateCacheValue)]
+  [traceExec8: ExecTrace has% PersistentLocalState.CompromisableState BootstrapInitKeyState]
+  [traceExec9: ExecTrace has% PersistentLocalState.CompromisableState KeyPackageStorePre]
+  [traceExec10: ExecTrace has% ProtocolEvent IAmInGroup]
+  [traceExec11: ExecTrace has% ProtocolEvent KeyPackageHasBeenVerified]
+  [traceExec12: ExecTrace has% ProtocolEvent (LeafNodeHasBeenVerified tkt)]
 
 attribute [reducible, scoped instance] HasTreeKEMExecTrace.traceExec0
 attribute [reducible, scoped instance] HasTreeKEMExecTrace.traceExec1

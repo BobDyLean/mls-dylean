@@ -12,7 +12,7 @@ Port-specific differences:
 - DyLean's events do not record the principal who triggered them (unlike DY*'s `trigger_event prin`):
   the principal is the field `prin` of the events.
 - Events have no tag nor format (MLS*'s `event` instances): DyLean has one trace entry type per event type
-  (`ProtocolEvent.ExecEntryT (LeafNodeSignedEvent tkt)`, `ProtocolEvent.ExecEntryT (GroupHasTreeEvent tkt)`).
+  (`ProtocolEvent.TracePart.Exec (LeafNodeSignedEvent tkt)`, `ProtocolEvent.TracePart.Exec (GroupHasTreeEvent tkt)`).
 - The signature predicate (`leaf_node_sign_pred`, …) and the proofs (`parent_hash_implies_event`,
   `state_implies_event`, `is_msg_external_path_to_path`, …) are in `MLS.TreeSync.SymbolicProofs.LeafNodeSignature`.
 - `leaf_node_label` is not ported: the label `"LeafNodeTBS"` is written literally
@@ -58,16 +58,16 @@ def mkGroupHasTreeEvent (prin: Participant) (groupId: MlsBytes Bytes) (authentif
 :=
   { prin, groupId, authentifierLeafIndex, l := t.1, t := t.2 }
 
-variable [ExecTraceTypes]
+variable [ExecTrace.Def]
 
 /-- Port of `leaf_node_has_event`. -/
 public
-def LeafNodeHasEvent [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (LeafNodeSignedEvent tkt))]
+def LeafNodeHasEvent [ExecTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
   (prin: Participant) (tr: ExecTrace) (lnTbs: LeafNodeTBS Bytes tkt): Prop
 :=
   tr.EventLogged ({ prin, lnTbs }: LeafNodeSignedEvent tkt)
 
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (GroupHasTreeEvent tkt))]
+variable [ExecTrace has% ProtocolEvent (GroupHasTreeEvent tkt)]
 
 /-- Port of `tree_has_event`. -/
 public
@@ -129,9 +129,9 @@ end CryptoBytes
 
 section ExternalPathHasEvent
 
-variable [HasSymbolicBytes] {tkt: TreeKEMTypes Bytes} [ExecTraceTypes]
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (LeafNodeSignedEvent tkt))]
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (GroupHasTreeEvent tkt))]
+variable [HasSymbolicBytes] {tkt: TreeKEMTypes Bytes} [ExecTrace.Def]
+variable [ExecTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
+variable [ExecTrace has% ProtocolEvent (GroupHasTreeEvent tkt)]
 
 /--
 Port of `external_path_has_event`.

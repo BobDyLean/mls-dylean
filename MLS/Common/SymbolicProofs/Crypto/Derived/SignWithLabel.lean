@@ -10,10 +10,10 @@ Port of `MLS.Crypto.Derived.Symbolic.SignWithLabel`: split predicate for SignWit
 and lemmas on `signWithLabel` and `verifyWithLabel`.
 
 MLS*'s `signwithlabel_crypto_pred` has the same type as `sign_crypto_predicate`:
-a local SignWithLabel predicate is a `SignPred` (on the signed content), and its `pred_later` is a `SignPred.Later`.
+a local SignWithLabel predicate is a `SignPred` (on the signed content), and its `pred_later` is a `SignPred.Mono`.
 Local SignWithLabel predicates for the labels `labels` are `SignWithLabelPred.Local labels`, e.g.
-  `def myPred: SignWithLabelPred.Local ["LeafNodeTBS"] := .single { pred := ... }`
-and are combined with `#combine into SignWithLabelPred, SignWithLabelPredProof from ...`.
+  `def myPred: SignWithLabelPred.Local ["LeafNodeTBS"] := .single { Pred := ... }`
+and are combined with `#combine into SignWithLabelPred, SignWithLabelPred.Lawful from ...`.
 With `+toplevel`, `#combine` defines `signWithLabelPred.signPred`, the local sign predicate for the usage tag
 `"MLS.LeafSignKey"` (MLS*'s `mk_mls_sign_pred`), to be combined into `SignPred` (and similarly for proofs).
 
@@ -28,7 +28,7 @@ open Comparse
 
 section Local
 
-variable [BytesFunctor] [ExecTraceTypes] [ProofTraceTypes]
+variable [Bytes.Def] [ExecTrace.Def] [ProofTrace.Def]
 
 /-! ## Local SignWithLabel predicates -/
 
@@ -38,20 +38,20 @@ abbrev SignWithLabelPred.Local (labels: List String) := Locals (fun _: String =>
 
 /-- Local SignWithLabel predicates stay true when the trace grows. -/
 public
-abbrev SignWithLabelPred.LocalProof [BytesInvariants] {labels: List String} (l: SignWithLabelPred.Local labels): Prop :=
-  l.All (fun _ spred => SignPred.Later spred)
+abbrev SignWithLabelPred.LocalProof [Bytes.Invariants.Def] {labels: List String} (l: SignWithLabelPred.Local labels): Prop :=
+  l.All (fun _ spred => SignPred.Mono spred)
 
 public
 theorem SignWithLabelPred.LocalProof.single
-  [BytesInvariants] {label: String} {spred: SignPred}
-  : spred.Later →
+  [Bytes.Invariants.Def] {label: String} {spred: SignPred}
+  : spred.Mono →
     SignWithLabelPred.LocalProof (Locals.single (tag := label) spred)
 :=
-  Locals.All.single (prop := fun _ spred => SignPred.Later spred)
+  Locals.All.single (prop := fun _ spred => SignPred.Mono spred)
 
 public
 theorem SignWithLabelPred.LocalProof.combine
-  [BytesInvariants] {n: Nat} (ls: Fin n → (labels: List String) × SignWithLabelPred.Local labels)
+  [Bytes.Invariants.Def] {n: Nat} (ls: Fin n → (labels: List String) × SignWithLabelPred.Local labels)
   : (∀ id, SignWithLabelPred.LocalProof (ls id).2) →
     SignWithLabelPred.LocalProof (Locals.combine ls)
 :=
@@ -101,7 +101,7 @@ end Code
 
 section SplitPredicate
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [ProofTraceTypes]
+variable [HasSymbolicBytes] [ExecTrace.Def] [ProofTrace.Def]
 
 /-- Port of `split_signwithlabel_crypto_pred_params`. -/
 @[expose, reducible]
@@ -118,17 +118,17 @@ def SignWithLabelPred.splitParams: SplitFunction.Params where
     | some (label, signContent) => some (label, (x.1, x.2.1, x.2.2.1, signContent.content.val, x.2.2.2.2))
     | none => none
   LocalFun _ := SignPred
-  applyLocal spred x := @SignPred.pred _ _ _ spred x.1.wf x.1.usage x.1.label x.2.1 x.2.2.1 x.2.2.2.1 x.2.2.2.2
+  applyLocal spred x := @SignPred.Pred _ _ _ spred x.1.wf x.1.usage x.1.label x.2.1 x.2.2.1 x.2.2.2.1 x.2.2.2.2
   default _ := False
 
 /-- MLS*'s `apply_global_fun` of `split_signwithlabel_crypto_pred_params`. -/
 @[reducible]
 public
 def SignWithLabelPred.applyGlobal (spred: SignPred) (x: SignWithLabelPred.splitParams.Input): Prop :=
-  @SignPred.pred _ _ _ spred x.1.wf x.1.usage x.1.label x.2.1 x.2.2.1 x.2.2.2.1 x.2.2.2.2
+  @SignPred.Pred _ _ _ spred x.1.wf x.1.usage x.1.label x.2.1 x.2.2.1 x.2.2.2.1 x.2.2.2.2
 
 theorem SignWithLabelPred.splitParams_decode
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (skUsg: Usage) (vk msg: Bytes) (tr: ProofTrace) (label: String) (signContent: SignContent Bytes)
   : parseWithMlsLabel SignContent.mf SignContent.label msg = some (label, signContent) →
     SignWithLabelPred.splitParams.decode (⟨⟩, skUsg, vk, msg, tr) = some (label, (⟨⟩, skUsg, vk, signContent.content.val, tr))
@@ -139,7 +139,7 @@ theorem SignWithLabelPred.splitParams_decode
 /-- The local SignWithLabel predicate for the label `label`, applied to a content. -/
 public
 abbrev SignWithLabelPred.Local.pred {labels: List String} (l: SignWithLabelPred.Local labels)
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (label: String) (skUsg: Usage) (vk content: Bytes) (tr: ProofTrace)
   : Prop
 :=
@@ -148,10 +148,10 @@ abbrev SignWithLabelPred.Local.pred {labels: List String} (l: SignWithLabelPred.
 public
 theorem SignWithLabelPred.Local.pred_single
   {label: String} (spred: SignPred)
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (skUsg: Usage) (vk content: Bytes) (tr: ProofTrace)
   : SignWithLabelPred.Local.pred (Locals.single (tag := label) spred) label skUsg vk content tr =
-    SignPred.pred (self := spred) skUsg vk content tr
+    SignPred.Pred (self := spred) skUsg vk content tr
 :=
   Params.Locals.apply_single SignWithLabelPred.splitParams spred _ _
 
@@ -159,13 +159,13 @@ theorem SignWithLabelPred.Local.pred_single
 @[instance_reducible]
 public
 def SignWithLabelPred.ofLocal {labels: List String} (l: SignWithLabelPred.Local labels): SignPred where
-  pred skUsg vk msg tr := Params.Locals.toFun SignWithLabelPred.splitParams l (⟨⟩, skUsg, vk, msg, tr)
+  Pred skUsg vk msg tr := Params.Locals.toFun SignWithLabelPred.splitParams l (⟨⟩, skUsg, vk, msg, tr)
 
 theorem SignWithLabelPred.ofLocal_pred
   {labels: List String} (l: SignWithLabelPred.Local labels)
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (skUsg: Usage) (vk msg: Bytes) (tr: ProofTrace)
-  : SignPred.pred (self := SignWithLabelPred.ofLocal l) skUsg vk msg tr =
+  : SignPred.Pred (self := SignWithLabelPred.ofLocal l) skUsg vk msg tr =
     Params.Locals.toFun SignWithLabelPred.splitParams l (⟨⟩, skUsg, vk, msg, tr)
 := rfl
 
@@ -204,11 +204,11 @@ theorem SignWithLabelPred.Has.ofToSignPred
 public
 theorem SignWithLabelPred.Has.signPred_eq
   [SignPred] {labels: List String} (l: SignWithLabelPred.Local labels) [h: SignWithLabelPred.Has l]
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (prin: Participant) (vk: Bytes) (label: String) (signContent: SignContent Bytes) (tr: ProofTrace)
   : signContent.label.val.val = "MLS 1.0 " ++ label →
     label ∈ labels →
-    SignPred.pred (mkMlsSigkeyUsage prin) vk (serializeNE SignContent.mf signContent) tr =
+    SignPred.Pred (mkMlsSigkeyUsage prin) vk (serializeNE SignContent.mf signContent) tr =
     l.pred label (mkMlsSigkeyUsage prin) vk signContent.content.val tr
 := by
   intro h_label h_mem
@@ -222,16 +222,16 @@ end SplitPredicate
 
 section LaterProofs
 
--- Not `[HasSymbolicInvariants]`: the top level uses these lemmas to build its `BytesInvariantsProofs`.
-variable [HasSymbolicBytes] [ExecTraceTypes] [ProofTraceTypes] [BytesInvariants]
-variable [BytesInvariants.Has DY.Literal.invariants] [BytesInvariants.Has DY.Concat.invariants]
+-- Not `[HasSymbolicInvariants]`: the top level uses these lemmas to build its `Bytes.Invariants.Lawful`.
+variable [HasSymbolicBytes] [ExecTrace.Def] [ProofTrace.Def] [Bytes.Invariants.Def]
+variable [Bytes.Invariants has% DY.Literal] [Bytes.Invariants has% DY.Concat]
 
 /-- Port of `mk_global_mls_sign_pred_later`. -/
 public
-theorem SignWithLabelPred.ofLocal_later
+theorem SignWithLabelPred.ofLocal_mono
   {labels: List String} (l: SignWithLabelPred.Local labels)
   : SignWithLabelPred.LocalProof l →
-    (SignWithLabelPred.ofLocal l).Later
+    (SignWithLabelPred.ofLocal l).Mono
 := by
   intro h _ _ _ skUsg vk msg tr1 tr2 h_vk h_msg h_le
   rw [SignWithLabelPred.ofLocal_pred, SignWithLabelPred.ofLocal_pred]
@@ -255,7 +255,7 @@ theorem SignWithLabelPred.LocalProof.toSignPred
   : SignWithLabelPred.LocalProof l →
     SignPred.LocalProof (SignWithLabelPred.toSignPred l)
 := fun h =>
-  SignPred.LocalProof.single (SignWithLabelPred.ofLocal_later l h)
+  SignPred.LocalProof.single (SignWithLabelPred.ofLocal_mono l h)
 
 end LaterProofs
 
@@ -275,23 +275,23 @@ theorem signWithLabel.Invariant
     msg.Invariant tr →
     sk.HasUsage (mkMlsSigkeyUsage prin) tr →
     nonce.HasUsage Usage.sigNonce tr →
-    (sk.label tr).canFlow (nonce.label tr) tr.erase →
+    (sk.label tr).CanFlow (nonce.label tr) tr.erase →
     label ∈ labels →
     (
       l.pred label (mkMlsSigkeyUsage prin) (DySlop.Signature.vk sk) msg tr ∨
-      (sk.label tr).canFlow Label.pub tr.erase
+      (sk.label tr).CanFlow Label.pub tr.erase
     ) →
     signature.Invariant tr ∧
-    (signature.label tr).canFlow (msg.label tr) tr.erase
+    (signature.label tr).CanFlow (msg.label tr) tr.erase
 := by
   intro h_sign h_sk h_nonce h_msg h_skUsg h_nonceUsg h_flow h_label h_pred
   obtain ⟨signContent, h_mlsLabel, rfl, rfl⟩ := signWithLabel_eq_success sk label _ nonce signature h_sign
   have h_inv := (pred_serializeNE_iff SignContent.mf (Bytes.Invariant · tr) signContent).2 (by simpa using h_msg)
   have h_knowable := (pred_serializeNE_iff SignContent.mf (Bytes.KnowableBy (signContent.content.val.label tr) · tr) signContent).2
-    (by simpa using ⟨h_msg, canFlowRefl _ _⟩)
+    (by simpa using ⟨h_msg, Label.canFlow_refl _ _⟩)
   have h_eq := SignWithLabelPred.Has.signPred_eq l prin (DySlop.Signature.vk sk) label signContent tr h_mlsLabel h_label
   constructor
-  · apply DySlop.Signature.sign.Invariant sk nonce _ (mkMlsSigkeyUsage prin) tr h_sk h_nonce h_inv h_skUsg h_nonceUsg h_flow
+  · apply DySlop.Signature.sign.invariant sk nonce _ (mkMlsSigkeyUsage prin) tr h_sk h_nonce h_inv h_skUsg h_nonceUsg h_flow
     rw [h_eq]
     grind [mkMlsSigkeyUsage, Usage.sigKey]
   · rw [DySlop.Signature.sign.label]
@@ -306,17 +306,17 @@ theorem verifyWithLabel.Invariant
   : vk.Invariant tr →
     content.Invariant tr →
     signature.Invariant tr →
-    vk.SignkeyHasUsage (mkMlsSigkeyUsage prin) tr →
+    vk.SignKeyHasUsage (mkMlsSigkeyUsage prin) tr →
     verifyWithLabel vk label content signature = true →
     label ∈ labels →
     l.pred label (mkMlsSigkeyUsage prin) vk content tr ∨
-    (vk.signkeyLabel tr).canFlow Label.pub tr.erase
+    (vk.signKeyLabel tr).CanFlow Label.pub tr.erase
 := by
   intro h_vk h_content h_signature h_usg h_verify h_label
   obtain ⟨signContent, h_mlsLabel, rfl, h_sigVerify⟩ := verifyWithLabel_eq_true vk label _ signature h_verify
   have h_inv := (pred_serializeNE_iff SignContent.mf (Bytes.Invariant · tr) signContent).2 (by simpa using h_content)
   have h_eq := SignWithLabelPred.Has.signPred_eq l prin vk label signContent tr h_mlsLabel h_label
-  have := DySlop.Signature.verify.Invariant vk _ signature (mkMlsSigkeyUsage prin) tr h_vk h_inv h_signature h_usg h_sigVerify
+  have := DySlop.Signature.verify.invariant vk _ signature (mkMlsSigkeyUsage prin) tr h_vk h_inv h_signature h_usg h_sigVerify
   rw [h_eq] at this
   grind [mkMlsSigkeyUsage, Usage.sigKey]
 
@@ -336,7 +336,7 @@ namespace DY.Meta.CombineMacro
 macro_rules
   | `(command| #combine_one $options* SignWithLabelPred $params* from $sources,*) => do
     let options := parseOptions options
-    let baseParams := #[← `(bracketedBinder| [DY.BytesFunctor]), ← `(bracketedBinder| [DY.ExecTraceTypes]), ← `(bracketedBinder| [DY.ProofTraceTypes])]
+    let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.ProofTrace.Def])]
     let params := if options.toplevel then params else baseParams ++ params
     return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine options.toplevel params sources.getElems {
       name := `signWithLabelPred
@@ -358,14 +358,14 @@ macro_rules
     }
 
 /--
-  `#combine +toplevel into SignWithLabelPredProof from A, B` combines the proofs `A.signWithLabelPredProof`
+  `#combine +toplevel into SignWithLabelPred.Lawful from A, B` combines the proofs `A.signWithLabelPredProof`
   and `B.signWithLabelPredProof` into `signWithLabelPredProof`,
-  and proves `signWithLabelPred.signPredProof` (to be combined into `SignPredProof`).
+  and proves `signWithLabelPred.signPredProof` (to be combined into `SignPred.Lawful`).
 -/
 macro_rules
-  | `(command| #combine_one $options* SignWithLabelPredProof $params* from $sources,*) => do
+  | `(command| #combine_one $options* SignWithLabelPred.Lawful $params* from $sources,*) => do
     let options := parseOptions options
-    let baseParams := #[← `(bracketedBinder| [DY.BytesFunctor]), ← `(bracketedBinder| [DY.ExecTraceTypes]), ← `(bracketedBinder| [DY.ProofTraceTypes]), ← `(bracketedBinder| [DY.BytesInvariants])]
+    let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.ProofTrace.Def]), ← `(bracketedBinder| [DY.Bytes.Invariants.Def])]
     let params := if options.toplevel then params else baseParams ++ params
     return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkProofCombine options.toplevel params sources.getElems {
       name := `signWithLabelPredProof

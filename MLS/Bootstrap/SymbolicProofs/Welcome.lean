@@ -42,20 +42,20 @@ open MLS MLS.TreeSync MLS.TreeKEM
 
 section Predicates
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [ProofTraceTypes]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeKEMNodeKeysState)]
+variable [HasSymbolicBytes] [ExecTrace.Def] [ProofTrace.Def]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeKEMNodeKeysState]
 
 /-- The pred field of `mls_hpke_welcome_pred`. -/
 public
-def WelcomeHpkePred [BytesWellFormed] [GetUsage] [GetLabel] (usgData msg: Bytes) (tr: ProofTrace): Prop :=
+def WelcomeHpkePred [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def] (usgData msg: Bytes) (tr: ProofTrace): Prop :=
   match InitKeyUsageT.mf.toExtensible.parse usgData, GroupSecrets.mf.toExtensible.parse msg with
   | some data, some groupSecrets =>
     let pskIds := serializeNE (MlsList.mf PreSharedKeyId.mf) groupSecrets.psks
     pskIds.WellFormed tr ∧
-    (pskIds.label tr).canFlow Label.pub tr.erase ∧
+    (pskIds.label tr).CanFlow Label.pub tr.erase ∧
     -- see `MLS.TreeKEM.DecodedPathSecretGood`
     ∀ pathSecret ∈ groupSecrets.pathSecret,
-      (pathSecret.pathSecret.val.label tr).canFlow (nodeKeyLabel data.me data.leafPublicKey) tr.erase ∧
+      (pathSecret.pathSecret.val.label tr).CanFlow (nodeKeyLabel data.me data.leafPublicKey) tr.erase ∧
       ∃ d, pathSecret.pathSecret.val.HasUsage (Usage.kdfExpandKey "MLS.PathSecret" d) tr
   | _, _ => False
 
@@ -67,7 +67,7 @@ def mlsHpkeWelcomePred: EncryptWithLabelPred.Local ["Welcome"] :=
 /-- Port of the `pred_later` field of `mls_hpke_welcome_pred`. -/
 public
 theorem mlsHpkeWelcomePredProof
-  [BytesInvariants] [BytesInvariants.Has DY.Literal.invariants] [BytesInvariants.Has DY.Concat.invariants]:
+  [Bytes.Invariants.Def] [Bytes.Invariants has% DY.Literal] [Bytes.Invariants has% DY.Concat]:
   EncryptWithLabelPred.LocalProof mlsHpkeWelcomePred :=
   EncryptWithLabelPred.LocalProof.single fun usgData msg _ tr1 tr2 hmsg _ hle h => by
     change WelcomeHpkePred usgData msg tr1 at h
@@ -77,13 +77,13 @@ theorem mlsHpkeWelcomePredProof
       cases hgs: GroupSecrets.mf.toExtensible.parse msg <;> simp only [hdata, hgs] at h ⊢
     rename_i groupSecrets
     have hwf := wf_of_parse GroupSecrets.mf (Bytes.WellFormed · tr1) msg groupSecrets hgs hmsg
-    grind [Label.canFlowLater, Bytes.HasUsage_later, GroupSecrets.mf.wf_eq, MlsOption.mf.wf_eq, PathSecret.mf.wf_eq]
+    grind [Label.CanFlow.mono, Bytes.HasUsage.mono, GroupSecrets.mf.wf_eq, MlsOption.mf.wf_eq, PathSecret.mf.wf_eq]
 
 end Predicates
 
 section Usages
 
-variable [HasSymbolicBytes] [ExecTraceTypes]
+variable [HasSymbolicBytes] [ExecTrace.Def]
 
 /-- Port of `expand_usage_welcome_key`. -/
 public
@@ -99,24 +99,24 @@ end Usages
 
 section AeadPredicate
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [ProofTraceTypes]
+variable [HasSymbolicBytes] [ExecTrace.Def] [ProofTrace.Def]
 
 /-- The pred field of `aead_group_info_pred`. -/
 public
-def AeadGroupInfoPred [BytesWellFormed] [GetUsage] [GetLabel] (msg: Bytes) (tr: ProofTrace): Prop :=
+def AeadGroupInfoPred [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def] (msg: Bytes) (tr: ProofTrace): Prop :=
   match GroupInfo.mf.toExtensible.parse msg with
   | none => False
-  | some groupInfo => ((serializeNE GroupContext.mf groupInfo.tbs.groupContext).label tr).canFlow Label.pub tr.erase
+  | some groupInfo => ((serializeNE GroupContext.mf groupInfo.tbs.groupContext).label tr).CanFlow Label.pub tr.erase
 
 /-- Port of `aead_group_info_pred`. -/
 public
 def aeadGroupInfoPred: AeadPred.Local ["MLS.Bootstrap.WelcomeKey"] :=
-  .single { pred _keyUsg _key _nonce msg _ad tr := AeadGroupInfoPred msg tr }
+  .single { Pred _keyUsg _key _nonce msg _ad tr := AeadGroupInfoPred msg tr }
 
 /-- Port of the `pred_later` field of `aead_group_info_pred`. -/
 public
 theorem aeadGroupInfoPredProof
-  [BytesInvariants] [BytesInvariants.Has DY.Literal.invariants] [BytesInvariants.Has DY.Concat.invariants]:
+  [Bytes.Invariants.Def] [Bytes.Invariants has% DY.Literal] [Bytes.Invariants has% DY.Concat]:
   AeadPred.LocalProof aeadGroupInfoPred :=
   AeadPred.LocalProof.single fun _ _ _ msg _ tr1 tr2 _ _ hmsg _ hle h => by
     change AeadGroupInfoPred msg tr1 at h
@@ -127,14 +127,14 @@ theorem aeadGroupInfoPredProof
     have hwf := wf_of_parse GroupInfo.mf (Bytes.WellFormed · tr1) msg groupInfo hgi hmsg
     have := (pred_serializeNE_iff GroupContext.mf (Bytes.WellFormed · tr1) groupInfo.tbs.groupContext).2
       (by simp_all)
-    grind [Label.canFlowLater]
+    grind [Label.CanFlow.mono]
 
 end AeadPredicate
 
 section Invariants
 
 variable [HasSymbolicInvariants] [HasTreeKEMExecTrace]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 
 /--
 Port of `has_bootstrap_crypto_invariants`
@@ -148,8 +148,8 @@ class HasBootstrapCryptoInvariants: Prop where
   [aeadGroupInfo: AeadPred.Has aeadGroupInfoPred]
   [welcomeKey: ExpandWithLabelUsage.Has "MLS.Bootstrap.WelcomeSecret" expandUsageWelcomeKey]
   [welcomeNonce: ExpandWithLabelUsage.Has "MLS.Bootstrap.WelcomeSecret" expandUsageWelcomeNonce]
-  [hpkeKdfExpand: KdfExpand.KdfExpandUsage.Has HPKE.kdfExpandUsage]
-  [hpkeAead: AeadPred.Has HPKE.aeadPred]
+  [hpkeKdfExpand: KdfExpand.KdfExpandUsage has% HPKE]
+  [hpkeAead: AeadPred has% HPKE]
   [keySchedule: HasMlsKeyscheduleInvariants]
 
 attribute [scoped instance] HasBootstrapCryptoInvariants.encryptWelcome
@@ -185,11 +185,11 @@ variable [HasSymbolicInvariants]
 @[expose]
 public
 def PskIdsGood (tr: ProofTrace) (pskIds: List (PreSharedKeyId Bytes)): Prop :=
-  ∀ pskId ∈ pskIds, PreSharedKeyId.mf.wf (Bytes.Publishable · tr) pskId
+  ∀ pskId ∈ pskIds, PreSharedKeyId.mf.Wf (Bytes.Publishable · tr) pskId
 
 /-- Port of `psk_ids_good_later`. -/
 public
-theorem PskIdsGood_later (tr1 tr2: ProofTrace) (pskIds: List (PreSharedKeyId Bytes))
+theorem PskIdsGood.mono (tr1 tr2: ProofTrace) (pskIds: List (PreSharedKeyId Bytes))
   : tr1 ≤ tr2 →
     PskIdsGood tr1 pskIds →
     PskIdsGood tr2 pskIds
@@ -198,8 +198,8 @@ theorem PskIdsGood_later (tr1 tr2: ProofTrace) (pskIds: List (PreSharedKeyId Byt
   have := h pskId hpskId
   cases pskId <;> simp only [PreSharedKeyId.mf.wf_eq] at this ⊢ <;> grind
 
-grind_pattern PskIdsGood_later => tr1 ≤ tr2, PskIdsGood tr1 pskIds
-grind_pattern [grind_later] PskIdsGood_later => tr1 ≤ tr2, PskIdsGood tr1 pskIds
+grind_pattern PskIdsGood.mono => tr1 ≤ tr2, PskIdsGood tr1 pskIds
+grind_pattern [grind_mono] PskIdsGood.mono => tr1 ≤ tr2, PskIdsGood tr1 pskIds
 
 /-- `PskIdsGood` is the well-formedness of the serialized list of pre-shared key identifiers. -/
 theorem pskIdsGood_iff (tr: ProofTrace) (pskIds: MlsList (PreSharedKeyId.mf (Bytes := Bytes))):
@@ -210,10 +210,10 @@ theorem pskIdsGood_iff (tr: ProofTrace) (pskIds: MlsList (PreSharedKeyId.mf (Byt
 
 /-- Publishable pre-shared key identifiers are knowable by any label. -/
 theorem PreSharedKeyId.wf_knowableBy_of_publishable (tr: ProofTrace) (l: Label) (pskId: PreSharedKeyId Bytes)
-  (h: PreSharedKeyId.mf.wf (Bytes.Publishable · tr) pskId):
-  PreSharedKeyId.mf.wf (Bytes.KnowableBy l · tr) pskId
+  (h: PreSharedKeyId.mf.Wf (Bytes.Publishable · tr) pskId):
+  PreSharedKeyId.mf.Wf (Bytes.KnowableBy l · tr) pskId
 := by
-  cases pskId <;> simp only [PreSharedKeyId.mf.wf_eq] at h ⊢ <;> grind [canFlowTrans]
+  cases pskId <;> simp only [PreSharedKeyId.mf.wf_eq] at h ⊢ <;> grind [Label.canFlow_trans]
 
 end PskIds
 
@@ -240,7 +240,7 @@ end Code
 section Decrypt
 
 variable [HasSymbolicInvariants] [HasTreeKEMExecTrace]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 variable [HasBootstrapCryptoInvariants]
 
 /--
@@ -254,7 +254,7 @@ theorem decryptGroupSecrets'_proof (tr: ProofTrace) (me: Participant) (myLeafPk:
   (hsk: myHpkeSk.Invariant tr) (hskUsg: myHpkeSk.HasUsage (initKeyUsage me myLeafPk) tr)
   (hkemOutput: myHpkeCiphertext.kemOutput.val.Invariant tr) (hciphertext: myHpkeCiphertext.ciphertext.val.Invariant tr)
   (had: ad.Invariant tr):
-  GroupSecrets.mf.wf (Bytes.Invariant · tr) groupSecrets ∧
+  GroupSecrets.mf.Wf (Bytes.Invariant · tr) groupSecrets ∧
   PskIdsGood tr groupSecrets.psks.val ∧
   ∀ pathSecret ∈ groupSecrets.pathSecret, DecodedPathSecretGood me myLeafPk pathSecret.pathSecret.val tr
 := by
@@ -277,7 +277,7 @@ theorem decryptGroupSecrets'_proof (tr: ProofTrace) (me: Participant) (myLeafPk:
     have hwfPub := wf_of_parse GroupSecrets.mf (Bytes.Publishable · tr) gsBytes groupSecrets hparse hpub
     simp only [GroupSecrets.mf.wf_eq, MlsOption.mf.wf_eq] at hwfPub
     refine ⟨hwfPub.2.2, fun ps hps => ⟨?_, ?_, BytesLike.empty, ?_⟩⟩ <;>
-      grind [Bytes.Publishable, canFlowTrans, Bytes.HasUsage_public, PathSecret.mf.wf_eq]
+      grind [Bytes.Publishable, Label.canFlow_trans, Bytes.hasUsage_of_canFlow_pub, PathSecret.mf.wf_eq]
 
 end Decrypt
 
@@ -297,7 +297,7 @@ def OneKpSecretsGood {a: Type} (tr: ProofTrace) (me: Participant)
 
 /-- `OneKpSecretsGood` is preserved when the trace grows (MLS* uses an SMT pattern). -/
 public
-theorem OneKpSecretsGood_later {a: Type} (tr1 tr2: ProofTrace) (me: Participant)
+theorem OneKpSecretsGood.mono {a: Type} (tr1 tr2: ProofTrace) (me: Participant)
   (kpSecretsToHpkeSk: a → Result Bytes) (kpSecretsToKeyPackage: a → KeyPackage Bytes TreeKEM.tkt) (kpSecrets: a)
   : tr1 ≤ tr2 →
     OneKpSecretsGood tr1 me kpSecretsToHpkeSk kpSecretsToKeyPackage kpSecrets →
@@ -305,10 +305,10 @@ theorem OneKpSecretsGood_later {a: Type} (tr1 tr2: ProofTrace) (me: Participant)
 := by
   grind [OneKpSecretsGood]
 
-grind_pattern OneKpSecretsGood_later =>
+grind_pattern OneKpSecretsGood.mono =>
   tr1 ≤ tr2,
   OneKpSecretsGood tr1 me kpSecretsToHpkeSk kpSecretsToKeyPackage kpSecrets
-grind_pattern [grind_later] OneKpSecretsGood_later =>
+grind_pattern [grind_mono] OneKpSecretsGood.mono =>
   tr1 ≤ tr2,
   OneKpSecretsGood tr1 me kpSecretsToHpkeSk kpSecretsToKeyPackage kpSecrets
 
@@ -322,7 +322,7 @@ def KpSecretsGood {a: Type} (tr: ProofTrace) (me: Participant)
 
 /-- `KpSecretsGood` is preserved when the trace grows (MLS* uses an SMT pattern). -/
 public
-theorem KpSecretsGood_later {a: Type} (tr1 tr2: ProofTrace) (me: Participant)
+theorem KpSecretsGood.mono {a: Type} (tr1 tr2: ProofTrace) (me: Participant)
   (kpSecretsToHpkeSk: a → Result Bytes) (kpSecretsToKeyPackage: a → KeyPackage Bytes TreeKEM.tkt)
   (kpRefToKpSecrets: Bytes → Option a)
   : tr1 ≤ tr2 →
@@ -333,10 +333,10 @@ theorem KpSecretsGood_later {a: Type} (tr1 tr2: ProofTrace) (me: Participant)
   have := h kpRef kpSecrets hmem
   grind
 
-grind_pattern KpSecretsGood_later =>
+grind_pattern KpSecretsGood.mono =>
   tr1 ≤ tr2,
   KpSecretsGood tr1 me kpSecretsToHpkeSk kpSecretsToKeyPackage kpRefToKpSecrets
-grind_pattern [grind_later] KpSecretsGood_later =>
+grind_pattern [grind_mono] KpSecretsGood.mono =>
   tr1 ≤ tr2,
   KpSecretsGood tr1 me kpSecretsToHpkeSk kpSecretsToKeyPackage kpRefToKpSecrets
 
@@ -345,7 +345,7 @@ end KpSecrets
 section DecryptGroupSecrets
 
 variable [HasSymbolicInvariants] [HasTreeKEMExecTrace]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 variable [HasBootstrapCryptoInvariants]
 
 /--
@@ -359,9 +359,9 @@ theorem decryptGroupSecrets_proof {a: Type} (tr: ProofTrace) (me: Participant) (
   (kpSecretsToKeyPackage: a → KeyPackage Bytes TreeKEM.tkt)
   (groupSecrets: GroupSecrets Bytes) (myKpRef: KeyPackageRef Bytes) (myKpSecrets: a)
   (h: decryptGroupSecrets welcome kpRefToKpSecrets kpSecretsToHpkeSk = .success (groupSecrets, (myKpRef, myKpSecrets)))
-  (hwelcome: Welcome.mf.wf (Bytes.Invariant · tr) welcome)
+  (hwelcome: Welcome.mf.Wf (Bytes.Invariant · tr) welcome)
   (hkp: KpSecretsGood tr me kpSecretsToHpkeSk kpSecretsToKeyPackage kpRefToKpSecrets):
-  GroupSecrets.mf.wf (Bytes.Invariant · tr) groupSecrets ∧
+  GroupSecrets.mf.Wf (Bytes.Invariant · tr) groupSecrets ∧
   PskIdsGood tr groupSecrets.psks.val ∧
   kpRefToKpSecrets myKpRef.val = some myKpSecrets ∧
   (∀ pathSecret ∈ groupSecrets.pathSecret,
@@ -399,8 +399,8 @@ theorem mkGroupSecrets_proof {Bytes: Type} [BytesLike Bytes]
 
 section EncryptOne
 
-variable [HasSymbolicInvariants] [TraceInvariant] [HasTreeKEMExecTrace]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [HasSymbolicInvariants] [Trace.Invariant.Def] [HasTreeKEMExecTrace]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 variable [HasKeyPackageInvariant] [HasBootstrapCryptoInvariants]
 
 /--
@@ -414,18 +414,18 @@ theorem encryptOneGroupSecrets_proof (tr: ProofTrace) (me prin: Participant)
   (res: EncryptedGroupSecrets Bytes)
   (h: encryptOneGroupSecrets keyPackage encryptedGroupInfo groupSecrets entropy = .success res)
   (hprin: keyPackageToPrincipal keyPackage = some prin)
-  (hkp: (KeyPackage.mf TreeKEM.tkt).wf (Bytes.Publishable · tr) keyPackage)
+  (hkp: (KeyPackage.mf TreeKEM.tkt).Wf (Bytes.Publishable · tr) keyPackage)
   (hegi: encryptedGroupInfo.Publishable tr)
   (hjoiner: groupSecrets.joinerSecret.val.KnowableBy (keyPackageToInitLabel keyPackage) tr)
   (hps: ∀ pathSecret ∈ groupSecrets.pathSecret,
     pathSecret.pathSecret.val.KnowableBy (keyPackageToInitLabel keyPackage) tr ∧
-    (pathSecret.pathSecret.val.label tr).canFlow (nodeKeyLabel prin keyPackage.tbs.leafNode.data.content.val) tr.erase ∧
+    (pathSecret.pathSecret.val.label tr).CanFlow (nodeKeyLabel prin keyPackage.tbs.leafNode.data.content.val) tr.erase ∧
     ∃ d, pathSecret.pathSecret.val.HasUsage (Usage.kdfExpandKey "MLS.PathSecret" d) tr)
   (hpsks: PskIdsGood tr groupSecrets.psks.val)
   (hentropy: entropy.Invariant tr) (hentropyLabel: entropy.label tr = keyPackageToInitLabel keyPackage)
   (hentropyUsg: entropy.HasUsage (entropyUsageForInitKey prin keyPackage.tbs.leafNode.data.content.val) tr)
   (hev: IHaveVerifiedKeyPackage tr.erase me keyPackage) (hinv: tr.Invariant):
-  EncryptedGroupSecrets.mf.wf (Bytes.Publishable · tr) res
+  EncryptedGroupSecrets.mf.Wf (Bytes.Publishable · tr) res
 := by
   simp only [encryptOneGroupSecrets, Result.bind_eq_success, mkMlsBytes_eq_success, Result.pure_eq_success] at h
   obtain ⟨kpRef, hkpRef, pk, hpk, ⟨kemOutput, ciphertext⟩, henc, kemOutput', rfl, ciphertext', rfl, rfl⟩ := h
@@ -433,7 +433,7 @@ theorem encryptOneGroupSecrets_proof (tr: ProofTrace) (me prin: Participant)
   obtain ⟨prin', hcp, hflow, hor⟩ := keyPackageToInitLabel_lemma tr me keyPackage hev hinv
   obtain rfl: prin = prin' := by simp_all
   -- the group secrets are knowable by the init label of the key package
-  have hgs: GroupSecrets.mf.wf (Bytes.KnowableBy (keyPackageToInitLabel keyPackage) · tr) groupSecrets := by
+  have hgs: GroupSecrets.mf.Wf (Bytes.KnowableBy (keyPackageToInitLabel keyPackage) · tr) groupSecrets := by
     simp only [GroupSecrets.mf.wf_eq, MlsOption.mf.wf_eq]
     refine ⟨hjoiner, ?_, fun pskId hpskId => PreSharedKeyId.wf_knowableBy_of_publishable _ _ _ (hpsks pskId hpskId)⟩
     split <;> grind [PathSecret.mf.wf_eq]
@@ -462,7 +462,7 @@ end EncryptOne
 section EncryptGroupSecrets
 
 variable [HasSymbolicInvariants] [HasTreeKEMExecTrace]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 
 /-- Port of `one_opt_path_secret_good`. -/
 @[expose]
@@ -471,7 +471,7 @@ def OneOptPathSecretGood (tr: ProofTrace) (x: KeyPackage Bytes TreeKEM.tkt × Op
   ∀ pathSecret ∈ x.2,
     ∃ prin, keyPackageToPrincipal x.1 = some prin ∧
       pathSecret.KnowableBy (keyPackageToInitLabel x.1) tr ∧
-      (pathSecret.label tr).canFlow (nodeKeyLabel prin x.1.tbs.leafNode.data.content.val) tr.erase ∧
+      (pathSecret.label tr).CanFlow (nodeKeyLabel prin x.1.tbs.leafNode.data.content.val) tr.erase ∧
       ∃ d, pathSecret.HasUsage (Usage.kdfExpandKey "MLS.PathSecret" d) tr
 
 /-- Port of `all_opt_path_secret_good`. -/
@@ -482,17 +482,17 @@ def AllOptPathSecretGood (tr: ProofTrace) (keyPackages: List (KeyPackage Bytes T
 
 /-- Port of `all_opt_path_secret_good_later`. -/
 public
-theorem AllOptPathSecretGood_later (tr1 tr2: ProofTrace) (keyPackages: List (KeyPackage Bytes TreeKEM.tkt × Option Bytes))
+theorem AllOptPathSecretGood.mono (tr1 tr2: ProofTrace) (keyPackages: List (KeyPackage Bytes TreeKEM.tkt × Option Bytes))
   : tr1 ≤ tr2 →
     AllOptPathSecretGood tr1 keyPackages →
     AllOptPathSecretGood tr2 keyPackages
 := by
   intro hle h x hx ps hps
-  grind [OneOptPathSecretGood, AllOptPathSecretGood, Bytes.KnowableBy, Label.canFlowLater, Bytes.label_later,
-    Bytes.HasUsage_later]
+  grind [OneOptPathSecretGood, AllOptPathSecretGood, Bytes.KnowableBy, Label.CanFlow.mono, Bytes.label.mono,
+    Bytes.HasUsage.mono]
 
-grind_pattern AllOptPathSecretGood_later => tr1 ≤ tr2, AllOptPathSecretGood tr1 keyPackages
-grind_pattern [grind_later] AllOptPathSecretGood_later => tr1 ≤ tr2, AllOptPathSecretGood tr1 keyPackages
+grind_pattern AllOptPathSecretGood.mono => tr1 ≤ tr2, AllOptPathSecretGood tr1 keyPackages
+grind_pattern [grind_mono] AllOptPathSecretGood.mono => tr1 ≤ tr2, AllOptPathSecretGood tr1 keyPackages
 
 /-- Port of `encrypt_group_secrets_entropy_ghost_data`. -/
 @[expose]
@@ -505,7 +505,7 @@ def encryptGroupSecretsEntropyGhostData: List (KeyPackage Bytes TreeKEM.tkt × O
       | none => (Usage.nothing, Label.unknown)) ::
     encryptGroupSecretsEntropyGhostData keyPackages
 
-variable [TraceInvariant] [HasKeyPackageInvariant] [HasBootstrapCryptoInvariants]
+variable [Trace.Invariant.Def] [HasKeyPackageInvariant] [HasBootstrapCryptoInvariants]
 
 /--
 Port of `encrypt_group_secrets_proof`.
@@ -518,7 +518,7 @@ theorem encryptGroupSecrets_proof (tr: ProofTrace) (me: Participant)
   (res: List (EncryptedGroupSecrets Bytes))
   (h: encryptGroupSecrets encryptedGroupInfo joinerSecret psks keyPackages rand = .success res)
   (hegi: encryptedGroupInfo.Publishable tr)
-  (hkps: ∀ kp ∈ keyPackages.map Prod.fst, (KeyPackage.mf TreeKEM.tkt).wf (Bytes.Publishable · tr) kp)
+  (hkps: ∀ kp ∈ keyPackages.map Prod.fst, (KeyPackage.mf TreeKEM.tkt).Wf (Bytes.Publishable · tr) kp)
   (hev: IHaveVerifiedEveryKeyPackage tr.erase me (keyPackages.map Prod.fst))
   (hps: AllOptPathSecretGood tr keyPackages)
   (hjoiner: joinerSecret.KnowableBy
@@ -526,7 +526,7 @@ theorem encryptGroupSecrets_proof (tr: ProofTrace) (me: Participant)
   (hpsks: PskIdsGood tr psks)
   (hrand: RandomnessHasGhostData tr rand (encryptGroupSecretsEntropyGhostData keyPackages))
   (hinv: tr.Invariant):
-  ∀ encryptedGroupSecrets ∈ res, EncryptedGroupSecrets.mf.wf (Bytes.Publishable · tr) encryptedGroupSecrets
+  ∀ encryptedGroupSecrets ∈ res, EncryptedGroupSecrets.mf.Wf (Bytes.Publishable · tr) encryptedGroupSecrets
 := by
   induction keyPackages generalizing rand res with
   | nil =>
@@ -536,7 +536,7 @@ theorem encryptGroupSecrets_proof (tr: ProofTrace) (me: Participant)
     obtain ⟨kp, pathSecret⟩ := x
     simp only [encryptGroupSecrets, Result.bind_eq_success, Result.pure_eq_success] at h
     obtain ⟨⟨randCur, randNext⟩, hdest, groupSecrets, hgs, resHead, hhead, resTail, htail, rfl⟩ := h
-    simp only [IHaveVerifiedEveryKeyPackage, AllOptPathSecretGood, Bytes.KnowableBy, Label.joinEq, List.map_cons,
+    simp only [IHaveVerifiedEveryKeyPackage, AllOptPathSecretGood, Bytes.KnowableBy, Label.canFlow_join, List.map_cons,
       List.mem_cons, forall_eq_or_imp, List.foldr_cons] at hkps hjoiner hev hps
     obtain ⟨prin, hprin, -⟩ := keyPackageToInitLabel_lemma tr me kp hev.1 hinv
     simp only [encryptGroupSecretsEntropyGhostData, hprin] at hrand
@@ -558,7 +558,7 @@ end EncryptGroupSecrets
 section GroupInfo
 
 variable [HasSymbolicInvariants] [HasTreeKEMExecTrace]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 variable [HasBootstrapCryptoInvariants]
 
 /-- Port of `welcome_secret_to_key_proof`. -/
@@ -568,7 +568,7 @@ theorem welcomeSecretToKey_proof (tr: ProofTrace) (welcomeSecret: Bytes) (welcom
   (husg: welcomeSecret.HasUsage (Usage.kdfExpandKey "MLS.Bootstrap.WelcomeSecret" BytesLike.empty) tr):
   welcomeKey.Invariant tr ∧
   welcomeKey.HasUsage (Usage.aeadKey "MLS.Bootstrap.WelcomeKey" BytesLike.empty) tr ∧
-  (welcomeKey.label tr).equivalent (welcomeSecret.label tr) tr.erase
+  (welcomeKey.label tr).Equivalent (welcomeSecret.label tr) tr.erase
 := by
   have := expandWithLabel.Invariant expandUsageWelcomeKey "MLS.Bootstrap.WelcomeSecret" tr welcomeSecret _ "key" _ _
     welcomeKey h hinv (BytesCompatiblePred.pred_empty (pred := (Bytes.Invariant · tr))) husg rfl rfl (by simp)
@@ -590,20 +590,20 @@ theorem welcomeSecretToNonce_proof (tr: ProofTrace) (welcomeSecret: Bytes) (welc
 
 /-- The AEAD predicate on the key of the group info of a Welcome message. -/
 theorem aeadPred_welcomeKey (key nonce msg ad: Bytes) (tr: ProofTrace):
-  AeadPred.pred (Usage.aeadKey "MLS.Bootstrap.WelcomeKey" BytesLike.empty) key nonce msg ad tr = AeadGroupInfoPred msg tr
+  AeadPred.Pred (Usage.aeadKey "MLS.Bootstrap.WelcomeKey" BytesLike.empty) key nonce msg ad tr = AeadGroupInfoPred msg tr
 := by
   rw [AeadPred.Has.pred_eq (l := aeadGroupInfoPred) _ _ _ _ _ _ rfl (by simp [Usage.aeadKey]), aeadGroupInfoPred,
     AeadPred.Local.pred_single (tag := "MLS.Bootstrap.WelcomeKey") _
       (Usage.aeadKey "MLS.Bootstrap.WelcomeKey" BytesLike.empty) key nonce msg ad tr rfl rfl]
   rfl
 
-omit [HasTreeKEMExecTrace] [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+omit [HasTreeKEMExecTrace] [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
   [HasBootstrapCryptoInvariants] in
 /-- The group context of a group info, when the group info satisfies the AEAD predicate of Welcome messages. -/
 theorem groupContext_publishable_of_aeadGroupInfoPred (tr: ProofTrace) (groupInfoBytes: Bytes) (groupInfo: GroupInfo Bytes)
   (hparse: GroupInfo.mf.toExtensible.parse groupInfoBytes = some groupInfo)
-  (hwf: GroupInfo.mf.wf (Bytes.Invariant · tr) groupInfo) (hpred: AeadGroupInfoPred groupInfoBytes tr):
-  GroupContext.mf.wf (Bytes.Publishable · tr) groupInfo.tbs.groupContext
+  (hwf: GroupInfo.mf.Wf (Bytes.Invariant · tr) groupInfo) (hpred: AeadGroupInfoPred groupInfoBytes tr):
+  GroupContext.mf.Wf (Bytes.Publishable · tr) groupInfo.tbs.groupContext
 := by
   simp only [AeadGroupInfoPred, hparse] at hpred
   simp only [GroupInfo.mf.wf_eq, GroupInfoTBS.mf.wf_eq] at hwf
@@ -616,8 +616,8 @@ theorem decryptGroupInfo_proof (tr: ProofTrace) (joinerSecret: Bytes) (psks: Lis
   (encryptedGroupInfo: Bytes) (groupInfo: GroupInfo Bytes)
   (h: decryptGroupInfo joinerSecret psks encryptedGroupInfo = .success groupInfo)
   (hegi: encryptedGroupInfo.Invariant tr) (hjoiner: joinerSecret.Invariant tr) (hpsks: PsksBytesInvariant tr psks):
-  GroupInfo.mf.wf (Bytes.Invariant · tr) groupInfo ∧
-  GroupContext.mf.wf (Bytes.Publishable · tr) groupInfo.tbs.groupContext
+  GroupInfo.mf.Wf (Bytes.Invariant · tr) groupInfo ∧
+  GroupContext.mf.Wf (Bytes.Publishable · tr) groupInfo.tbs.groupContext
 := by
   simp only [decryptGroupInfo, Result.bind_eq_success, Result.fromOption_eq_success] at h
   obtain ⟨welcomeSecret, hws, welcomeKey, hkey, welcomeNonce, hnonce, groupInfoBytes, hdec, hparse⟩ := h
@@ -627,7 +627,7 @@ theorem decryptGroupInfo_proof (tr: ProofTrace) (joinerSecret: Bytes) (psks: Lis
   have hdec': DySlop.Aead.aeadDec welcomeKey welcomeNonce encryptedGroupInfo BytesLike.empty = some groupInfoBytes := by
     simp only [CryptoBytes.aeadDecrypt] at hdec
     split at hdec <;> simp_all [Result.error]
-  have hd := DySlop.Aead.aeadDec.Invariant welcomeKey welcomeNonce encryptedGroupInfo BytesLike.empty tr hkeyInv
+  have hd := DySlop.Aead.aeadDec.invariant welcomeKey welcomeNonce encryptedGroupInfo BytesLike.empty tr hkeyInv
     hnonceInv.1 hegi (BytesCompatiblePred.pred_empty (pred := (Bytes.Invariant · tr)))
   simp only [hdec'] at hd
   obtain ⟨hknow, hor⟩ := hd
@@ -638,7 +638,7 @@ theorem decryptGroupInfo_proof (tr: ProofTrace) (joinerSecret: Bytes) (psks: Lis
     rw [aeadPred_welcomeKey] at this
     exact groupContext_publishable_of_aeadGroupInfoPred tr _ _ hparse hwf this
   · -- the welcome key is publishable, hence the group info
-    have hgiPub: groupInfoBytes.Publishable tr := by grind [Bytes.Publishable, Bytes.KnowableBy, canFlowTrans]
+    have hgiPub: groupInfoBytes.Publishable tr := by grind [Bytes.Publishable, Bytes.KnowableBy, Label.canFlow_trans]
     have := wf_of_parse GroupInfo.mf (Bytes.Publishable · tr) groupInfoBytes groupInfo hparse hgiPub
     grind [GroupInfo.mf.wf_eq, GroupInfoTBS.mf.wf_eq]
 
@@ -647,7 +647,7 @@ public
 theorem encryptGroupInfo_proof (tr: ProofTrace) (joinerSecret: Bytes) (psks: List (PreSharedKeyId Bytes × Bytes))
   (groupInfo: GroupInfo Bytes) (encryptedGroupInfo: MlsBytes Bytes)
   (h: encryptGroupInfo joinerSecret psks groupInfo = .success encryptedGroupInfo)
-  (hjoiner: joinerSecret.Invariant tr) (hgi: GroupInfo.mf.wf (Bytes.Publishable · tr) groupInfo)
+  (hjoiner: joinerSecret.Invariant tr) (hgi: GroupInfo.mf.Wf (Bytes.Publishable · tr) groupInfo)
   (hpsks: PsksBytesInvariant tr psks):
   encryptedGroupInfo.val.Publishable tr
 := by
@@ -660,15 +660,15 @@ theorem encryptGroupInfo_proof (tr: ProofTrace) (joinerSecret: Bytes) (psks: Lis
   have hnonceInv := welcomeSecretToNonce_proof tr _ _ hnonce hwsInv hwsUsg
   have hgiBytes := (pred_serializeNE_iff GroupInfo.mf (Bytes.Publishable · tr) groupInfo).2 hgi
   have hempty := BytesCompatiblePred.pred_empty (pred := (Bytes.Publishable · tr))
-  refine ⟨DySlop.Aead.aeadEnc.Invariant welcomeKey _ welcomeNonce _ _ tr hkeyInv hnonceInv.1 hgiBytes.1 hempty.1
-    hnonceInv.2 hempty.2 (canFlowTrans _ _ _ _ hgiBytes.2 (Label.pubCanFlow _ _)) hkeyUsg (Or.inl ⟨rfl, ?_⟩), ?_⟩
+  refine ⟨DySlop.Aead.aeadEnc.invariant welcomeKey _ welcomeNonce _ _ tr hkeyInv hnonceInv.1 hgiBytes.1 hempty.1
+    hnonceInv.2 hempty.2 (Label.canFlow_trans _ _ _ _ hgiBytes.2 (Label.pub_canFlow _ _)) hkeyUsg (Or.inl ⟨rfl, ?_⟩), ?_⟩
   · rw [aeadPred_welcomeKey]
     simp only [AeadGroupInfoPred, parse_serializeNE]
     simp only [GroupInfo.mf.wf_eq, GroupInfoTBS.mf.wf_eq] at hgi
     exact ((pred_serializeNE_iff GroupContext.mf (Bytes.Publishable · tr) _).2 hgi.1.1).2
   · grind [DySlop.Aead.aeadEnc.label]
 
-variable [TraceInvariant] [HasKeyPackageInvariant]
+variable [Trace.Invariant.Def] [HasKeyPackageInvariant]
 
 /--
 Port of `encrypt_welcome_proof`.
@@ -680,8 +680,8 @@ theorem encryptWelcome_proof (tr: ProofTrace) (me: Participant) (groupInfo: Grou
   (rand: Randomness Bytes) (welcome: Welcome Bytes)
   (h: encryptWelcome groupInfo joinerSecret psks keyPackages rand = .success welcome)
   (hjoiner: joinerSecret.Invariant tr)
-  (hgi: GroupInfo.mf.wf (Bytes.Publishable · tr) groupInfo)
-  (hkps: ∀ kp ∈ keyPackages.map Prod.fst, (KeyPackage.mf TreeKEM.tkt).wf (Bytes.Publishable · tr) kp)
+  (hgi: GroupInfo.mf.Wf (Bytes.Publishable · tr) groupInfo)
+  (hkps: ∀ kp ∈ keyPackages.map Prod.fst, (KeyPackage.mf TreeKEM.tkt).Wf (Bytes.Publishable · tr) kp)
   (hev: IHaveVerifiedEveryKeyPackage tr.erase me (keyPackages.map Prod.fst))
   (hps: AllOptPathSecretGood tr keyPackages)
   (hjoinerLabel: joinerSecret.KnowableBy
@@ -689,7 +689,7 @@ theorem encryptWelcome_proof (tr: ProofTrace) (me: Participant) (groupInfo: Grou
   (hpsks: PsksBytesInvariant tr psks)
   (hrand: RandomnessHasGhostData tr rand (encryptGroupSecretsEntropyGhostData keyPackages))
   (hinv: tr.Invariant):
-  Welcome.mf.wf (Bytes.Publishable · tr) welcome
+  Welcome.mf.Wf (Bytes.Publishable · tr) welcome
 := by
   simp only [encryptWelcome, Result.bind_eq_success, mkMlsList_eq_success, Result.pure_eq_success] at h
   obtain ⟨encryptedGroupInfo, hegi, groupSecrets, hgs, groupSecrets', rfl, rfl⟩ := h

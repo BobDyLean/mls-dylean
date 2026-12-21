@@ -23,24 +23,24 @@ open MLS
 open DySlop.Map (Map MapPred)
 
 variable [HasSymbolicInvariants]
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT (Map GroupManagerKey GroupManagerValue))]
+variable [ExecTrace has% CompromisableState (Map GroupManagerKey GroupManagerValue)]
 
 /-- Port of `group_manager_pred`. -/
 public
 instance groupManagerPred: MapPred GroupManagerKey GroupManagerValue where
-  pred tr _ key _ := key.groupId.val.Publishable tr
-  pred_later tr1 tr2 prin key value := by
+  Pred tr _ key _ := key.groupId.val.Publishable tr
+  pred_mono tr1 tr2 prin key value := by
     grind
   pred_knowable tr prin key value m _ h := by
-    show GroupManagerKey.mf.wf _ _ ∧ GroupManagerValue.mf.wf _ _
+    show GroupManagerKey.mf.Wf _ _ ∧ GroupManagerValue.mf.Wf _ _
     simp only [GroupManagerKey.mf.wf_eq, GroupManagerValue.mf.wf_eq]
-    grind [Bytes.Publishable, Bytes.KnowableBy, canFlowTrans]
+    grind [Bytes.Publishable, Bytes.KnowableBy, Label.canFlow_trans]
 
 section Proofs
 
-variable [TraceInvariant]
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT (Map GroupManagerKey GroupManagerValue))]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT (Map GroupManagerKey GroupManagerValue))]
+variable [Trace.Invariant.Def]
+variable [ProofTrace has% CompromisableState (Map GroupManagerKey GroupManagerValue)]
+variable [Trace.Invariant has% CompromisableState (Map GroupManagerKey GroupManagerValue)]
 
 /-- Invariant of `initialize_group_manager` (DY*'s `initialize_map_invariant`). -/
 @[instance]
@@ -60,7 +60,7 @@ public
 theorem addNewGroupSessions.proof (prin: Participant) (sid: Nat) (key: GroupManagerKey) (value: GroupManagerValue):
   HoareTriple
     (addNewGroupSessions prin sid key value)
-    (fun tr => MapPred.pred tr prin key value)
+    (fun tr => MapPred.Pred tr prin key value)
     (fun _ _ => True)
 := by
   unfold addNewGroupSessions
@@ -73,7 +73,7 @@ theorem findGroupSessions.proof (prin: Participant) (sid: Nat) (key: GroupManage
   HoareTriple
     (findGroupSessions prin sid key)
     (fun _ => True)
-    (fun value tr => MapPred.pred tr prin key value)
+    (fun value tr => MapPred.Pred tr prin key value)
 := by
   unfold findGroupSessions
   exact DySlop.Map.findValue.proof prin sid key

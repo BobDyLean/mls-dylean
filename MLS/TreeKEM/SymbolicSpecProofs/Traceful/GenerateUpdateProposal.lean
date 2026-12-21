@@ -24,7 +24,7 @@ open Comparse
 open DY DY.Comparse
 open MLS MLS.TreeSync MLS.TreeDEM
 
-variable [HasSymbolicInvariants] [TraceInvariant] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
+variable [HasSymbolicInvariants] [Trace.Invariant.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
 variable [HasTreesyncInvariants tkt] [HasTreeKEMProofTrace] [HasTreesyncTreekemLinkInvariants]
 
 /-! ## Generate update proposal, proof -/
@@ -37,11 +37,11 @@ theorem generateUpdateLeafNode'.proof (me: Participant) (leafNodeSkeleton: LeafN
   HoareTriple
     (generateUpdateLeafNode' me leafNodeSkeleton signatureKeySid groupId leafIndex)
     (fun tr =>
-      (LeafNode.mf tkt).wf (Bytes.Publishable · tr) leafNodeSkeleton ∧
+      (LeafNode.mf tkt).Wf (Bytes.Publishable · tr) leafNodeSkeleton ∧
       groupId.val.Publishable tr
     )
     (fun (leafNode, _leafNodeKeySid) tr =>
-      (LeafNode.mf tkt).wf (Bytes.Publishable · tr) leafNode ∧
+      (LeafNode.mf tkt).Wf (Bytes.Publishable · tr) leafNode ∧
       credentialToPrincipal leafNode.data.credential = some me
     )
 := by
@@ -68,13 +68,13 @@ theorem generateUpdateLeafNode'.proof (me: Participant) (leafNodeSkeleton: LeafN
         leafNodeData, credentialToPrincipal_principalToCredential me credential ‹_›, ‹leafNodeSkeleton.data.source = _›,
         reduceCtorEq, ite_false, ite_true, true_and]
       have hk := (mkMlsBytes_eq_success _ _ _ _).1 ‹mkMlsBytes _ "_generate_update_leaf_node" "leaf_node_key" = _›
-      have := IsNodePkForLeafPk_later tr tr' me _ _ hle ‹_ ∧ _›.1
+      have := IsNodePkForLeafPk.mono tr tr' me _ _ hle ‹_ ∧ _›.1
       simp only [IsNodePkForLeafPk] at this
       refine ⟨by grind, ?_, by grind, by omega⟩
-      grind [Label.canFlow]
+      grind [Label.CanFlow]
     step by
       have := principalToCredential_wf tr me credential ‹_›
-      have hsk := ‹(LeafNode.mf tkt).wf (Bytes.Publishable · tr) leafNodeSkeleton ∧ _›.1
+      have hsk := ‹(LeafNode.mf tkt).Wf (Bytes.Publishable · tr) leafNodeSkeleton ∧ _›.1
       simp only [LeafNode.mf.wf_eq, LeafNodeData.mf.wf_eq] at hsk
       have hli: (UInt32.ofNat leafIndex).toNat = leafIndex := UInt32.toNat_ofNat_of_lt' ‹_›
       refine ⟨?_, by grind, ‹_›, by rw [hli]; assumption⟩
@@ -95,10 +95,10 @@ theorem generateUpdateProposal'.proof (me: Participant) (updateCacheSid: Nat) (s
   HoareTriple
     (generateUpdateProposal' me updateCacheSid st leafNodeSkeleton signatureKeySid)
     (fun tr =>
-      (LeafNode.mf tkt).wf (Bytes.Publishable · tr) leafNodeSkeleton ∧
+      (LeafNode.mf tkt).Wf (Bytes.Publishable · tr) leafNodeSkeleton ∧
       st.groupContext.groupId.val.Publishable tr
     )
-    (fun (updateProposal, _updateCacheSid) tr => Proposal.mf.wf (Bytes.Publishable · tr) updateProposal)
+    (fun (updateProposal, _updateCacheSid) tr => Proposal.mf.Wf (Bytes.Publishable · tr) updateProposal)
 := by
   unfold generateUpdateProposal'
   step

@@ -10,7 +10,7 @@ Port of `MLS.TreeSync.Symbolic.State.Tree`: the public state of TreeSync.
 
 Port-specific differences:
 - The state is a DyLean local state, with its own trace entry type
-  (`PersistentLocalState.CompromisableState.ExecEntryT (TreeSyncPublicState tkt)`):
+  (`PersistentLocalState.CompromisableState.TracePart.Exec (TreeSyncPublicState tkt)`):
   it has no tag (MLS*'s `local_state` instance).
 - The state contains the `TreeSyncState` itself (with its group id, on which its type depends),
   instead of MLS*'s `bare_treesync_state` (which flattens it).
@@ -56,9 +56,9 @@ def g: TreeSyncPublicState tkt → Raw tkt :=
   fun ⟨groupId, ⟨levels, tree, tokens⟩⟩ => (groupId, ⟨levels, tree, tokens⟩)
 
 public
-instance: LeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 
 end TreeSyncPublicState
 
@@ -68,23 +68,23 @@ def TreeSyncPublicState.mf (tkt: TreeKEMTypes Bytes): NonExtensibleMessageFormat
   .isomorphic
     (.prod MlsBytes.mf (.sigma .unboundedNat (fun levels => .prod (TreeSync.mf tkt levels) (ASTokens.mf DyAsToken.mf levels))))
     TreeSyncPublicState.f TreeSyncPublicState.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_bare_treesync_state_is_well_formed`. -/
 @[simp]
 public
 theorem TreeSyncPublicState.mf.wf_eq (tkt: TreeKEMTypes Bytes) (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (x: TreeSyncPublicState tkt):
-  (TreeSyncPublicState.mf tkt).wf pred x = (
-    pred x.groupId.val ∧ (TreeSync.mf tkt x.st.levels).wf pred x.st.tree ∧
-    (ASTokens.mf DyAsToken.mf x.st.levels).wf pred x.st.tokens
+  (TreeSyncPublicState.mf tkt).Wf pred x = (
+    pred x.groupId.val ∧ (TreeSync.mf tkt x.st.levels).Wf pred x.st.tree ∧
+    (ASTokens.mf DyAsToken.mf x.st.levels).Wf pred x.st.tokens
   )
 := by
   simp [TreeSyncPublicState.mf, TreeSyncPublicState.g]
 
 /-- Port of `local_state_bare_treesync_state` (for its format). -/
 public
-instance TreeSyncPublicState.ps (tkt: TreeKEMTypes Bytes): ParseableSerializeableNE (TreeSyncPublicState tkt) :=
-  .make (TreeSyncPublicState.mf tkt)
+instance TreeSyncPublicState.ps (tkt: TreeKEMTypes Bytes): ParseableSerializableNonExtensible (TreeSyncPublicState tkt) :=
+  .mk (TreeSyncPublicState.mf tkt)
 
 end MLS.TreeSync

@@ -40,9 +40,9 @@ def g: UpdateCacheKey → LeafNode Bytes tkt :=
   fun x => x.leafNode
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end UpdateCacheKey
 
@@ -50,13 +50,13 @@ end UpdateCacheKey
 public
 def UpdateCacheKey.mf: NonExtensibleMessageFormat Bytes UpdateCacheKey :=
   .isomorphic (LeafNode.mf tkt) UpdateCacheKey.f UpdateCacheKey.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_update_cache_key_is_well_formed`. -/
 @[simp]
 public
 theorem UpdateCacheKey.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: UpdateCacheKey):
-  UpdateCacheKey.mf.wf pred x = (LeafNode.mf tkt).wf pred x.leafNode
+  UpdateCacheKey.mf.Wf pred x = (LeafNode.mf tkt).Wf pred x.leafNode
 := by
   simp only [UpdateCacheKey.mf, NonExtensibleMessageFormat.isomorphic.wf_eq, UpdateCacheKey.g]
 
@@ -76,9 +76,9 @@ def g: UpdateCacheValue → Nat :=
   fun x => x.leafSkSid
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end UpdateCacheValue
 
@@ -86,13 +86,13 @@ end UpdateCacheValue
 public
 def UpdateCacheValue.mf: NonExtensibleMessageFormat Bytes UpdateCacheValue :=
   .isomorphic .unboundedNat UpdateCacheValue.f UpdateCacheValue.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_update_cache_value_is_well_formed`. -/
 @[simp]
 public
 theorem UpdateCacheValue.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: UpdateCacheValue):
-  UpdateCacheValue.mf.wf pred x = True
+  UpdateCacheValue.mf.Wf pred x = True
 := by
   simp [UpdateCacheValue.mf, UpdateCacheValue.g]
 
@@ -104,8 +104,8 @@ instance updateCacheTypes: MapTypes UpdateCacheKey UpdateCacheValue where
 
 /-! ## Update cache API -/
 
-variable [ExecTraceTypes]
-variable [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT (Map UpdateCacheKey UpdateCacheValue))]
+variable [ExecTrace.Def]
+variable [ExecTrace has% PersistentLocalState.State (Map UpdateCacheKey UpdateCacheValue)]
 
 /-- Port of `initialize_update_cache`. -/
 public

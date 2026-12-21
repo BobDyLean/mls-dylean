@@ -4,9 +4,9 @@
   As in DY*, local HPKE predicates have the type of the global one (`HpkePred`, DY*'s `hpke_crypto_predicate`),
   and the tag of an HPKE usage `(tag, data)` is `tag`.
   Local HPKE predicates for the usage tags `tags` are `HpkePred.Local tags`, e.g.
-    `def myPred: HpkePred.Local ["MyTag"] := .single { pred := ... }`
-    `theorem myPredProof [BytesInvariants]: HpkePred.LocalProof myPred := .single fun usage ... => ...`
-  and are combined with `#combine into HpkePred, HpkePredProof from ...`.
+    `def myPred: HpkePred.Local ["MyTag"] := .single { Pred := ... }`
+    `theorem myPredProof [Bytes.Invariants.Def]: HpkePred.LocalProof myPred := .single fun usage ... => ...`
+  and are combined with `#combine into HpkePred, HpkePred.Lawful from ...`.
 -/
 
 module
@@ -20,7 +20,7 @@ open DySlop.SplitPredicate
 
 namespace DySlop.HPKE
 
-variable [BytesFunctor] [ExecTraceTypes] [ProofTraceTypes]
+variable [Bytes.Def] [ExecTrace.Def] [ProofTrace.Def]
 
 /-- Port of `split_hpke_predicate_params`. -/
 @[expose, reducible]
@@ -31,13 +31,13 @@ def HpkePred.splitParams: SplitPredicate.Params where
   -- the message, the info, the associated data
   Data := Bytes × Bytes × Bytes
   LocalPred := HpkePred
-  apply lpred := fun [BytesWellFormed] [GetUsage] [GetLabel] usage data tr =>
-    HpkePred.pred (self := lpred) usage data.1 data.2.1 data.2.2 tr
-  dataWellFormed := fun [BytesWellFormed] tr data =>
+  apply lpred := fun [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def] usage data tr =>
+    HpkePred.Pred (self := lpred) usage data.1 data.2.1 data.2.2 tr
+  dataWellFormed := fun [Bytes.WellFormed.Def] tr data =>
     data.1.WellFormed tr ∧ data.2.1.WellFormed tr ∧ data.2.2.WellFormed tr
-  LocalPredLater := fun [BytesInvariants] lpred =>
-    lpred.Later
-  apply_later := fun [BytesInvariants] _ h [BytesWellFormedLater] [GetUsageLater] [GetLabelLater] usage data tr1 tr2 h_wf h_le h_pred =>
+  LocalPredMono := fun [Bytes.Invariants.Def] lpred =>
+    lpred.Mono
+  apply_mono := fun [Bytes.Invariants.Def] _ h [Bytes.WellFormed.mono.Proof] [Bytes.usage.mono.Proof] [Bytes.label.mono.Proof] usage data tr1 tr2 h_wf h_le h_pred =>
     h usage data.1 data.2.1 data.2.2 tr1 tr2 h_wf.1 h_wf.2.1 h_wf.2.2 h_le h_pred
 
 /-- Local HPKE predicates for the usage tags `tags` (DY*'s `list (string & hpke_crypto_predicate)`). -/
@@ -47,7 +47,7 @@ abbrev HpkePred.Local (tags: List String) := HpkePred.splitParams.Local tags
 /-- The HPKE predicate defined by local HPKE predicates (DY*'s `mk_global_crypto_predicate split_hpke_predicate_params`). -/
 public
 def HpkePred.Local.pred {tags: List String} (l: HpkePred.Local tags)
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (usage: String × Bytes) (msg info ad: Bytes) (tr: ProofTrace)
   : Prop
 :=
@@ -56,21 +56,22 @@ def HpkePred.Local.pred {tags: List String} (l: HpkePred.Local tags)
 public
 theorem HpkePred.Local.pred_single
   {tag: String} (lpred: HpkePred)
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (usage: String × Bytes) (msg info ad: Bytes) (tr: ProofTrace)
   : usage.1 = tag →
     HpkePred.Local.pred (Locals.single (tag := tag) lpred) usage msg info ad tr =
-    HpkePred.pred (self := lpred) usage msg info ad tr
+    HpkePred.Pred (self := lpred) usage msg info ad tr
 := fun h =>
   SplitPredicate.Params.Local.pred_single HpkePred.splitParams lpred usage (msg, info, ad) tr (by simp [h])
 
 /-- Port of `has_hpke_predicate`. -/
+@[has_suffix hpkePred]
 public
 class HpkePred.Has [HpkePred] {tags: List String} (l: HpkePred.Local tags): Prop where
   pred_eq:
-    ∀ [BytesWellFormed] [GetUsage] [GetLabel] (usage: String × Bytes) (msg info ad: Bytes) (tr: ProofTrace),
+    ∀ [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def] (usage: String × Bytes) (msg info ad: Bytes) (tr: ProofTrace),
       usage.1 ∈ tags →
-      HpkePred.pred usage msg info ad tr = l.pred usage msg info ad tr
+      HpkePred.Pred usage msg info ad tr = l.pred usage msg info ad tr
 
 public
 instance HpkePred.Has.ofHasStep
@@ -86,7 +87,7 @@ where
 @[instance_reducible]
 public
 def HpkePred.ofLocal {tags: List String} (l: HpkePred.Local tags): HpkePred where
-  pred := l.pred
+  Pred := l.pred
 
 /-- Port of `mk_hpke_predicate_correct`. -/
 public
@@ -99,20 +100,20 @@ theorem HpkePred.ofLocal_has {tags: List String} (l: HpkePred.Local tags):
 
 /-- Local HPKE predicates stay true when the trace grows. -/
 public
-abbrev HpkePred.LocalProof [BytesInvariants] {tags: List String} (l: HpkePred.Local tags): Prop :=
-  SplitPredicate.Params.Local.Later l
+abbrev HpkePred.LocalProof [Bytes.Invariants.Def] {tags: List String} (l: HpkePred.Local tags): Prop :=
+  SplitPredicate.Params.Local.Mono l
 
 public
 theorem HpkePred.LocalProof.single
-  [BytesInvariants] {tag: String} {lpred: HpkePred}
-  : lpred.Later →
+  [Bytes.Invariants.Def] {tag: String} {lpred: HpkePred}
+  : lpred.Mono →
     HpkePred.LocalProof (Locals.single (tag := tag) lpred)
 :=
-  Locals.All.single (prop := fun _ lpred => HpkePred.splitParams.LocalPredLater lpred)
+  Locals.All.single (prop := fun _ lpred => HpkePred.splitParams.LocalPredMono lpred)
 
 public
 theorem HpkePred.LocalProof.combine
-  [BytesInvariants] {n: Nat} (ls: Fin n → (tags: List String) × HpkePred.Local tags)
+  [Bytes.Invariants.Def] {n: Nat} (ls: Fin n → (tags: List String) × HpkePred.Local tags)
   : (∀ id, HpkePred.LocalProof (ls id).2) →
     HpkePred.LocalProof (Locals.combine ls)
 :=
@@ -121,15 +122,15 @@ theorem HpkePred.LocalProof.combine
 /-- Port of the `pred_later` field of `mk_hpke_predicate`. -/
 public
 theorem HpkePred.LocalProof.toGlobal
-  [BytesInvariants] {tags: List String} {l: HpkePred.Local tags}
+  [Bytes.Invariants.Def] {tags: List String} {l: HpkePred.Local tags}
   : HpkePred.LocalProof l →
     letI := HpkePred.ofLocal l
-    HpkePredProof
+    HpkePred.Lawful
 := by
   intro h
   letI := HpkePred.ofLocal l
   exact ⟨fun usage msg info ad tr1 tr2 h_msg h_info h_ad h_le =>
-    SplitPredicate.Params.Local.Later.pred_later _ l h usage (msg, info, ad) tr1 tr2 ⟨h_msg, h_info, h_ad⟩ h_le⟩
+    SplitPredicate.Params.Local.Mono.pred_mono _ l h usage (msg, info, ad) tr1 tr2 ⟨h_msg, h_info, h_ad⟩ h_le⟩
 
 end DySlop.HPKE
 
@@ -138,7 +139,7 @@ namespace DY.Meta.CombineMacro
 macro_rules
   | `(command| #combine_one $options* HpkePred $params* from $sources,*) => do
     let options := parseOptions options
-    let baseParams := #[← `(bracketedBinder| [DY.BytesFunctor]), ← `(bracketedBinder| [DY.ExecTraceTypes]), ← `(bracketedBinder| [DY.ProofTraceTypes])]
+    let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.ProofTrace.Def])]
     let params := if options.toplevel then params else baseParams ++ params
     return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine options.toplevel params sources.getElems {
       name := `hpkePred
@@ -148,9 +149,9 @@ macro_rules
     }
 
 macro_rules
-  | `(command| #combine_one $options* HpkePredProof $params* from $sources,*) => do
+  | `(command| #combine_one $options* HpkePred.Lawful $params* from $sources,*) => do
     let options := parseOptions options
-    let baseParams := #[← `(bracketedBinder| [DY.BytesFunctor]), ← `(bracketedBinder| [DY.ExecTraceTypes]), ← `(bracketedBinder| [DY.ProofTraceTypes]), ← `(bracketedBinder| [DY.BytesInvariants])]
+    let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.ProofTrace.Def]), ← `(bracketedBinder| [DY.Bytes.Invariants.Def])]
     let params := if options.toplevel then params else baseParams ++ params
     return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkProofCombine options.toplevel params sources.getElems {
       name := `hpkePredProof
@@ -158,7 +159,7 @@ macro_rules
       localProofName := ``DySlop.HPKE.HpkePred.LocalProof
       combineName := ``DySlop.HPKE.HpkePred.LocalProof.combine
       mkTopLevel := DySlop.SplitFunction.Combine.globalProofInstance
-        ``DySlop.HPKE.HpkePredProof ``DySlop.HPKE.HpkePred.LocalProof.toGlobal
+        ``DySlop.HPKE.HpkePred.Lawful ``DySlop.HPKE.HpkePred.LocalProof.toGlobal
     }
 
 end DY.Meta.CombineMacro

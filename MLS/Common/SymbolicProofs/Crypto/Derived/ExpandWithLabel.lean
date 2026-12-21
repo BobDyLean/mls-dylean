@@ -27,7 +27,7 @@ open Comparse
 
 section Local
 
-variable [BytesFunctor] [ExecTraceTypes]
+variable [Bytes.Def] [ExecTrace.Def]
 
 /--
   Port of `expandwithlabel_crypto_usage`.
@@ -39,7 +39,7 @@ structure ExpandWithLabelUsage where
   getLabel (prkUsage: Usage) (prkLabel: Label) (context: Bytes) (length: Nat): Label
   getLabel_lemma (tr: ExecTrace) (prkUsage: Usage) (prkLabel: Label) (context: Bytes) (length: Nat)
     : prkUsage.type = "KdfExpandKey" →
-      (getLabel prkUsage prkLabel context length).canFlow prkLabel tr
+      (getLabel prkUsage prkLabel context length).CanFlow prkLabel tr
 
 /-- Port of `default_expandwithlabel_crypto_usage`. -/
 public
@@ -96,7 +96,7 @@ end Code
 
 section SplitUsage
 
-variable [HasSymbolicBytes] [ExecTraceTypes]
+variable [HasSymbolicBytes] [ExecTrace.Def]
 
 /-- Port of `split_expandwithlabel_get_usage_params`. -/
 @[expose, reducible]
@@ -190,17 +190,17 @@ def ExpandWithLabelUsage.ofLocal {labels: List String} (l: ExpandWithLabelUsage.
     cases h_decode: parseWithMlsLabel KdfLabel.mf KdfLabel.label info with
     | none =>
       rw [Params.Locals.toFun_eq_default ExpandWithLabelUsage.getLabelParams l _ (by simp [h_decode])]
-      exact canFlowRefl _ _
+      exact Label.canFlow_refl _ _
     | some x =>
       obtain ⟨label, kdfLabel⟩ := x
       rw [Params.Locals.toFun_eq ExpandWithLabelUsage.getLabelParams l _ label _
         (ExpandWithLabelUsage.getLabelParams_decode prkUsage prkLabel info label kdfLabel h_decode)]
       let raw := (prkUsage, prkLabel, kdfLabel.context.val, kdfLabel.length.toNat)
       apply Params.Locals.apply_rel ExpandWithLabelUsage.getLabelParams l label raw raw prkLabel prkLabel
-        (fun out _ => out.canFlow prkLabel tr)
+        (fun out _ => out.CanFlow prkLabel tr)
       · intro x _
         exact x.2.getLabel_lemma tr prkUsage prkLabel _ _ h
-      · exact canFlowRefl _ _
+      · exact Label.canFlow_refl _ _
 
 /--
   Port of `has_expandwithlabel_usage`:
@@ -294,15 +294,15 @@ theorem expandWithLabel.Invariant
     label ∈ labels →
     res.Invariant tr ∧
     res.HasUsage (l.getUsage label secretUsage context len) tr ∧
-    (res.label tr).equivalent (l.getLabel label secretUsage (secret.label tr) context len) tr.erase
+    (res.label tr).Equivalent (l.getLabel label secretUsage (secret.label tr) context len) tr.erase
 := by
   intro h_expand h_secret h_context h_usg h_type h_tag h_label
   obtain ⟨kdfLabel, h_mlsLabel, rfl, rfl, rfl⟩ := expandWithLabel_eq_success secret label _ _ res h_expand
   have h_info := (pred_serializeNE_iff KdfLabel.mf (Bytes.Invariant · tr) kdfLabel).2 (by simpa using h_context)
   have := ExpandWithLabelUsage.Has.kdfExpandUsage_eq l tag secretUsage (secret.label tr) label kdfLabel h_mlsLabel h_type h_tag h_label
-  have := kdfExpand.HasUsage secret secretUsage (serializeNE KdfLabel.mf kdfLabel) kdfLabel.length.toNat tr h_usg h_type
+  have := kdfExpand.hasUsage secret secretUsage (serializeNE KdfLabel.mf kdfLabel) kdfLabel.length.toNat tr h_usg h_type
   have := kdfExpand.label_equivalent secret secretUsage (serializeNE KdfLabel.mf kdfLabel) kdfLabel.length.toNat tr h_usg h_type
-  have := kdfExpand.Invariant secret secretUsage (serializeNE KdfLabel.mf kdfLabel) kdfLabel.length.toNat tr h_secret h_info h_usg h_type
+  have := kdfExpand.invariant secret secretUsage (serializeNE KdfLabel.mf kdfLabel) kdfLabel.length.toNat tr h_secret h_info h_usg h_type
   grind
 
 end Proofs
@@ -317,7 +317,7 @@ namespace DY.Meta.CombineMacro
 macro_rules
   | `(command| #combine_one $options* ExpandWithLabelUsage $params* from $sources,*) => do
     let options := parseOptions options
-    let baseParams := #[← `(bracketedBinder| [DY.BytesFunctor]), ← `(bracketedBinder| [DY.ExecTraceTypes])]
+    let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def])]
     let params := if options.toplevel then params else baseParams ++ params
     return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine options.toplevel params sources.getElems {
       name := `expandWithLabelUsage

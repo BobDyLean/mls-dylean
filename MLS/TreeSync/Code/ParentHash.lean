@@ -38,9 +38,9 @@ def g: ParentHashInput Bytes tkt → tkt.NodeContent × MlsBytes Bytes × MlsByt
   fun { content, parentHash, originalSiblingTreeHash } => (content, parentHash, originalSiblingTreeHash)
 
 public
-instance: LeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (g (tkt := tkt)) f := ⟨by intro _; rfl⟩
 
 end ParentHashInput
 
@@ -49,13 +49,13 @@ def ParentHashInput.mf {Bytes: Type} [BytesLike Bytes] (tkt: TreeKEMTypes Bytes)
   NonExtensibleMessageFormat Bytes (ParentHashInput Bytes tkt)
 :=
   .isomorphic (.prod tkt.mfNodeContent (.prod MlsBytes.mf MlsBytes.mf)) ParentHashInput.f ParentHashInput.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem ParentHashInput.mf.wf_eq {Bytes: Type} [BytesLike Bytes] (tkt: TreeKEMTypes Bytes) (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: ParentHashInput Bytes tkt):
-  (ParentHashInput.mf tkt).wf pred x = (
-    tkt.mfNodeContent.wf pred x.content ∧ pred x.parentHash.val ∧ pred x.originalSiblingTreeHash.val
+  (ParentHashInput.mf tkt).Wf pred x = (
+    tkt.mfNodeContent.Wf pred x.content ∧ pred x.parentHash.val ∧ pred x.originalSiblingTreeHash.val
   )
 := by
   simp [ParentHashInput.mf, ParentHashInput.g]
@@ -84,6 +84,6 @@ def computeParentHash {l: Nat}
 @[expose]
 public
 def rootParentHash {Bytes: Type} [BytesLike Bytes]: MlsBytes Bytes :=
-  ⟨BytesLike.empty, by simp [mlsNatPred, BytesLike.empty_length]⟩
+  ⟨BytesLike.empty, by simp [mlsNatPred, BytesLike.length_empty]⟩
 
 end MLS.TreeSync

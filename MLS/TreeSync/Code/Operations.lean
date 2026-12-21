@@ -92,7 +92,7 @@ def computeNewNpAndPh {l: Nat}
     let parentParentHash ← mkMlsBytes parentParentHash "compute_new_np_and_ph" "parent_parent_hash"
     pure (
       match optExtContent with
-      | some extContent => some { content := extContent, parentHash := parentParentHash, unmergedLeaves := ⟨[], by simp [BytesLike.empty_length, mlsNatPred]⟩ }
+      | some extContent => some { content := extContent, parentHash := parentParentHash, unmergedLeaves := ⟨[], by simp [BytesLike.length_empty, mlsNatPred]⟩ }
       | none => none
     )
   let newParentParentHash ←

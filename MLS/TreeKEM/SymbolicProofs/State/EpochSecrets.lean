@@ -62,8 +62,8 @@ end Usages
 
 section Labels
 
-variable [HasSymbolicBytes] [ExecTraceTypes]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeKEMEpochSecret)]
+variable [HasSymbolicBytes] [ExecTrace.Def]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeKEMEpochSecret]
 
 /--
 Port of `mk_principal_epoch_secret_label` (with `mk_principal_epoch_secret_label_pred`):
@@ -73,7 +73,7 @@ when an epoch secret state of `prin` with this type and group context is comprom
 @[expose]
 public
 def mkPrincipalEpochSecretLabel (ty: EpochSecretType) (prin: Participant) (groupContext: GroupContext Bytes): Label where
-  isCorrupt tr :=
+  IsCorrupt tr :=
     ∃ confirmationTag secret,
       PersistentLocalState.LocalStateCompromised prin ({ ty, context := groupContext, confirmationTag, secret }: TreeKEMEpochSecret) tr
 
@@ -81,7 +81,7 @@ end Labels
 
 section GroupLabels
 
-variable [HasSymbolicBytes] [ExecTraceTypes]
+variable [HasSymbolicBytes] [ExecTrace.Def]
 
 /-- Port of `mk_tree_secret_label_aux`. -/
 public
@@ -127,7 +127,7 @@ theorem mkGroupSecretLabel_eq {l: Nat} (mkLabel: Participant → GroupContext By
   apply Label.ext
   intro tr
   apply propext
-  simp only [mkGroupSecretLabel, mkGroupSecretLabelAux, Label.bigJoin_isCorrupt, Label.meetIsCorrupt,
+  simp only [mkGroupSecretLabel, mkGroupSecretLabelAux, Label.bigJoin_isCorrupt, Label.isCorrupt_meet,
     Label.ofProp_isCorrupt, TreeHashFullTreeRel]
   constructor
   · rintro ⟨⟨l2, t2⟩, h2, hc⟩
@@ -144,15 +144,15 @@ public
 theorem mkTreeSecretLabel_isCorrupt {l: Nat} (tr: ExecTrace) (mkLabel: Participant → GroupContext Bytes → Label)
   (groupContext: GroupContext Bytes) (t: TreeSync Bytes tkt l)
   (hcred: ∀ li ln, leafAt t li = some ln → (credentialToPrincipal ln.data.credential).isSome)
-  (h: (mkTreeSecretLabel mkLabel groupContext t).isCorrupt tr):
+  (h: (mkTreeSecretLabel mkLabel groupContext t).IsCorrupt tr):
   ∃ li ln prin,
     leafAt t li = some ln ∧ credentialToPrincipal ln.data.credential = some prin ∧
-    (mkLabel prin groupContext).isCorrupt tr
+    (mkLabel prin groupContext).IsCorrupt tr
 := by
   obtain ⟨li, h⟩ := h
   simp only [mkTreeSecretLabelAux] at h
   split at h
-  · exact absurd h (Label.secretIsCorrupt tr)
+  · exact absurd h (Label.not_isCorrupt_secret tr)
   · split at h
     · grind
     · grind
@@ -175,7 +175,7 @@ public
 def IAmInGroupContext (me: Participant) (groupContext: GroupContext Bytes): Prop :=
   ∃ (l: Nat) (t: TreeSync Bytes tkt l) (li: Nat), IAmInGroupContextWithWitness me groupContext t li
 
-omit [ExecTraceTypes] in
+omit [ExecTrace.Def] in
 /-- Port of `intro_i_am_in_group_context`. -/
 public
 theorem IAmInGroupContext.intro {l: Nat} (me: Participant) (groupContext: GroupContext Bytes)
@@ -189,7 +189,7 @@ public
 theorem mkGroupSecretLabel_canFlow_myLabel (tr: ExecTrace) (me: Participant)
   (mkLabel: Participant → GroupContext Bytes → Label) (groupContext: GroupContext Bytes)
   (h: IAmInGroupContext me groupContext):
-  (mkGroupSecretLabel mkLabel groupContext).canFlow (mkLabel me groupContext) tr
+  (mkGroupSecretLabel mkLabel groupContext).CanFlow (mkLabel me groupContext) tr
 := by
   obtain ⟨l, t, li, hrel, ln, hln, hprin⟩ := h
   rw [mkGroupSecretLabel_eq mkLabel groupContext t hrel]
@@ -255,52 +255,52 @@ end ConfirmationTagInj
 section Predicates
 
 variable [HasSymbolicInvariants]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeKEMEpochSecret)]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeKEMEpochSecret]
 
 /-- Port of `is_epoch_secret`. -/
 @[expose]
 public
 def IsEpochSecret (tr: ProofTrace) (ty: EpochSecretType) (groupContext: GroupContext Bytes) (secret: Bytes): Prop :=
   secret.Invariant tr ∧
-  (secret.label tr).canFlow (mkGroupSecretLabel (mkPrincipalEpochSecretLabel ty) groupContext) tr.erase ∧
+  (secret.label tr).CanFlow (mkGroupSecretLabel (mkPrincipalEpochSecretLabel ty) groupContext) tr.erase ∧
   secret.HasUsage (mkEpochSecretUsage ty groupContext) tr
 
 /-- Epoch secrets stay epoch secrets when the trace grows (MLS* uses an SMT pattern). -/
 public
-theorem IsEpochSecret_later (tr1 tr2: ProofTrace) (ty: EpochSecretType) (groupContext: GroupContext Bytes) (secret: Bytes)
+theorem IsEpochSecret.mono (tr1 tr2: ProofTrace) (ty: EpochSecretType) (groupContext: GroupContext Bytes) (secret: Bytes)
   : tr1 ≤ tr2 →
     IsEpochSecret tr1 ty groupContext secret →
     IsEpochSecret tr2 ty groupContext secret
 := by
   grind [IsEpochSecret]
 
-grind_pattern IsEpochSecret_later => tr1 ≤ tr2, IsEpochSecret tr1 ty groupContext secret
-grind_pattern [grind_later] IsEpochSecret_later => tr1 ≤ tr2, IsEpochSecret tr1 ty groupContext secret
+grind_pattern IsEpochSecret.mono => tr1 ≤ tr2, IsEpochSecret tr1 ty groupContext secret
+grind_pattern [grind_mono] IsEpochSecret.mono => tr1 ≤ tr2, IsEpochSecret tr1 ty groupContext secret
 
 /-- Port of `treekem_epoch_secret_state_pred`: the invariant of epoch secret states. -/
 public
 instance treekemEpochSecretStateInv: PersistentLocalState.CompromisableLocalStateInv TreeKEMEpochSecret where
-  invariant prin st tr :=
+  Invariant prin st tr :=
     IAmInGroupContext prin st.context ∧
-    GroupContext.mf.wf (Bytes.Publishable · tr) st.context ∧
+    GroupContext.mf.Wf (Bytes.Publishable · tr) st.context ∧
     st.confirmationTag.Publishable tr ∧
     IsEpochSecret tr st.ty st.context st.secret ∧
     KeyIsAuthenticatedByConfirmationTag st.ty st.confirmationTag st.secret
-  invariant_later prin st tr1 tr2 := by
+  invariant_mono prin st tr1 tr2 := by
     grind
-  invariant_implies_KnowableBy prin st tr h := by
+  knowableBy_of_invariant prin st tr h := by
     obtain ⟨ty, context, confirmationTag, secret⟩ := st
     obtain ⟨hgroup, hcontext, htag, hsecret, -⟩ := h
-    have hflow: (mkPrincipalEpochSecretLabel ty prin context).canFlow
+    have hflow: (mkPrincipalEpochSecretLabel ty prin context).CanFlow
         (PersistentLocalState.label prin ({ ty, context, confirmationTag, secret }: TreeKEMEpochSecret)) tr.erase := by
-      simp only [Label.canFlow, mkPrincipalEpochSecretLabel]
+      simp only [Label.CanFlow, mkPrincipalEpochSecretLabel]
       grind
     have := mkGroupSecretLabel_canFlow_myLabel tr.erase prin (mkPrincipalEpochSecretLabel ty) context hgroup
     have := wf_knowableBy_of_publishable GroupContext.mf
       (PersistentLocalState.label prin ({ ty, context, confirmationTag, secret }: TreeKEMEpochSecret)) tr context hcontext
-    simp only [DY.Comparse.IsWellFormed, DY.Comparse.ParseableSerializeable.mf, DY.Comparse.ParseableSerializeableNE.mf,
+    simp only [DY.Comparse.IsWellFormed, DY.Comparse.ParseableSerializable.mf, DY.Comparse.ParseableSerializableNonExtensible.mf,
       NonExtensibleMessageFormat.toExtensible.wf_eq, TreeKEMEpochSecret.mf.wf_eq]
-    grind [IsEpochSecret, Bytes.Publishable, Bytes.KnowableBy, canFlowTrans]
+    grind [IsEpochSecret, Bytes.Publishable, Bytes.KnowableBy, Label.canFlow_trans]
 
 end Predicates
 
@@ -308,10 +308,10 @@ section Proofs
 
 open PersistentLocalState
 
-variable [HasSymbolicInvariants] [TraceInvariant]
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT TreeKEMEpochSecret)]
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT TreeKEMEpochSecret)]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT TreeKEMEpochSecret)]
+variable [HasSymbolicInvariants] [Trace.Invariant.Def]
+variable [ExecTrace has% CompromisableState TreeKEMEpochSecret]
+variable [ProofTrace has% CompromisableState TreeKEMEpochSecret]
+variable [Trace.Invariant has% CompromisableState TreeKEMEpochSecret]
 
 /-- Port of `store_epoch_secret_proof`. -/
 @[instance]
@@ -322,7 +322,7 @@ theorem storeEpochSecret.proof (me: Participant)
     (storeEpochSecret me ty context confirmationTag secret)
     (fun tr =>
       IAmInGroupContext me context ∧
-      GroupContext.mf.wf (Bytes.Publishable · tr) context ∧
+      GroupContext.mf.Wf (Bytes.Publishable · tr) context ∧
       confirmationTag.Publishable tr ∧
       IsEpochSecret tr ty context secret ∧
       KeyIsAuthenticatedByConfirmationTag ty confirmationTag secret
@@ -331,7 +331,7 @@ theorem storeEpochSecret.proof (me: Participant)
 := by
   unfold storeEpochSecret
   step by
-    simp only [LocalStateInv.invariant]
+    simp only [LocalStateInv.Invariant]
     grind
   trivial
 
@@ -354,7 +354,7 @@ theorem getEpochSecret.proof (me: Participant)
   step
   step
   step
-  simp only [LocalStateInv.invariant] at *
+  simp only [LocalStateInv.Invariant] at *
   grind
 
 end Proofs

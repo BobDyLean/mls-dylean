@@ -140,19 +140,19 @@ theorem JoinersAreInTree_cons {groupId groupId': MlsBytes Bytes}
 /-- Port of `proposal_and_sender_is_publishable`. -/
 public
 def ProposalAndSenderIsPublishable (tr: ProofTrace) (p: ProposalAndSender): Prop :=
-  Proposal.mf.wf (Bytes.Publishable · tr) p.proposal
+  Proposal.mf.Wf (Bytes.Publishable · tr) p.proposal
 
 /-- Port of `proposal_and_sender_is_publishable_later`. -/
 public
-theorem ProposalAndSenderIsPublishable_later (tr1 tr2: ProofTrace) (p: ProposalAndSender)
+theorem ProposalAndSenderIsPublishable.mono (tr1 tr2: ProofTrace) (p: ProposalAndSender)
   : tr1 ≤ tr2 →
     ProposalAndSenderIsPublishable tr1 p →
     ProposalAndSenderIsPublishable tr2 p
 := by
   grind [ProposalAndSenderIsPublishable]
 
-grind_pattern ProposalAndSenderIsPublishable_later => tr1 ≤ tr2, ProposalAndSenderIsPublishable tr1 p
-grind_pattern [grind_later] ProposalAndSenderIsPublishable_later => tr1 ≤ tr2, ProposalAndSenderIsPublishable tr1 p
+grind_pattern ProposalAndSenderIsPublishable.mono => tr1 ≤ tr2, ProposalAndSenderIsPublishable tr1 p
+grind_pattern [grind_mono] ProposalAndSenderIsPublishable.mono => tr1 ≤ tr2, ProposalAndSenderIsPublishable tr1 p
 
 /-- `proposalsToKeyPackages` of a list with a head. -/
 theorem proposalsToKeyPackages_cons (p: Proposal Bytes) (t: List (Proposal Bytes)):
@@ -196,14 +196,14 @@ Port of `_sort_proposals_proof`.
 MLS*'s `add_proposals_to_key_packages` is `proposalsToKeyPackages`.
 -/
 theorem sortProposals'_proof (tr: ProofTrace) (proposals: List ProposalAndSender)
-  (h: ∀ p ∈ proposals.map (·.proposal), Proposal.mf.wf (Bytes.Publishable · tr) p):
+  (h: ∀ p ∈ proposals.map (·.proposal), Proposal.mf.Wf (Bytes.Publishable · tr) p):
   proposalsToKeyPackages (proposals.map (·.proposal)) = proposalsToKeyPackages (sortProposals' proposals).adds ∧
-  (∀ p ∈ (sortProposals' proposals).groupContextExtensions, Proposal.mf.wf (Bytes.Publishable · tr) p) ∧
-  (∀ p ∈ (sortProposals' proposals).adds, Proposal.mf.wf (Bytes.Publishable · tr) p) ∧
+  (∀ p ∈ (sortProposals' proposals).groupContextExtensions, Proposal.mf.Wf (Bytes.Publishable · tr) p) ∧
+  (∀ p ∈ (sortProposals' proposals).adds, Proposal.mf.Wf (Bytes.Publishable · tr) p) ∧
   (∀ p ∈ (sortProposals' proposals).updates, ProposalAndSenderIsPublishable tr p) ∧
-  (∀ p ∈ (sortProposals' proposals).removes, Proposal.mf.wf (Bytes.Publishable · tr) p) ∧
+  (∀ p ∈ (sortProposals' proposals).removes, Proposal.mf.Wf (Bytes.Publishable · tr) p) ∧
   PskIdsGood tr (sortProposals' proposals).psks ∧
-  (∀ p ∈ (sortProposals' proposals).other, Proposal.mf.wf (Bytes.Publishable · tr) p)
+  (∀ p ∈ (sortProposals' proposals).other, Proposal.mf.Wf (Bytes.Publishable · tr) p)
 := by
   obtain ⟨hgce, hadd, hupd, hrem, hpsk, hother⟩ := mem_sortProposals' proposals
   refine ⟨proposalsToKeyPackages_sortProposals' proposals, by grind, by grind, ?_, by grind, ?_, by grind⟩
@@ -215,32 +215,32 @@ theorem sortProposals'_proof (tr: ProofTrace) (proposals: List ProposalAndSender
 @[expose]
 public
 def ProposalsArePublishable (tr: ProofTrace) (l: List (Proposal Bytes)): Prop :=
-  ∀ p ∈ l, Proposal.mf.wf (Bytes.Publishable · tr) p
+  ∀ p ∈ l, Proposal.mf.Wf (Bytes.Publishable · tr) p
 
 public
-theorem ProposalsArePublishable_later (tr1 tr2: ProofTrace) (l: List (Proposal Bytes))
+theorem ProposalsArePublishable.mono (tr1 tr2: ProofTrace) (l: List (Proposal Bytes))
   : tr1 ≤ tr2 →
     ProposalsArePublishable tr1 l →
     ProposalsArePublishable tr2 l
 := by
   grind [ProposalsArePublishable]
 
-grind_pattern ProposalsArePublishable_later => tr1 ≤ tr2, ProposalsArePublishable tr1 l
-grind_pattern [grind_later] ProposalsArePublishable_later => tr1 ≤ tr2, ProposalsArePublishable tr1 l
+grind_pattern ProposalsArePublishable.mono => tr1 ≤ tr2, ProposalsArePublishable tr1 l
+grind_pattern [grind_mono] ProposalsArePublishable.mono => tr1 ≤ tr2, ProposalsArePublishable tr1 l
 
 /-- The proposals (with their sender) of a list are publishable (see `ProposalsArePublishable`). -/
 def ProposalAndSendersArePublishable (tr: ProofTrace) (l: List ProposalAndSender): Prop :=
   ∀ p ∈ l, ProposalAndSenderIsPublishable tr p
 
-theorem ProposalAndSendersArePublishable_later (tr1 tr2: ProofTrace) (l: List ProposalAndSender)
+theorem ProposalAndSendersArePublishable.mono (tr1 tr2: ProofTrace) (l: List ProposalAndSender)
   : tr1 ≤ tr2 →
     ProposalAndSendersArePublishable tr1 l →
     ProposalAndSendersArePublishable tr2 l
 := by
   grind [ProposalAndSendersArePublishable]
 
-grind_pattern ProposalAndSendersArePublishable_later => tr1 ≤ tr2, ProposalAndSendersArePublishable tr1 l
-grind_pattern [grind_later] ProposalAndSendersArePublishable_later => tr1 ≤ tr2, ProposalAndSendersArePublishable tr1 l
+grind_pattern ProposalAndSendersArePublishable.mono => tr1 ≤ tr2, ProposalAndSendersArePublishable tr1 l
+grind_pattern [grind_mono] ProposalAndSendersArePublishable.mono => tr1 ≤ tr2, ProposalAndSendersArePublishable tr1 l
 
 /-- The invariant of the states during the processing of the proposals (MLS*'s `acc_inv`). -/
 def ProcessProposalsAccInv (me: Participant) (st0: TreeSyncTreeKEMState) (tr: ProofTrace) (st: TreeSyncTreeKEMState): Prop :=
@@ -248,7 +248,7 @@ def ProcessProposalsAccInv (me: Participant) (st0: TreeSyncTreeKEMState) (tr: Pr
   st.treekem.keyscheduleState = st0.treekem.keyscheduleState ∧
   st.groupContext = { st0.groupContext with extensions := st.groupContext.extensions }
 
-theorem ProcessProposalsAccInv_later (me: Participant) (st0: TreeSyncTreeKEMState) (tr1 tr2: ProofTrace)
+theorem ProcessProposalsAccInv.mono (me: Participant) (st0: TreeSyncTreeKEMState) (tr1 tr2: ProofTrace)
   (st: TreeSyncTreeKEMState)
   : tr1 ≤ tr2 →
     ProcessProposalsAccInv me st0 tr1 st →
@@ -256,8 +256,8 @@ theorem ProcessProposalsAccInv_later (me: Participant) (st0: TreeSyncTreeKEMStat
 := by
   grind [ProcessProposalsAccInv]
 
-grind_pattern ProcessProposalsAccInv_later => tr1 ≤ tr2, ProcessProposalsAccInv me st0 tr1 st
-grind_pattern [grind_later] ProcessProposalsAccInv_later => tr1 ≤ tr2, ProcessProposalsAccInv me st0 tr1 st
+grind_pattern ProcessProposalsAccInv.mono => tr1 ≤ tr2, ProcessProposalsAccInv me st0 tr1 st
+grind_pattern [grind_mono] ProcessProposalsAccInv.mono => tr1 ≤ tr2, ProcessProposalsAccInv me st0 tr1 st
 
 /-- The invariant of the accumulator of the fold over the add proposals (MLS*'s `add_acc_inv`). -/
 def ProcessAddProposalsAccInv (me: Participant) (st0: TreeSyncTreeKEMState) (adds: List (Proposal Bytes)) (tr: ProofTrace)
@@ -271,7 +271,7 @@ def ProcessAddProposalsAccInv (me: Participant) (st0: TreeSyncTreeKEMState) (add
   IAmNotAJoiner lSt.2.leafIndex (lSt.1.map (·.2)) ∧
   TreeSync.API.treeAddOnlyRel st0.treesync.tree lSt.2.treesync.tree
 
-theorem ProcessAddProposalsAccInv_later (me: Participant) (st0: TreeSyncTreeKEMState) (adds: List (Proposal Bytes))
+theorem ProcessAddProposalsAccInv.mono (me: Participant) (st0: TreeSyncTreeKEMState) (adds: List (Proposal Bytes))
   (tr1 tr2: ProofTrace) (lSt: List (KeyPackage Bytes tkt × Nat) × TreeSyncTreeKEMState) (proposals: List (Proposal Bytes))
   : tr1 ≤ tr2 →
     ProcessAddProposalsAccInv me st0 adds tr1 lSt proposals →
@@ -279,8 +279,8 @@ theorem ProcessAddProposalsAccInv_later (me: Participant) (st0: TreeSyncTreeKEMS
 := by
   grind [ProcessAddProposalsAccInv]
 
-grind_pattern ProcessAddProposalsAccInv_later => tr1 ≤ tr2, ProcessAddProposalsAccInv me st0 adds tr1 lSt proposals
-grind_pattern [grind_later] ProcessAddProposalsAccInv_later =>
+grind_pattern ProcessAddProposalsAccInv.mono => tr1 ≤ tr2, ProcessAddProposalsAccInv me st0 adds tr1 lSt proposals
+grind_pattern [grind_mono] ProcessAddProposalsAccInv.mono =>
   tr1 ≤ tr2,
   ProcessAddProposalsAccInv me st0 adds tr1 lSt proposals
 
@@ -289,7 +289,7 @@ def ProcessProposalsLoopInv (me: Participant) (st0: TreeSyncTreeKEMState) {l: Li
   (c: l.Cursor × TreeSyncTreeKEMState) (tr: ProofTrace): Prop :=
   ProposalsArePublishable tr c.1.suffix ∧ ProcessProposalsAccInv me st0 tr c.2
 
-theorem ProcessProposalsLoopInv_later (me: Participant) (st0: TreeSyncTreeKEMState) {l: List (Proposal Bytes)}
+theorem ProcessProposalsLoopInv.mono (me: Participant) (st0: TreeSyncTreeKEMState) {l: List (Proposal Bytes)}
   (c: l.Cursor × TreeSyncTreeKEMState) (tr1 tr2: ProofTrace)
   : tr1 ≤ tr2 →
     ProcessProposalsLoopInv me st0 c tr1 →
@@ -297,15 +297,15 @@ theorem ProcessProposalsLoopInv_later (me: Participant) (st0: TreeSyncTreeKEMSta
 := by
   grind [ProcessProposalsLoopInv]
 
-grind_pattern ProcessProposalsLoopInv_later => tr1 ≤ tr2, ProcessProposalsLoopInv me st0 c tr1
-grind_pattern [grind_later] ProcessProposalsLoopInv_later => tr1 ≤ tr2, ProcessProposalsLoopInv me st0 c tr1
+grind_pattern ProcessProposalsLoopInv.mono => tr1 ≤ tr2, ProcessProposalsLoopInv me st0 c tr1
+grind_pattern [grind_mono] ProcessProposalsLoopInv.mono => tr1 ≤ tr2, ProcessProposalsLoopInv me st0 c tr1
 
 /-- The invariant of the fold over the update proposals (ghost of `foldlM.proof`). -/
 def ProcessUpdateProposalsLoopInv (me: Participant) (st0: TreeSyncTreeKEMState) {l: List ProposalAndSender}
   (c: l.Cursor × TreeSyncTreeKEMState) (tr: ProofTrace): Prop :=
   ProposalAndSendersArePublishable tr c.1.suffix ∧ ProcessProposalsAccInv me st0 tr c.2
 
-theorem ProcessUpdateProposalsLoopInv_later (me: Participant) (st0: TreeSyncTreeKEMState) {l: List ProposalAndSender}
+theorem ProcessUpdateProposalsLoopInv.mono (me: Participant) (st0: TreeSyncTreeKEMState) {l: List ProposalAndSender}
   (c: l.Cursor × TreeSyncTreeKEMState) (tr1 tr2: ProofTrace)
   : tr1 ≤ tr2 →
     ProcessUpdateProposalsLoopInv me st0 c tr1 →
@@ -313,15 +313,15 @@ theorem ProcessUpdateProposalsLoopInv_later (me: Participant) (st0: TreeSyncTree
 := by
   grind [ProcessUpdateProposalsLoopInv]
 
-grind_pattern ProcessUpdateProposalsLoopInv_later => tr1 ≤ tr2, ProcessUpdateProposalsLoopInv me st0 c tr1
-grind_pattern [grind_later] ProcessUpdateProposalsLoopInv_later => tr1 ≤ tr2, ProcessUpdateProposalsLoopInv me st0 c tr1
+grind_pattern ProcessUpdateProposalsLoopInv.mono => tr1 ≤ tr2, ProcessUpdateProposalsLoopInv me st0 c tr1
+grind_pattern [grind_mono] ProcessUpdateProposalsLoopInv.mono => tr1 ≤ tr2, ProcessUpdateProposalsLoopInv me st0 c tr1
 
 /-- The invariant of the fold over the add proposals (ghost of `foldlM.proof`), from the state `st0` before the fold. -/
 def ProcessAddProposalsLoopInv (me: Participant) (st0: TreeSyncTreeKEMState) {adds: List (Proposal Bytes)}
   (c: adds.Cursor × (List (KeyPackage Bytes tkt × Nat) × TreeSyncTreeKEMState)) (tr: ProofTrace): Prop :=
   ProposalsArePublishable tr c.1.suffix ∧ ProcessAddProposalsAccInv me st0 adds tr c.2 c.1.suffix
 
-theorem ProcessAddProposalsLoopInv_later (me: Participant) (st0: TreeSyncTreeKEMState) {adds: List (Proposal Bytes)}
+theorem ProcessAddProposalsLoopInv.mono (me: Participant) (st0: TreeSyncTreeKEMState) {adds: List (Proposal Bytes)}
   (c: adds.Cursor × (List (KeyPackage Bytes tkt × Nat) × TreeSyncTreeKEMState)) (tr1 tr2: ProofTrace)
   : tr1 ≤ tr2 →
     ProcessAddProposalsLoopInv me st0 c tr1 →
@@ -329,8 +329,8 @@ theorem ProcessAddProposalsLoopInv_later (me: Participant) (st0: TreeSyncTreeKEM
 := by
   grind [ProcessAddProposalsLoopInv]
 
-grind_pattern ProcessAddProposalsLoopInv_later => tr1 ≤ tr2, ProcessAddProposalsLoopInv me st0 c tr1
-grind_pattern [grind_later] ProcessAddProposalsLoopInv_later => tr1 ≤ tr2, ProcessAddProposalsLoopInv me st0 c tr1
+grind_pattern ProcessAddProposalsLoopInv.mono => tr1 ≤ tr2, ProcessAddProposalsLoopInv me st0 c tr1
+grind_pattern [grind_mono] ProcessAddProposalsLoopInv.mono => tr1 ≤ tr2, ProcessAddProposalsLoopInv me st0 c tr1
 
 /--
 Port of `_compute_confirmed_transcript_hash_proof`.
@@ -343,7 +343,7 @@ theorem computeConfirmedTranscriptHash'_proof (tr: ProofTrace) (st: TreeSyncTree
   (h: computeConfirmedTranscriptHash' st txHashInput = .success confirmedTranscriptHash)
   (htag: st.treekem.keyscheduleState.epochKeys.confirmationTag.Publishable tr)
   (hcth: st.groupContext.confirmedTranscriptHash.val.Publishable tr)
-  (hwf: ConfirmedTranscriptHashInput.mf.wf (Bytes.Publishable · tr) txHashInput):
+  (hwf: ConfirmedTranscriptHashInput.mf.Wf (Bytes.Publishable · tr) txHashInput):
   (∀ commit, txHashInput.content.content = { contentType := .commit, content := commit } →
     CommitIsLastInTxHash commit confirmedTranscriptHash.val) ∧
   confirmedTranscriptHash.val.Publishable tr
@@ -370,8 +370,8 @@ public
 theorem commit_wf_of_txHashInput (pred: Bytes → Prop) [BytesCompatiblePred pred]
   (txHashInput: ConfirmedTranscriptHashInput Bytes) (commit: Commit Bytes)
   (hcontent: txHashInput.content.content = { contentType := .commit, content := commit })
-  (hwf: ConfirmedTranscriptHashInput.mf.wf pred txHashInput):
-  Commit.mf.wf pred commit
+  (hwf: ConfirmedTranscriptHashInput.mf.Wf pred txHashInput):
+  Commit.mf.Wf pred commit
 := by
   simp only [ConfirmedTranscriptHashInput.mf.wf_eq, FramedContent.mf.wf_eq, MlsTaggedContent.mf.wf_eq] at hwf
   have := hwf.1.2.2
@@ -389,7 +389,7 @@ theorem computeConfirmedTranscriptHash'_txHashContainsJoiners (tr: ProofTrace) (
   (h: computeConfirmedTranscriptHash' st txHashInput = .success confirmedTranscriptHash)
   (hcontent: txHashInput.content.content = { contentType := .commit, content := commit })
   (hproposals: ProposalOrRefsRel commit.proposals.val proposals)
-  (hwf: ConfirmedTranscriptHashInput.mf.wf (Bytes.Publishable · tr) txHashInput)
+  (hwf: ConfirmedTranscriptHashInput.mf.Wf (Bytes.Publishable · tr) txHashInput)
   (hinv: TreesyncTreekemStateAllInvariants tr me st):
   TxHashContainsJoiners confirmedTranscriptHash.val (proposalsToKeyPackages proposals) ∧
   confirmedTranscriptHash.val.Publishable tr
@@ -414,11 +414,11 @@ The precondition of `rememberPsk` for the resumption PSK of an epoch I am in
 public
 theorem rememberPsk_resumptionPsk_pre {l: Nat} (tr: ProofTrace) (me: Participant) (groupContext: GroupContext Bytes)
   (tree: TreeSync Bytes tkt l) (leafIndex: Nat) (resumptionPsk: Bytes)
-  (hgc: GroupContext.mf.wf (Bytes.Publishable · tr) groupContext)
+  (hgc: GroupContext.mf.Wf (Bytes.Publishable · tr) groupContext)
   (hth: TreeHasHash tree groupContext.treeHash.val) (hme: IAmInTreeAt me tree leafIndex)
   (hinv: resumptionPsk.Invariant tr)
-  (hlabel: (resumptionPsk.label tr).canFlow (mkEpochSecretLabel .resumptionPsk groupContext) tr.erase):
-  PreSharedKeyIdShort.mf.wf (Bytes.Publishable · tr) (.resumptionPsk groupContext.groupId groupContext.epoch) ∧
+  (hlabel: (resumptionPsk.label tr).CanFlow (mkEpochSecretLabel .resumptionPsk groupContext) tr.erase):
+  PreSharedKeyIdShort.mf.Wf (Bytes.Publishable · tr) (.resumptionPsk groupContext.groupId groupContext.epoch) ∧
   resumptionPsk.KnowableBy (pskLabel me (.resumptionPsk groupContext.groupId groupContext.epoch)) tr
 := by
   rw [GroupContext.mf.wf_eq] at hgc
@@ -426,8 +426,8 @@ theorem rememberPsk_resumptionPsk_pre {l: Nat} (tr: ProofTrace) (me: Participant
     (IAmInGroupContext.intro me groupContext tree leafIndex ⟨hth, hme⟩)
   simp only [mkEpochSecretLabel] at hlabel
   refine ⟨by simpa using hgc.1, hinv, ?_⟩
-  change (resumptionPsk.label tr).canFlow (mkResumptionPskLabel me groupContext) tr.erase
-  grind [Label.canFlow]
+  change (resumptionPsk.label tr).CanFlow (mkResumptionPskLabel me groupContext) tr.erase
+  grind [Label.CanFlow]
 
 /-- Transport of a property along a cast of an index. -/
 public
@@ -487,7 +487,7 @@ theorem TreesyncTreekemStateInvariantAux_changeGroupContext {leafIndex: Nat} (tr
   (groupContext1 groupContext2: GroupContext Bytes) (h: groupContext2.groupId = groupContext1.groupId)
   (treesync: TreeSyncState Bytes tkt DyAsToken groupContext1.groupId) (treekem: TreeKEMTreeState Bytes leafIndex)
   (hinv: TreesyncTreekemStateInvariantAux tr me groupContext1 treesync treekem)
-  (hgc: GroupContext.mf.wf (Bytes.Publishable · tr) groupContext2):
+  (hgc: GroupContext.mf.Wf (Bytes.Publishable · tr) groupContext2):
   TreesyncTreekemStateInvariantAux tr me groupContext2 ((congrArg (TreeSyncState Bytes tkt DyAsToken) h).mpr treesync) treekem
 := by
   obtain ⟨hvalid, htk, hrel, hme, -, hwf, hasp, hverif, hpriv⟩ := hinv
@@ -496,7 +496,7 @@ theorem TreesyncTreekemStateInvariantAux_changeGroupContext {leafIndex: Nat} (tr
     | exact (TreeSyncState.mpr_iff h treesync (fun _ ts => ts.TreeValid)).2 hvalid
     | exact (TreeSyncState.mpr_iff h treesync (fun _ ts => treesyncTreekemStateRel ts treekem)).2 hrel
     | exact (TreeSyncState.mpr_iff h treesync (fun _ ts => IAmInTreeAt me ts.tree leafIndex)).2 hme
-    | exact (TreeSyncState.mpr_iff h treesync (fun _ ts => (TreeSync.mf tkt ts.levels).wf (Bytes.Publishable · tr) ts.tree)).2 hwf
+    | exact (TreeSyncState.mpr_iff h treesync (fun _ ts => (TreeSync.mf tkt ts.levels).Wf (Bytes.Publishable · tr) ts.tree)).2 hwf
     | exact (TreeSyncState.mpr_iff h treesync (fun _ ts => treesyncStateValid (dyAsp tr) ts)).2 hasp
     | exact (TreeSyncState.mpr_iff h treesync (fun g ts => IHaveVerifiedEveryLeafNode tr.erase me ts.tree g)).2 hverif
 
@@ -504,7 +504,7 @@ theorem TreesyncTreekemStateInvariantAux_changeGroupContext {leafIndex: Nat} (tr
 
 section Proofs
 
-variable [TraceInvariant] [HasTreesyncInvariants tkt] [HasTreeKEMProofTrace]
+variable [Trace.Invariant.Def] [HasTreesyncInvariants tkt] [HasTreeKEMProofTrace]
 variable [HasKeyPackageInvariant] [HasTreesyncTreekemLinkInvariants]
 
 public
@@ -524,7 +524,7 @@ theorem processGroupContextExtensionsProposal'.proof (me: Participant) (st: Tree
     (processGroupContextExtensionsProposal' st proposal)
     me
     (fun tr =>
-      Proposal.mf.wf (Bytes.Publishable · tr) proposal ∧
+      Proposal.mf.Wf (Bytes.Publishable · tr) proposal ∧
       TreesyncTreekemStateInvariant tr me st
     )
     (fun stOut tr =>
@@ -550,7 +550,7 @@ theorem processAddProposalAux'.proof (me: Participant) (authServiceSid: Nat)
   HoareTriple
     (processAddProposalAux' me authServiceSid st proposal)
     (fun tr =>
-      Proposal.mf.wf (Bytes.Publishable · tr) proposal ∧
+      Proposal.mf.Wf (Bytes.Publishable · tr) proposal ∧
       TreesyncTreekemStateInvariant tr me st
     )
     (fun (joiner, joinerIndex, stOut) tr =>
@@ -578,7 +578,7 @@ theorem processAddProposalAux'.proof (me: Participant) (authServiceSid: Nat)
     split
     rename_i treesync addIndex _
     have hinv := ‹_ ∧ TreesyncTreekemStateInvariant tr me st›.2
-    have hkp := ‹Proposal.mf.wf (Bytes.Publishable · tr) _ ∧ _›.1
+    have hkp := ‹Proposal.mf.Wf (Bytes.Publishable · tr) _ ∧ _›.1
     simp only [Proposal.mf.wf_eq, Add.mf.wf_eq] at hkp
     have hpend := TreeSync.API.prepareAdd_valid _ _ _ ‹TreeSync.API.prepareAdd _ _ = _›
     have hadd := TreeSync.API.finalizeAdd_success _ _ _ _ ‹TreeSync.API.finalizeAdd _ _ = _›
@@ -588,7 +588,7 @@ theorem processAddProposalAux'.proof (me: Participant) (authServiceSid: Nat)
     step by
       have := (‹TreesyncTreekemStateInvariant tr me st›).2.2.2.2.1
       rw [GroupContext.mf.wf_eq] at this
-      have hkp := ‹(KeyPackage.mf tkt).wf (Bytes.Publishable · tr) keyPackage›
+      have hkp := ‹(KeyPackage.mf tkt).Wf (Bytes.Publishable · tr) keyPackage›
       simp only [KeyPackage.mf.wf_eq, KeyPackageTBS.mf.wf_eq] at hkp
       refine ⟨by grind [Bytes.Publishable], wf_invariant_of_publishable _ _ _ hkp.1.2.1, ⟨token, hpend.2 ▸ ‹_›⟩, ?_⟩
       have := hpend.1.2
@@ -598,7 +598,7 @@ theorem processAddProposalAux'.proof (me: Participant) (authServiceSid: Nat)
     step
     subst x
     have hfin := ‹TreeSync.API.finalizeAdd addPend token = _›
-    have hkp := ‹(KeyPackage.mf tkt).wf (Bytes.Publishable · tr) keyPackage›
+    have hkp := ‹(KeyPackage.mf tkt).Wf (Bytes.Publishable · tr) keyPackage›
     simp only [KeyPackage.mf.wf_eq, KeyPackageTBS.mf.wf_eq] at hkp
     obtain ⟨rfl, -⟩ := hadd'
     have hleaves := fun li => TreeSync.API.leafAtNat_finalizeAdd addPend token li treesync addIndex hfin
@@ -629,7 +629,7 @@ theorem processAddProposal'.proof (me: Participant) (authServiceSid: Nat)
   HoareTriple
     (processAddProposal' me authServiceSid lSt proposal)
     (fun tr =>
-      Proposal.mf.wf (Bytes.Publishable · tr) proposal ∧
+      Proposal.mf.Wf (Bytes.Publishable · tr) proposal ∧
       TreesyncTreekemStateInvariant tr me lSt.2 ∧
       IHaveVerifiedEveryKeyPackage tr.erase me (lSt.1.map (·.1)) ∧
       JoinersAreInTree lSt.2.treesync lSt.1 ∧
@@ -657,7 +657,7 @@ theorem processAddProposal'.proof (me: Participant) (authServiceSid: Nat)
   step
   subst x
   obtain ⟨hks, hgc, hrel, hinv, rfl, hkp, hli, hne, hnone, hleaves⟩ := ‹_ ∧ _›
-  obtain ⟨-, hinvSt, hver, hjoin, hnot⟩ := ‹Proposal.mf.wf _ _ ∧ _›
+  obtain ⟨-, hinvSt, hver, hjoin, hnot⟩ := ‹Proposal.mf.Wf _ _ ∧ _›
   have hpos := hinvSt.position tr me st
   have hposOut := hinv.position tr me stOut
   refine ⟨hks, hgc, hrel, hinv, by simp [proposalsToKeyPackages], ?_, ?_, ?_⟩
@@ -758,7 +758,7 @@ theorem processRemoveProposal'.proof (me: Participant) (st: TreeSyncTreeKEMState
     (processRemoveProposal' st proposal)
     me
     (fun tr =>
-      Proposal.mf.wf (Bytes.Publishable · tr) proposal ∧
+      Proposal.mf.Wf (Bytes.Publishable · tr) proposal ∧
       TreesyncTreekemStateInvariant tr me st
     )
     (fun stOut tr =>
@@ -857,7 +857,7 @@ theorem processProposals'.proof (me: Participant) (authServiceSid updateCacheSid
   HoareTriple
     (processProposals' me authServiceSid updateCacheSid st0 proposals)
     (fun tr =>
-      (∀ p ∈ proposals.map (·.proposal), Proposal.mf.wf (Bytes.Publishable · tr) p) ∧
+      (∀ p ∈ proposals.map (·.proposal), Proposal.mf.Wf (Bytes.Publishable · tr) p) ∧
       TreesyncTreekemStateInvariant tr me st0
     )
     (fun (newSt, joiners, pskIds, _otherProposals, canAddOnly) tr =>
@@ -926,11 +926,11 @@ theorem makeProvisionalGroupContext'.proof {groupId: MlsBytes Bytes}
   HoareTriple
     (makeProvisionalGroupContext' groupContext treesync)
     (fun tr =>
-      GroupContext.mf.wf (Bytes.Publishable · tr) groupContext ∧
-      (TreeSync.mf tkt treesync.levels).wf (Bytes.Publishable · tr) treesync.tree
+      GroupContext.mf.Wf (Bytes.Publishable · tr) groupContext ∧
+      (TreeSync.mf tkt treesync.levels).Wf (Bytes.Publishable · tr) treesync.tree
     )
     (fun provisionalGroupContext tr =>
-      GroupContext.mf.wf (Bytes.Publishable · tr) provisionalGroupContext.val ∧
+      GroupContext.mf.Wf (Bytes.Publishable · tr) provisionalGroupContext.val ∧
       TreeHasHash treesync.tree provisionalGroupContext.val.treeHash.val ∧
       provisionalGroupContext.val.groupId = groupContext.groupId ∧
       provisionalGroupContext.val.epoch = groupContext.epoch + 1
@@ -970,17 +970,17 @@ theorem processUpdatePath'.proof (me: Participant) (authServiceSid: Nat)
     (processUpdatePath' me authServiceSid st senderIndex path joiners)
     (fun tr =>
       TreesyncTreekemStateInvariant tr me st ∧
-      TreeKEM.UpdatePath.mf.wf (Bytes.Publishable · tr) path
+      TreeKEM.UpdatePath.mf.Wf (Bytes.Publishable · tr) path
     )
     (fun (newTreesync, pendingTreekem, provisionalGroupContext) tr =>
       provisionalGroupContext.groupId = st.groupContext.groupId ∧
       provisionalGroupContext.epoch = st.groupContext.epoch + 1 ∧
-      GroupContext.mf.wf (Bytes.Publishable · tr) provisionalGroupContext ∧
+      GroupContext.mf.Wf (Bytes.Publishable · tr) provisionalGroupContext ∧
       TreesyncTreekemStateInvariantAux tr me st.groupContext newTreesync pendingTreekem.nextTreeState ∧
       TreeHasHash newTreesync.tree provisionalGroupContext.treeHash.val ∧
       ∃ commitSecret, pendingTreekem.optCommitSecret = some commitSecret ∧
         commitSecret.Invariant tr ∧
-        (nodeSkLabel newTreesync.tree st.groupContext.groupId).canFlow (commitSecret.label tr) tr.erase
+        (nodeSkLabel newTreesync.tree st.groupContext.groupId).CanFlow (commitSecret.label tr) tr.erase
     )
 := by
   unfold processUpdatePath'
@@ -1008,7 +1008,7 @@ theorem processUpdatePath'.proof (me: Participant) (authServiceSid: Nat)
     have hinv := ‹TreesyncTreekemStateInvariant tr me st›
     refine ⟨hinv.2.2.2.2.1, ?_⟩
     exact TreeSync.API.finalizeCommit_wf _ _ _ _ ‹API.finalizeCommit _ _ = _› (preIsHashCompatible_publishable tr) hinv.2.2.2.2.2.1
-      ‹(PathSync.mf _ _).wf _ treesyncPath›
+      ‹(PathSync.mf _ _).Wf _ treesyncPath›
   step_intro
   split
   rotate_left
@@ -1027,8 +1027,8 @@ theorem processUpdatePath'.proof (me: Participant) (authServiceSid: Nat)
   obtain ⟨⟨nextTreeState, commitSecret⟩, hTk, rfl⟩ := hpend
   have hTs := ‹API.finalizeCommit commitPend token = .success treesync›
   have hU := ‹uncompressUpdatePath senderIndex st.treesync.tree path = _›
-  have hwfU := ‹(Path.mf _ _ _).wf (Bytes.Publishable · tr) uncompressedPath›
-  have hwfTs := ‹(Path.mf _ _ _).wf (Bytes.Publishable · tr) (updatePathToTreesync uncompressedPath)›
+  have hwfU := ‹(Path.mf _ _ _).Wf (Bytes.Publishable · tr) uncompressedPath›
+  have hwfTs := ‹(Path.mf _ _ _).Wf (Bytes.Publishable · tr) (updatePathToTreesync uncompressedPath)›
   have hne := ‹¬senderIndex = st.leafIndex›
   have hsender := ‹senderIndex < 2 ^ st.treesync.levels›
   have hfilterU := pathFilteringOk_uncompressUpdatePath _ _ _ _ hU
@@ -1042,7 +1042,7 @@ theorem processUpdatePath'.proof (me: Participant) (authServiceSid: Nat)
     Path.heq_transport _ _ hl.symm hheq (fun _ pk => pathsyncPathkemRel treesyncPath pk)
       (pathsyncPathkemRel_updatePathToTreeX _)
   have hpk: PathkemGoodWeak treekemPath tr :=
-    Path.heq_transport _ _ hl.symm hheq (fun n pk => (PathKEM.mf n).wf (Bytes.Invariant · tr) pk)
+    Path.heq_transport _ _ hl.symm hheq (fun n pk => (PathKEM.mf n).Wf (Bytes.Invariant · tr) pk)
       (updatePathToTreekem_wf _ _ (wf_invariant_of_publishable _ _ _ hwfU))
   have hliTk := (hcl senderIndex).1.2 hsender
   have hliTs := (hcl senderIndex).2.2 hsender
@@ -1050,7 +1050,7 @@ theorem processUpdatePath'.proof (me: Participant) (authServiceSid: Nat)
     ‹IHaveVerifiedLeafNode _ _ _ _ _›
   have hwfNew := TreeSync.API.finalizeCommit_wf _ _ _ _ hTs (preIsHashCompatible_publishable tr) hwf hwfTs
   have haspNew := TreeSync.API.finalizeCommit_valid _ _ _ hTs htsPend ‹(dyAsp tr).credentialOk _ token› hasp
-  have hgcProv := ‹GroupContext.mf.wf (Bytes.Publishable · tr) provisionalGroupContext.val›
+  have hgcProv := ‹GroupContext.mf.Wf (Bytes.Publishable · tr) provisionalGroupContext.val›
   have hgid := hgc
   rw [GroupContext.mf.wf_eq] at hgid
   obtain ⟨hpriv', hcsInv, hcsLabel⟩ := MLS.TreeKEM.Symbolic.API.Tree.processCommit_proof tr me st.treesync
@@ -1089,7 +1089,7 @@ theorem processNoUpdatePath'.proof (me: Participant) (st: TreeSyncTreeKEMState):
     (fun (newTreesync, pendingTreekem, provisionalGroupContext) tr =>
       provisionalGroupContext.groupId = st.groupContext.groupId ∧
       provisionalGroupContext.epoch = st.groupContext.epoch + 1 ∧
-      GroupContext.mf.wf (Bytes.Publishable · tr) provisionalGroupContext ∧
+      GroupContext.mf.Wf (Bytes.Publishable · tr) provisionalGroupContext ∧
       TreesyncTreekemStateInvariantAux tr me st.groupContext newTreesync pendingTreekem.nextTreeState ∧
       TreeHasHash newTreesync.tree provisionalGroupContext.treeHash.val ∧
       pendingTreekem.optCommitSecret = none ∧
@@ -1118,11 +1118,11 @@ theorem processOptUpdatePath'_finalize (tr: ProofTrace) (me: Participant) (st: T
   (hfin: API.finalizeProcessCommit pendingTreekem psks
     { provisionalGroupContext with groupId := st.groupContext.groupId, confirmedTranscriptHash := newConfirmedTranscriptHash } =
     .success res)
-  (hgc: GroupContext.mf.wf (Bytes.Publishable · tr) provisionalGroupContext)
+  (hgc: GroupContext.mf.Wf (Bytes.Publishable · tr) provisionalGroupContext)
   (hAux: TreesyncTreekemStateInvariantAux tr me st.groupContext newTreesync pendingTreekem.nextTreeState)
   (hth: TreeHasHash newTreesync.tree provisionalGroupContext.treeHash.val)
   (hcs: ∀ commitSecret ∈ pendingTreekem.optCommitSecret, commitSecret.Invariant tr)
-  (hlabel: (computeExpectedCommitSecretLabel isFullCommit newTreesync.tree st.groupContext.groupId).canFlow
+  (hlabel: (computeExpectedCommitSecretLabel isFullCommit newTreesync.tree st.groupContext.groupId).CanFlow
     (computeCommitSecretLabel tr pendingTreekem.optCommitSecret) tr.erase)
   (hinit: st.treekem.keyscheduleState.initSecret.Invariant tr)
   (hcth: newConfirmedTranscriptHash.val.Publishable tr)
@@ -1145,7 +1145,7 @@ theorem processOptUpdatePath'_finalize (tr: ProofTrace) (me: Participant) (st: T
   intro newSt
   simp only [API.finalizeProcessCommit, Result.bind_eq_success, Result.pure_eq_success] at hfin
   obtain ⟨⟨ks, encSecret, welcomeSecrets⟩, hks, rfl⟩ := hfin
-  have hgcNew: GroupContext.mf.wf (Bytes.Publishable · tr) newSt.groupContext := by
+  have hgcNew: GroupContext.mf.Wf (Bytes.Publishable · tr) newSt.groupContext := by
     have := hAux.2.2.2.2.1
     rw [GroupContext.mf.wf_eq] at hgc this ⊢
     exact ⟨this.1, hgc.2.1, hcth, hgc.2.2.2⟩
@@ -1170,7 +1170,7 @@ theorem processOptUpdatePath'.proof (me: Participant) (authServiceSid: Nat)
   HoareTriple
     (processOptUpdatePath' me authServiceSid st senderIndex optPath joiners newConfirmedTranscriptHash psks)
     (fun tr =>
-      (MlsOption.mf TreeKEM.UpdatePath.mf).wf (Bytes.Publishable · tr) optPath ∧
+      (MlsOption.mf TreeKEM.UpdatePath.mf).Wf (Bytes.Publishable · tr) optPath ∧
       st.treekem.keyscheduleState.initSecret.Invariant tr ∧
       newConfirmedTranscriptHash.val.Publishable tr ∧
       TxHashContainsJoiners newConfirmedTranscriptHash.val (joiners.map (·.1)) ∧
@@ -1192,7 +1192,7 @@ theorem processOptUpdatePath'.proof (me: Participant) (authServiceSid: Nat)
   dsimp -proj -iota only
   split
   · step by
-      have hpre := ‹(MlsOption.mf _).wf _ _ ∧ _›
+      have hpre := ‹(MlsOption.mf _).Wf _ _ ∧ _›
       refine ⟨hpre.2.2.2.2.1, ?_⟩
       simpa [MlsOption.mf.wf_eq] using hpre.1
     split
@@ -1200,7 +1200,7 @@ theorem processOptUpdatePath'.proof (me: Participant) (authServiceSid: Nat)
     step
     step
     subst x
-    obtain ⟨-, hinit, hcth, hjoiners, -, hpsks⟩ := ‹(MlsOption.mf _).wf _ _ ∧ _›
+    obtain ⟨-, hinit, hcth, hjoiners, -, hpsks⟩ := ‹(MlsOption.mf _).Wf _ _ ∧ _›
     obtain ⟨-, hepoch, hgc, hAux, hth, cs, hcs, hcsInv, hcsLabel⟩ := ‹provisionalGroupContext.groupId = _ ∧ _›
     obtain ⟨hinvNew, hcoarse, hlabel⟩ := processOptUpdatePath'_finalize tr me st true newTreesync pendingTreekem
       provisionalGroupContext newConfirmedTranscriptHash joiners psks _ ‹API.finalizeProcessCommit _ _ _ = _› hgc hAux hth
@@ -1208,18 +1208,18 @@ theorem processOptUpdatePath'.proof (me: Participant) (authServiceSid: Nat)
       hinit hcth hjoiners hpsks
     exact ⟨rfl, hepoch, hinvNew, hcoarse, hlabel, by simp⟩
   · step with ⟨ me ⟩ by
-      obtain ⟨-, -, -, -, hinv, -⟩ := ‹(MlsOption.mf _).wf _ _ ∧ _›
+      obtain ⟨-, -, -, -, hinv, -⟩ := ‹(MlsOption.mf _).Wf _ _ ∧ _›
       exact hinv
     split
     rename_i newTreesync pendingTreekem provisionalGroupContext _
     step
     step
     subst x
-    obtain ⟨-, hinit, hcth, hjoiners, -, hpsks⟩ := ‹(MlsOption.mf _).wf _ _ ∧ _›
+    obtain ⟨-, hinit, hcth, hjoiners, -, hpsks⟩ := ‹(MlsOption.mf _).Wf _ _ ∧ _›
     obtain ⟨-, hepoch, hgc, hAux, hth, hcs, hadd⟩ := ‹provisionalGroupContext.groupId = _ ∧ _›
     obtain ⟨hinvNew, hcoarse, hlabel⟩ := processOptUpdatePath'_finalize tr me st false newTreesync pendingTreekem
       provisionalGroupContext newConfirmedTranscriptHash joiners psks _ ‹API.finalizeProcessCommit _ _ _ = _› hgc hAux hth
-      (by simp [hcs]) (by simp [hcs, computeExpectedCommitSecretLabel, computeCommitSecretLabel, Label.canFlow])
+      (by simp [hcs]) (by simp [hcs, computeExpectedCommitSecretLabel, computeCommitSecretLabel, Label.CanFlow])
       hinit hcth hjoiners hpsks
     exact ⟨rfl, hepoch, hinvNew, hcoarse, hlabel, fun _ => hadd⟩
 
@@ -1231,7 +1231,7 @@ public
 theorem processCommit'.proof (me: Participant) (authServiceSid proposalCacheSid updateCacheSid pskStoreSid: Nat)
   (st0: TreeSyncTreeKEMState) (txHashInput: ConfirmedTranscriptHashInput Bytes):
   HoareTriple (processCommit' me authServiceSid proposalCacheSid updateCacheSid pskStoreSid st0 txHashInput)
-    (fun tr => ConfirmedTranscriptHashInput.mf.wf (Bytes.Publishable · tr) txHashInput ∧ TreesyncTreekemStateAllInvariants tr me st0)
+    (fun tr => ConfirmedTranscriptHashInput.mf.Wf (Bytes.Publishable · tr) txHashInput ∧ TreesyncTreekemStateAllInvariants tr me st0)
     (fun (newSt, _pskStoreSid) tr => TreesyncTreekemStateAllInvariants tr me newSt)
 := by
   unfold processCommit'
@@ -1256,7 +1256,7 @@ theorem processCommit'.proof (me: Participant) (authServiceSid proposalCacheSid 
   rename_i st joiners pskIds _ canAddOnly hpost
   obtain ⟨hinv, hjoiners, hverif, hks, hjoin, hnot, hpskIds, hgc, hadd⟩ := hpost
   -- the confirmed transcript hash
-  obtain ⟨hwf, hinv0⟩ := ‹ConfirmedTranscriptHashInput.mf.wf _ txHashInput ∧ _›
+  obtain ⟨hwf, hinv0⟩ := ‹ConfirmedTranscriptHashInput.mf.Wf _ txHashInput ∧ _›
   obtain ⟨htx, hcthPub⟩ := computeConfirmedTranscriptHash'_txHashContainsJoiners tr me st0 txHashInput commit
     newConfirmedTranscriptHash _ ‹_› hcontent ‹_› hwf hinv0
   rw [hjoiners] at htx

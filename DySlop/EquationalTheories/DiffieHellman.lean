@@ -35,15 +35,15 @@ namespace DhPk
 
 /-- Port of `DhPub`. -/
 public
-structure SubF (Bytes: Type) where
+structure BytesPart.Functor (Bytes: Type) where
   sk: Bytes
 
 public
-instance: ALaCarte.FunctorSizeOf SubF where
+instance: ALaCarte.FunctorSizeOf BytesPart.Functor where
   sizeOf | {sk} => sizeOf sk
 
 public
-instance: ALaCarte.Representable SubF where
+instance: ALaCarte.Representable BytesPart.Functor where
   CtorId := Unit
   ctors | () => { Data := Unit, nRec := 1 }
 
@@ -56,31 +56,31 @@ instance: ALaCarte.Representable SubF where
   | {id, data, as} =>
     let sk := as[0]
     { sk }
-  from_to | {sk} => by rfl
-  to_from
+  fromRepr_toRepr | {sk} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {sk} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
 
-public instance: ALaCarte.RepresentableDecidableEq SubF where
-public instance: ALaCarte.RepresentableOrd SubF where
-public instance: SubBytesFunctor SubF where
+public instance: ALaCarte.RepresentableDecidableEq BytesPart.Functor where
+public instance: ALaCarte.RepresentableOrd BytesPart.Functor where
+public instance: Bytes.Part BytesPart.Functor where
 
 public
-def SubF.length [BytesFunctor]: Bytes.PartialLength SubF :=
+def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
   fun _ _ =>
     32
 
 -- workaround for lean4#11708
-theorem SubF.sizeOf_eq
-  [BytesFunctor]
-  (x: BytesView SubF)
+theorem BytesPart.Functor.sizeOf_eq
+  [Bytes.Def]
+  (x: BytesView BytesPart.Functor)
   : DY.ALaCarte.FunctorSizeOf.sizeOf x = sizeOf x.sk
 := by
   cases x
   simp [DY.ALaCarte.FunctorSizeOf.sizeOf]
 
-grind_pattern SubF.sizeOf_eq => DY.ALaCarte.FunctorSizeOf.sizeOf x
+grind_pattern BytesPart.Functor.sizeOf_eq => DY.ALaCarte.FunctorSizeOf.sizeOf x
 
 end DhPk
 
@@ -88,16 +88,16 @@ namespace Dh
 
 /-- Port of `Dh`. -/
 public
-structure SubF (Bytes: Type) where
+structure BytesPart.Functor (Bytes: Type) where
   sk: Bytes
   pk: Bytes
 
 public
-instance: ALaCarte.FunctorSizeOf SubF where
+instance: ALaCarte.FunctorSizeOf BytesPart.Functor where
   sizeOf | {sk, pk} => sizeOf sk + sizeOf pk
 
 public
-instance: ALaCarte.Representable SubF where
+instance: ALaCarte.Representable BytesPart.Functor where
   CtorId := Unit
   ctors | () => { Data := Unit, nRec := 2 }
 
@@ -111,46 +111,46 @@ instance: ALaCarte.Representable SubF where
     let sk := as[0]
     let pk := as[1]
     { sk, pk }
-  from_to | {sk, pk} => by rfl
-  to_from
+  fromRepr_toRepr | {sk, pk} => by rfl
+  toRepr_fromRepr
   | {id, data, as} => by
     simp_all <;> grind
   sizeOf_eq | {sk, pk} => by simp +arith [ALaCarte.FunctorSizeOf.sizeOf]
 
-public instance: ALaCarte.RepresentableDecidableEq SubF where
-public instance: ALaCarte.RepresentableOrd SubF where
-public instance: SubBytesFunctor SubF where
+public instance: ALaCarte.RepresentableDecidableEq BytesPart.Functor where
+public instance: ALaCarte.RepresentableOrd BytesPart.Functor where
+public instance: Bytes.Part BytesPart.Functor where
 
 public
-def SubF.length [BytesFunctor]: Bytes.PartialLength SubF :=
+def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
   fun _ _ =>
     32
 
 end Dh
 
-#combine into BytesFunctor, BytesLength from
+#combine into Bytes, Bytes.length from
   DhPk,
   Dh
 
-variable [BytesFunctor] [BytesFunctor.Has SubF]
+variable [Bytes.Def] [Bytes has% DiffieHellman]
 
-public abbrev DhPk.SubF.pack (x: DhPk.SubF Bytes) := BytesView.pack x
-public abbrev Dh.SubF.pack (x: Dh.SubF Bytes) := BytesView.pack x
+public abbrev DhPk.BytesPart.Functor.pack (x: DhPk.BytesPart.Functor Bytes) := BytesView.pack x
+public abbrev Dh.BytesPart.Functor.pack (x: Dh.BytesPart.Functor Bytes) := BytesView.pack x
 
 public
 instance: CanDH Bytes where
   dhPk sk :=
-    ({sk}: DhPk.SubF Bytes).pack
+    ({sk}: DhPk.BytesPart.Functor Bytes).pack
 
   dh sk pk :=
-    match pk.view? DhPk.SubF with
+    match pk.view? DhPk.BytesPart.Functor with
     | some { sk := sk2 } =>
       if sk ≤ sk2 then
-        ({sk := sk, pk := ({sk := sk2}: DhPk.SubF Bytes).pack}: Dh.SubF Bytes).pack
+        ({sk := sk, pk := ({sk := sk2}: DhPk.BytesPart.Functor Bytes).pack}: Dh.BytesPart.Functor Bytes).pack
       else
-        ({sk := sk2, pk := ({sk := sk}: DhPk.SubF Bytes).pack}: Dh.SubF Bytes).pack
+        ({sk := sk2, pk := ({sk := sk}: DhPk.BytesPart.Functor Bytes).pack}: Dh.BytesPart.Functor Bytes).pack
     | none =>
-      ({sk, pk}: Dh.SubF Bytes).pack
+      ({sk, pk}: Dh.BytesPart.Functor Bytes).pack
 
 /-- Port of `dh_shared_secret_lemma`. -/
 public
@@ -158,7 +158,7 @@ theorem dh_shared_secret_lemma
   (x y: Bytes)
   : dh x (dhPk y) = dh y (dhPk x)
 := by
-  simp only [dhPk, dh, BytesView.view_pack]
+  simp only [dhPk, dh, BytesView.view?_pack]
   grind
 
 grind_pattern dh_shared_secret_lemma => dh x (dhPk y), dh y (dhPk x)
@@ -166,61 +166,61 @@ grind_pattern dh_shared_secret_lemma => dh x (dhPk y), dh y (dhPk x)
 @[simp]
 public
 theorem length_dhPk
-  [BytesLength] [BytesLength.Has SubF.length]
+  [Bytes.length.Def] [Bytes.length has% DiffieHellman]
   (sk: Bytes)
   : Bytes.length (dhPk sk) = 32
 := by
   simp only [dhPk]
-  grind [DhPk.SubF.length]
+  grind [DhPk.BytesPart.length]
 
 end Constructors
 
 section AttackerKnowledge
 
 public
-def dhPk.attackerKnowledge [BytesFunctor] [BytesFunctor.Has SubF]: SubAttackerKnowledge SubF where
-  pred p out :=
+def dhPk.attackerKnows [Bytes.Def] [Bytes has% DiffieHellman]: Bytes.AttackerKnows.Part BytesPart.Functor where
+  Pred p out :=
     ∃ sk,
       out = dhPk sk ∧
       p sk
 
 public
-def dh.attackerKnowledge [BytesFunctor] [BytesFunctor.Has SubF]: SubAttackerKnowledge SubF where
-  pred p out :=
+def dh.attackerKnows [Bytes.Def] [Bytes has% DiffieHellman]: Bytes.AttackerKnows.Part BytesPart.Functor where
+  Pred p out :=
     ∃ sk pk,
       out = dh sk pk ∧
       p sk ∧
       p pk
 
-#combine [BytesFunctor.Has SubF] into attackerKnowledge' from
+#combine [Bytes has% DiffieHellman] into Bytes.AttackerKnows.merge from
   dhPk,
   dh
 
-variable [BytesFunctor] [BytesFunctor.Has SubF]
-variable [ExecTraceTypes] [BaseAttackerKnowledge]
-variable [AttackerKnowledge] [AttackerKnowledge.Has attackerKnowledge]
+variable [Bytes.Def] [Bytes has% DiffieHellman]
+variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
+variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows has% DiffieHellman]
 
 public
-theorem attacker_knows_dhPk
+theorem attackerKnows_dhPk
   (sk: Bytes) (tr: ExecTrace)
   : sk.AttackerKnows tr →
     (dhPk sk).AttackerKnows tr
 := by
   intro h_sk
-  apply Bytes.AttackerKnows.prove dhPk.attackerKnowledge
-  simp only [dhPk.attackerKnowledge]
+  apply Bytes.AttackerKnows.of_operation dhPk.attackerKnows
+  simp only [dhPk.attackerKnows]
   grind
 
 public
-theorem attacker_knows_dh
+theorem attackerKnows_dh
   (sk pk: Bytes) (tr: ExecTrace)
   : sk.AttackerKnows tr →
     pk.AttackerKnows tr →
     (dh sk pk).AttackerKnows tr
 := by
   intro h_sk h_pk
-  apply Bytes.AttackerKnows.prove dh.attackerKnowledge
-  simp only [dh.attackerKnowledge]
+  apply Bytes.AttackerKnows.of_operation dh.attackerKnows
+  simp only [dh.attackerKnows]
   grind
 
 end AttackerKnowledge
@@ -229,12 +229,12 @@ section Invariants
 
 section Definition
 
-variable [ExecTraceTypes] [ProofTraceTypes]
-variable [BytesFunctor]
+variable [ExecTrace.Def] [ProofTrace.Def]
+variable [Bytes.Def]
 
 public
-def DhPk.invariants: Bytes.PartialInvariants DhPk.SubF where
-  well_formed := fun {sk := sk} rec tr =>
+def DhPk.BytesPart.invariants: Bytes.Invariants.Part DhPk.BytesPart.Functor where
+  WellFormed := fun {sk := sk} rec tr =>
     (rec sk) tr
 
   usage := fun {sk := _} _rec _tr =>
@@ -243,28 +243,28 @@ def DhPk.invariants: Bytes.PartialInvariants DhPk.SubF where
   label := fun {sk := _} _rec _tr =>
     Label.pub
 
-  invariant := fun {sk := sk} rec tr =>
+  Invariant := fun {sk := sk} rec tr =>
     (rec sk) tr
 
 public
-theorem DhPk.invariantsProofs [BytesInvariants]: Bytes.PartialInvariantsProofs DhPk.invariants where
+theorem DhPk.BytesPart.invariantsLawful [Bytes.Invariants.Def]: Bytes.Invariants.Part.Lawful DhPk.BytesPart.invariants where
 
 end Definition
 
 section DhPkLemmas
 
-variable [ExecTraceTypes] [ProofTraceTypes]
-variable [BytesFunctor] [BytesFunctor.Has DiffieHellman.SubF]
-variable [BytesInvariants] [BytesInvariants.Has DhPk.invariants]
+variable [ExecTrace.Def] [ProofTrace.Def]
+variable [Bytes.Def] [Bytes has% DiffieHellman]
+variable [Bytes.Invariants.Def] [Bytes.Invariants has% DhPk]
 
 /-- Port of `bytes_well_formed_dh_pk`. -/
 @[simp]
 public
-theorem dhPk.WellFormed
+theorem dhPk.wellFormed
   (sk: Bytes) (tr: ProofTrace)
   : (dhPk sk).WellFormed tr = sk.WellFormed tr
 := by
-  simp [dhPk, Bytes.WellFormed.eq, DhPk.invariants]
+  simp [dhPk, Bytes.wellFormed_pack, DhPk.BytesPart.invariants]
 
 /-- Port of `get_label_dh_pk`. -/
 @[simp]
@@ -273,23 +273,23 @@ theorem dhPk.label
   (sk: Bytes) (tr: ProofTrace)
   : (dhPk sk).label tr = Label.pub
 := by
-  simp [dhPk, Bytes.label.eq, DhPk.invariants]
+  simp [dhPk, Bytes.label_pack, DhPk.BytesPart.invariants]
 
 /-- Port of `bytes_invariant_dh_pk`. -/
 @[simp]
 public
-theorem dhPk.Invariant
+theorem dhPk.invariant
   (sk: Bytes) (tr: ProofTrace)
   : (dhPk sk).Invariant tr = sk.Invariant tr
 := by
-  simp [dhPk, Bytes.Invariant.eq, DhPk.invariants]
+  simp [dhPk, Bytes.invariant_pack, DhPk.BytesPart.invariants]
 
 end DhPkLemmas
 
 section Definition
 
-variable [ExecTraceTypes] [ProofTraceTypes]
-variable [BytesFunctor]
+variable [ExecTrace.Def] [ProofTrace.Def]
+variable [Bytes.Def]
 
 /--
   Port of `dh_crypto_usage`.
@@ -337,7 +337,7 @@ def sharedSecretUsage [DhUsage] (usg1 usg2: Usage): Usage :=
   else
     Usage.nothing
 
-omit [ExecTraceTypes] [ProofTraceTypes] in
+omit [ExecTrace.Def] [ProofTrace.Def] in
 public
 theorem sharedSecretUsage_comm [DhUsage] (usg1 usg2: Usage)
   : sharedSecretUsage usg1 usg2 = sharedSecretUsage usg2 usg1
@@ -346,13 +346,13 @@ theorem sharedSecretUsage_comm [DhUsage] (usg1 usg2: Usage)
   grind [sharedSecretUsage]
 
 public
-def Dh.invariants [BytesFunctor.Has DiffieHellman.SubF] [DhUsage]: Bytes.PartialInvariants Dh.SubF where
-  well_formed := fun {sk, pk} rec tr =>
+def Dh.BytesPart.invariants [Bytes has% DiffieHellman] [DhUsage]: Bytes.Invariants.Part Dh.BytesPart.Functor where
+  WellFormed := fun {sk, pk} rec tr =>
       (rec sk) tr ∧
       (rec pk) tr
 
   usage := fun {sk, pk} rec tr =>
-    match _: pk.view? DhPk.SubF with
+    match _: pk.view? DhPk.BytesPart.Functor with
     | some {sk := sk2} =>
       sharedSecretUsage ((rec sk) tr) ((rec sk2) tr)
     | none =>
@@ -362,13 +362,13 @@ def Dh.invariants [BytesFunctor.Has DiffieHellman.SubF] [DhUsage]: Bytes.Partial
         Usage.nothing
 
   label := fun {sk, pk} rec tr =>
-    match _: pk.view? DhPk.SubF with
+    match _: pk.view? DhPk.BytesPart.Functor with
     | some {sk := sk2} =>
       Label.join ((rec sk) tr) ((rec sk2) tr)
     | none => Label.pub
 
-  invariant := fun {sk, pk} rec tr =>
-    match _: pk.view? DhPk.SubF with
+  Invariant := fun {sk, pk} rec tr =>
+    match _: pk.view? DhPk.BytesPart.Functor with
     | some {sk := sk2} =>
       (rec sk) tr ∧
       (rec sk2) tr ∧
@@ -381,50 +381,50 @@ def Dh.invariants [BytesFunctor.Has DiffieHellman.SubF] [DhUsage]: Bytes.Partial
         ) ∨ (
           -- Attacker case:
           -- the attacker knows one of the secret keys
-          (sk.label tr).canFlow Label.pub tr.erase ∨
-          (sk2.label tr).canFlow Label.pub tr.erase
+          (sk.label tr).CanFlow Label.pub tr.erase ∨
+          (sk2.label tr).CanFlow Label.pub tr.erase
         )
       )
     | none =>
       (rec pk) tr ∧
       (rec sk) tr ∧
-      (pk.label tr).canFlow Label.pub tr.erase ∧
+      (pk.label tr).CanFlow Label.pub tr.erase ∧
       (
         (
           ∃ usg, sk.HasUsage usg tr ∧ usg.type = "DhKey"
         ) ∨ (
-          (sk.label tr).canFlow Label.pub tr.erase
+          (sk.label tr).CanFlow Label.pub tr.erase
         )
       )
 
 public
-theorem Dh.invariantsProofs [BytesFunctor.Has DiffieHellman.SubF] [DhUsage] [BytesInvariants] [BytesInvariants.Has DhPk.invariants]: Bytes.PartialInvariantsProofs Dh.invariants where
-  usage_later := by
+theorem Dh.BytesPart.invariantsLawful [Bytes has% DiffieHellman] [DhUsage] [Bytes.Invariants.Def] [Bytes.Invariants has% DhPk]: Bytes.Invariants.Part.Lawful Dh.BytesPart.invariants where
+  usage_mono := by
     intro x rec tr1 tr2
     cases x
-    simp_all [DhPk.invariants, invariants, DY.ALaCarte.FunctorSizeOf.sizeOf, GetUsageLaterT]
+    simp_all [DhPk.BytesPart.invariants, BytesPart.invariants, DY.ALaCarte.FunctorSizeOf.sizeOf]
     split <;> grind
-  label_later := by
+  label_mono := by
     intro _ x rec tr1 tr2
     cases x
-    simp_all [DhPk.invariants, invariants, DY.ALaCarte.FunctorSizeOf.sizeOf, GetLabelLaterT]
+    simp_all [DhPk.BytesPart.invariants, BytesPart.invariants, DY.ALaCarte.FunctorSizeOf.sizeOf]
     split <;> grind
-  invariant_implies_wellformed := by
+  wellFormed_of_invariant := by
     intro x rec tr
     cases x
-    simp_all [DhPk.invariants, invariants, DY.ALaCarte.FunctorSizeOf.sizeOf, BytesInvariantImpliesBytesWellFormedT]
+    simp_all [DhPk.BytesPart.invariants, BytesPart.invariants, DY.ALaCarte.FunctorSizeOf.sizeOf]
     split <;> grind
-  invariant_later := by
+  invariant_mono := by
     intro _ _ _ _ x rec tr1 tr2
     cases x
-    simp_all [DhPk.invariants, invariants, DY.ALaCarte.FunctorSizeOf.sizeOf, BytesInvariantLaterT]
+    simp_all [DhPk.BytesPart.invariants, BytesPart.invariants, DY.ALaCarte.FunctorSizeOf.sizeOf]
     split <;> grind
 
 end Definition
 
-#combine [BytesFunctor.Has SubF] [DhUsage] into
-  BytesInvariants,
-  BytesInvariantsProofs [BytesInvariants.Has DhPk.invariants]
+#combine [Bytes has% DiffieHellman] [DhUsage] into
+  Bytes.Invariants,
+  Bytes.Invariants.Lawful [Bytes.Invariants has% DhPk]
 from
   DhPk,
   Dh
@@ -436,13 +436,13 @@ end DySlop.DiffieHellman
 
 section ExtractDhSk
 
-variable [BytesFunctor] [BytesFunctor.Has DySlop.DiffieHellman.SubF]
+variable [Bytes.Def] [Bytes has% DySlop.DiffieHellman]
 
 /-- Port of `extract_dh_sk`. -/
 public
 noncomputable
 def DySlop.DiffieHellman.extractDhSk (pk: Bytes): Option Bytes :=
-  match pk.view? DySlop.DiffieHellman.DhPk.SubF with
+  match pk.view? DySlop.DiffieHellman.DhPk.BytesPart.Functor with
   | some { sk } =>
     some sk
   | none => none
@@ -455,22 +455,22 @@ theorem DySlop.DiffieHellman.dhPk_extractDhSk (b: Bytes):
   simp [extractDhSk, DySlop.DiffieHellman.dhPk]
   grind
 
-variable [ExecTraceTypes] [ProofTraceTypes]
+variable [ExecTrace.Def] [ProofTrace.Def]
 
 /-- Port of `extract_dh_sk_preserves_well_formedness`. -/
 theorem DySlop.DiffieHellman.extractDhSk.preserves_WellFormed
   [DySlop.DiffieHellman.DhUsage]
-  [BytesInvariants] [BytesInvariants.Has DySlop.DiffieHellman.invariants]
+  [Bytes.Invariants.Def] [Bytes.Invariants has% DySlop.DiffieHellman]
 : ExtractPreservesWellFormed extractDhSk
 := by
   simp [ExtractPreservesWellFormed]
-  grind [DySlop.DiffieHellman.dhPk_extractDhSk, DySlop.DiffieHellman.dhPk.WellFormed]
+  grind [DySlop.DiffieHellman.dhPk_extractDhSk, DySlop.DiffieHellman.dhPk.wellFormed]
 
 /-- Port of `get_dh_label`. -/
 public
 noncomputable
 def DY.Bytes.dhLabel
-  [BytesInvariants]
+  [Bytes.Invariants.Def]
   (pk: Bytes) (tr: ProofTrace): Label
 :=
   Bytes.xxxLabel DySlop.DiffieHellman.extractDhSk pk tr
@@ -478,7 +478,7 @@ def DY.Bytes.dhLabel
 /-- Port of `get_dh_label_dh_pk`. -/
 public
 theorem DY.Bytes.dhLabel_dhPk
-  [BytesInvariants]
+  [Bytes.Invariants.Def]
   (sk: Bytes) (tr: ProofTrace)
   : (DySlop.DiffieHellman.dhPk sk).dhLabel tr = sk.label tr
 := by
@@ -488,58 +488,58 @@ theorem DY.Bytes.dhLabel_dhPk
 grind_pattern DY.Bytes.dhLabel_dhPk => (DySlop.DiffieHellman.dhPk sk).dhLabel tr
 
 public
-theorem DY.Bytes.dhLabel_later
+theorem DY.Bytes.dhLabel.mono
   [DySlop.DiffieHellman.DhUsage]
-  [BytesInvariants] [BytesInvariants.Has DySlop.DiffieHellman.invariants]
-  [GetLabelLater]
+  [Bytes.Invariants.Def] [Bytes.Invariants has% DySlop.DiffieHellman]
+  [Bytes.label.mono.Proof]
   (b: Bytes) (tr1 tr2: ProofTrace)
   : b.WellFormed tr1 →
     tr1 ≤ tr2 →
     b.dhLabel tr1 = b.dhLabel tr2
 := by
   simp only [Bytes.dhLabel]
-  apply Bytes.xxxLabel_later DySlop.DiffieHellman.extractDhSk DySlop.DiffieHellman.extractDhSk.preserves_WellFormed
+  apply Bytes.xxxLabel.mono DySlop.DiffieHellman.extractDhSk DySlop.DiffieHellman.extractDhSk.preserves_WellFormed
 
-grind_pattern DY.Bytes.dhLabel_later => tr1 ≤ tr2, b.dhLabel tr1
+grind_pattern DY.Bytes.dhLabel.mono => tr1 ≤ tr2, b.dhLabel tr1
 
 public
-theorem DY.Bytes.dhLabel_later_fast
+theorem DY.Bytes.dhLabel.mono_fast
   [DySlop.DiffieHellman.DhUsage]
-  [BytesInvariants] [BytesInvariantsProofs]
-  [BytesInvariants.Has DySlop.DiffieHellman.invariants]
+  [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
+  [Bytes.Invariants has% DySlop.DiffieHellman]
   (b: Bytes) (tr1 tr2: ProofTrace)
   : b.Invariant tr1 →
     tr1 ≤ tr2 →
     b.dhLabel tr1 = b.dhLabel tr2
 := by grind
 
-grind_pattern [grind_later] DY.Bytes.dhLabel_later_fast => tr1 ≤ tr2, b.dhLabel tr1
+grind_pattern [grind_mono] DY.Bytes.dhLabel.mono_fast => tr1 ≤ tr2, b.dhLabel tr1
 
 /-- Port of `has_dh_usage`. -/
 public
 def DY.Bytes.DhHasUsage
-  [BytesInvariants]
+  [Bytes.Invariants.Def]
   (pk: Bytes) (usg: Usage) (tr: ProofTrace): Prop
 :=
   Bytes.XXXHasUsage DySlop.DiffieHellman.extractDhSk pk usg tr
 
 /-- Port of `has_dh_usage_dh_pk`. -/
 public
-theorem DY.Bytes.DhHasUsage_dhPk
-  [BytesInvariants]
+theorem DY.Bytes.dhHasUsage_dhPk
+  [Bytes.Invariants.Def]
   (sk: Bytes) (usg: Usage) (tr: ProofTrace)
   : (DySlop.DiffieHellman.dhPk sk).DhHasUsage usg tr = sk.HasUsage usg tr
 := by
   simp [Bytes.DhHasUsage, Bytes.XXXHasUsage, DySlop.DiffieHellman.extractDhSk, DySlop.DiffieHellman.dhPk]
   grind
 
-grind_pattern DY.Bytes.DhHasUsage_dhPk => (DySlop.DiffieHellman.dhPk sk).DhHasUsage usg tr
+grind_pattern DY.Bytes.dhHasUsage_dhPk => (DySlop.DiffieHellman.dhPk sk).DhHasUsage usg tr
 
 public
-theorem DY.Bytes.DhHasUsage_later
+theorem DY.Bytes.DhHasUsage.mono
   [DySlop.DiffieHellman.DhUsage]
-  [BytesInvariants] [BytesInvariants.Has DySlop.DiffieHellman.invariants]
-  [GetUsageLater] [GetLabelLater]
+  [Bytes.Invariants.Def] [Bytes.Invariants has% DySlop.DiffieHellman]
+  [Bytes.usage.mono.Proof] [Bytes.label.mono.Proof]
   (b: Bytes) (usg: Usage) (tr1 tr2: ProofTrace)
   : b.WellFormed tr1 →
     tr1 ≤ tr2 →
@@ -547,15 +547,15 @@ theorem DY.Bytes.DhHasUsage_later
     b.DhHasUsage usg tr2
 := by
   simp only [Bytes.DhHasUsage]
-  apply Bytes.XXXHasUsage_later DySlop.DiffieHellman.extractDhSk DySlop.DiffieHellman.extractDhSk.preserves_WellFormed
+  apply Bytes.XXXHasUsage.mono DySlop.DiffieHellman.extractDhSk DySlop.DiffieHellman.extractDhSk.preserves_WellFormed
 
-grind_pattern DY.Bytes.DhHasUsage_later => tr1 ≤ tr2, b.DhHasUsage usg tr1
+grind_pattern DY.Bytes.DhHasUsage.mono => tr1 ≤ tr2, b.DhHasUsage usg tr1
 
 public
-theorem DY.Bytes.DhHasUsage_later_fast
+theorem DY.Bytes.DhHasUsage.mono_fast
   [DySlop.DiffieHellman.DhUsage]
-  [BytesInvariants] [BytesInvariantsProofs]
-  [BytesInvariants.Has DySlop.DiffieHellman.invariants]
+  [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
+  [Bytes.Invariants has% DySlop.DiffieHellman]
   (b: Bytes) (usg: Usage) (tr1 tr2: ProofTrace)
   : b.Invariant tr1 →
     tr1 ≤ tr2 →
@@ -563,7 +563,7 @@ theorem DY.Bytes.DhHasUsage_later_fast
     b.DhHasUsage usg tr2
 := by grind
 
-grind_pattern [grind_later] DY.Bytes.DhHasUsage_later_fast => tr1 ≤ tr2, b.DhHasUsage usg tr1
+grind_pattern [grind_mono] DY.Bytes.DhHasUsage.mono_fast => tr1 ≤ tr2, b.DhHasUsage usg tr1
 
 end ExtractDhSk
 
@@ -571,24 +571,24 @@ namespace DySlop.DiffieHellman
 
 section Invariants
 
-variable [ExecTraceTypes] [ProofTraceTypes]
-variable [BytesFunctor] [BytesFunctor.Has SubF]
+variable [ExecTrace.Def] [ProofTrace.Def]
+variable [Bytes.Def] [Bytes has% DiffieHellman]
 variable [DhUsage]
-variable [BytesInvariants] [BytesInvariants.Has invariants]
+variable [Bytes.Invariants.Def] [Bytes.Invariants has% DiffieHellman]
 
 /-- Port of `bytes_well_formed_dh`. -/
 @[simp]
 public
-theorem dh.WellFormed
+theorem dh.wellFormed
   (sk pk: Bytes) (tr: ProofTrace)
   : (dh sk pk).WellFormed tr = (sk.WellFormed tr ∧ pk.WellFormed tr)
 := by
   simp only [dh]
   split
   · rename_i sk2 _
-    obtain rfl: pk = ({sk := sk2}: DhPk.SubF Bytes).pack := by grind
-    split <;> simp [Dh.invariants, DhPk.invariants] <;> grind
-  · simp [Dh.invariants]
+    obtain rfl: pk = ({sk := sk2}: DhPk.BytesPart.Functor Bytes).pack := by grind
+    split <;> simp [Dh.BytesPart.invariants, DhPk.BytesPart.invariants] <;> grind
+  · simp [Dh.BytesPart.invariants]
 
 /-- Port of `get_label_dh`. -/
 @[simp]
@@ -600,14 +600,14 @@ theorem dh.label
   simp only [dh, Bytes.dhLabel, Bytes.xxxLabel, extractDhSk]
   split
   · rename_i sk2 _
-    obtain rfl: pk = ({sk := sk2}: DhPk.SubF Bytes).pack := by grind
-    split <;> simp [Dh.invariants] <;> grind [Label.join_commutes]
-  · simp only [Bytes.label.eq, Dh.invariants]
+    obtain rfl: pk = ({sk := sk2}: DhPk.BytesPart.Functor Bytes).pack := by grind
+    split <;> simp [Dh.BytesPart.invariants] <;> grind [Label.join_comm]
+  · simp only [Bytes.label_pack, Dh.BytesPart.invariants]
     split <;> grind
 
 /-- Port of `bytes_invariant_dh`. -/
 public
-theorem dh.Invariant
+theorem dh.invariant
   (sk: Bytes) (skUsg: Usage) (pk: Bytes) (tr: ProofTrace)
   : sk.Invariant tr →
     sk.HasUsage skUsg tr →
@@ -618,16 +618,16 @@ theorem dh.Invariant
   simp only [dh]
   split
   · rename_i sk2 _
-    obtain rfl: pk = ({sk := sk2}: DhPk.SubF Bytes).pack := by grind
-    split <;> simp [Bytes.Publishable, Dh.invariants, DhPk.invariants] <;> grind
-  · simp only [Bytes.Invariant.eq, Dh.invariants]
+    obtain rfl: pk = ({sk := sk2}: DhPk.BytesPart.Functor Bytes).pack := by grind
+    split <;> simp [Bytes.Publishable, Dh.BytesPart.invariants, DhPk.BytesPart.invariants] <;> grind
+  · simp only [Bytes.invariant_pack, Dh.BytesPart.invariants]
     split <;> grind
 
-grind_pattern dh.Invariant => (dh sk pk).Invariant tr, sk.HasUsage skUsg tr
+grind_pattern dh.invariant => (dh sk pk).Invariant tr, sk.HasUsage skUsg tr
 
 /-- Port of `has_usage_dh_known_peer`. -/
 public
-theorem dh.HasUsage_knownPeer
+theorem dh.hasUsage_knownPeer
   (sk: Bytes) (skUsg: Usage) (pk: Bytes) (pkUsg: Usage) (tr: ProofTrace)
   : sk.HasUsage skUsg tr →
     skUsg.type = "DhKey" →
@@ -639,20 +639,20 @@ theorem dh.HasUsage_knownPeer
   simp only [dh, Bytes.HasUsage]
   split
   · rename_i sk2 _
-    obtain rfl: pk = ({sk := sk2}: DhPk.SubF Bytes).pack := by grind
-    simp only [Bytes.DhHasUsage, Bytes.XXXHasUsage, Bytes.HasUsage, extractDhSk, BytesView.view_pack] at *
-    split <;> simp [Dh.invariants] <;> grind [sharedSecretUsage]
-  · simp only [Bytes.label.eq, Dh.invariants]
+    obtain rfl: pk = ({sk := sk2}: DhPk.BytesPart.Functor Bytes).pack := by grind
+    simp only [Bytes.DhHasUsage, Bytes.XXXHasUsage, Bytes.HasUsage, extractDhSk, BytesView.view?_pack] at *
+    split <;> simp [Dh.BytesPart.invariants] <;> grind [sharedSecretUsage]
+  · simp only [Bytes.label_pack, Dh.BytesPart.invariants]
     split <;> grind
 
-grind_pattern dh.HasUsage_knownPeer =>
+grind_pattern dh.hasUsage_knownPeer =>
   (dh sk pk).HasUsage (DhUsage.knownPeerUsage skUsg pkUsg) tr,
   sk.HasUsage skUsg tr,
   pk.DhHasUsage pkUsg tr
 
 /-- Port of `has_usage_dh_unknown_peer`. -/
 public
-theorem dh.HasUsage_unknownPeer
+theorem dh.hasUsage_unknownPeer
   (sk: Bytes) (skUsg: Usage) (pk: Bytes) (tr: ProofTrace)
   : sk.HasUsage skUsg tr →
     skUsg.type = "DhKey" →
@@ -664,12 +664,12 @@ theorem dh.HasUsage_unknownPeer
   simp only [dh, Bytes.HasUsage]
   split
   · rename_i sk2 _
-    obtain rfl: pk = ({sk := sk2}: DhPk.SubF Bytes).pack := by grind
-    split <;> simp [Dh.invariants] <;> grind [sharedSecretUsage]
-  · simp only [Bytes.usage.eq, Bytes.label.eq, Dh.invariants]
+    obtain rfl: pk = ({sk := sk2}: DhPk.BytesPart.Functor Bytes).pack := by grind
+    split <;> simp [Dh.BytesPart.invariants] <;> grind [sharedSecretUsage]
+  · simp only [Bytes.usage_pack, Bytes.label_pack, Dh.BytesPart.invariants]
     split <;> grind
 
-grind_pattern dh.HasUsage_unknownPeer =>
+grind_pattern dh.hasUsage_unknownPeer =>
   (dh sk pk).HasUsage (DhUsage.unknownPeerUsage skUsg) tr,
   sk.HasUsage skUsg tr
 
@@ -677,17 +677,17 @@ end Invariants
 
 section AttackerKnowledgeTheorem
 
-variable [ExecTraceTypes] [ProofTraceTypes] [TraceInvariant]
-variable [BytesFunctor] [BytesInvariants]
-variable [BytesFunctor.Has SubF]
+variable [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
+variable [Bytes.Def] [Bytes.Invariants.Def]
+variable [Bytes has% DiffieHellman]
 variable [DhUsage]
-variable [BytesInvariants.Has invariants]
+variable [Bytes.Invariants has% DiffieHellman]
 
 /-- Port of `dh_pk_preserves_publishability`. -/
 public
-instance: SubAttackerKnowledgeTheorem dhPk.attackerKnowledge where
+instance: Bytes.publishable_of_attackerKnows.Part dhPk.attackerKnows where
   pf := by
-    simp only [dhPk.attackerKnowledge]
+    simp only [dhPk.attackerKnows]
     intro out tr h_tr ⟨sk, ⟨ h_out, h_sk ⟩⟩
     subst h_out
     simp_all [Bytes.Publishable]
@@ -695,23 +695,23 @@ instance: SubAttackerKnowledgeTheorem dhPk.attackerKnowledge where
 
 /-- Port of `dh_preserves_publishability`. -/
 public
-instance: SubAttackerKnowledgeTheorem dh.attackerKnowledge where
+instance: Bytes.publishable_of_attackerKnows.Part dh.attackerKnows where
   pf := by
-    simp only [dh.attackerKnowledge]
+    simp only [dh.attackerKnows]
     intro out tr h_tr ⟨sk, pk, ⟨ h_out, h_sk, h_pk ⟩⟩
     subst h_out
     simp only [Bytes.Publishable, dh] at *
     split
     · rename_i sk2 _
-      obtain rfl: pk = ({sk := sk2}: DhPk.SubF Bytes).pack := by grind
-      split <;> simp [Dh.invariants, DhPk.invariants] at * <;> grind
-    · simp only [Bytes.Invariant.eq, Bytes.label.eq, Dh.invariants]
+      obtain rfl: pk = ({sk := sk2}: DhPk.BytesPart.Functor Bytes).pack := by grind
+      split <;> simp [Dh.BytesPart.invariants, DhPk.BytesPart.invariants] at * <;> grind
+    · simp only [Bytes.invariant_pack, Bytes.label_pack, Dh.BytesPart.invariants]
       split <;> grind
 
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [BytesFunctor.Has SubF] [DhUsage] [BytesInvariants.Has invariants] into SubAttackerKnowledgeTheorem' from
+#combine [Bytes has% DiffieHellman] [DhUsage] [Bytes.Invariants has% DiffieHellman] into Bytes.publishable_of_attackerKnows.merge from
   dhPk,
   dh
 

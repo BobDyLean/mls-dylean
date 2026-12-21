@@ -29,7 +29,7 @@ Port-specific differences:
   The proofs of this file assume the individual instances they need.
 - The proofs of the traceful functions are DyLean Hoare triples (instances).
   MLS*'s event predicates given as arguments (`leaf_node_has_event_pred`, …) are the event invariants of the protocol
-  (`ProtocolEvent.EventInv.invariant`, the precondition of DyLean's `logEvent.proof`), since a Hoare triple instance
+  (`ProtocolEvent.EventInv.Invariant`, the precondition of DyLean's `logEvent.proof`), since a Hoare triple instance
   cannot find them: callers rewrite them with `ProtocolEvent.EventInv.Has.invariant_eq`
   (or `ProtocolEvent.EventInv.Has.invariant_eq_fun`).
 - The `tr_out == tr` parts of the postconditions are not ported.
@@ -52,7 +52,7 @@ def TreeEventPre (tr: ProofTrace) (groupHasEventPred: ProofTrace → GroupHasTre
 
 /-- `tree_event_pre` stays true when the trace grows (MLS* uses `forall tr'`). -/
 public
-theorem TreeEventPre_later (tr1 tr2: ProofTrace) (groupHasEventPred: ProofTrace → GroupHasTreeEvent tkt → Prop)
+theorem TreeEventPre.mono (tr1 tr2: ProofTrace) (groupHasEventPred: ProofTrace → GroupHasTreeEvent tkt → Prop)
   (p: Participant) (groupId: MlsBytes Bytes) (authentifierLeafIndex: Nat) (t: OneTreeSync Bytes tkt)
   : tr1 ≤ tr2 →
     TreeEventPre tr1 groupHasEventPred p groupId authentifierLeafIndex t →
@@ -60,8 +60,8 @@ theorem TreeEventPre_later (tr1 tr2: ProofTrace) (groupHasEventPred: ProofTrace 
 := by
   grind [TreeEventPre, Trace.le_trans]
 
-grind_pattern TreeEventPre_later => tr1 ≤ tr2, TreeEventPre tr1 groupHasEventPred p groupId authentifierLeafIndex t
-grind_pattern [grind_later] TreeEventPre_later =>
+grind_pattern TreeEventPre.mono => tr1 ≤ tr2, TreeEventPre tr1 groupHasEventPred p groupId authentifierLeafIndex t
+grind_pattern [grind_mono] TreeEventPre.mono =>
   tr1 ≤ tr2,
   TreeEventPre tr1 groupHasEventPred p groupId authentifierLeafIndex t
 
@@ -86,7 +86,7 @@ def ExternalPathHasEventPre {l: Nat}
 
 section Proofs
 
-variable [TraceInvariant] [HasTreeSyncExecTrace tkt]
+variable [Trace.Invariant.Def] [HasTreeSyncExecTrace tkt]
 
 /-! ## Utility functions -/
 
@@ -95,8 +95,8 @@ section AuthService
 open DySlop.Map (Map MapPred)
 open PersistentLocalState
 
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT (Map AsCacheKey AsCacheValue))]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT (Map AsCacheKey AsCacheValue))]
+variable [ProofTrace has% CompromisableState (Map AsCacheKey AsCacheValue)]
+variable [Trace.Invariant has% CompromisableState (Map AsCacheKey AsCacheValue)]
 
 /-- Port of `get_token_for_proof`. -/
 @[instance]
@@ -111,14 +111,14 @@ theorem getTokenFor.proof (p: Participant) (asSession: Nat) (inp: ASInput Bytes)
   dsimp only
   step
   step
-  simp only [MapPred.pred] at *
+  simp only [MapPred.Pred] at *
   grind
 
-omit [TraceInvariant] [ProofTraceTypes.Has (CompromisableState.ProofEntryT (Map AsCacheKey AsCacheValue))]
-  [TraceInvariant.Has (CompromisableState.ProofEntryT (Map AsCacheKey AsCacheValue))] in
+omit [Trace.Invariant.Def] [ProofTrace has% CompromisableState (Map AsCacheKey AsCacheValue)]
+  [Trace.Invariant has% CompromisableState (Map AsCacheKey AsCacheValue)] in
 /-- The tokens stay valid when the trace grows. -/
 public
-theorem TokensForAsInputs_dyAsp_later (tr1 tr2: ProofTrace) (inps: List (Option (ASInput Bytes)))
+theorem TokensForAsInputs_dyAsp_mono (tr1 tr2: ProofTrace) (inps: List (Option (ASInput Bytes)))
   (tokens: List (Option DyAsToken)):
   tr1 ≤ tr2 →
   TreeSync.API.TokensForAsInputs (dyAsp tr1) inps tokens →
@@ -128,8 +128,8 @@ theorem TokensForAsInputs_dyAsp_later (tr1 tr2: ProofTrace) (inps: List (Option 
   have := h li hli
   split at this <;> grind
 
-grind_pattern TokensForAsInputs_dyAsp_later => tr1 ≤ tr2, TreeSync.API.TokensForAsInputs (dyAsp tr1) inps tokens
-grind_pattern [grind_later] TokensForAsInputs_dyAsp_later => tr1 ≤ tr2, TreeSync.API.TokensForAsInputs (dyAsp tr1) inps tokens
+grind_pattern TokensForAsInputs_dyAsp_mono => tr1 ≤ tr2, TreeSync.API.TokensForAsInputs (dyAsp tr1) inps tokens
+grind_pattern [grind_mono] TokensForAsInputs_dyAsp_mono => tr1 ≤ tr2, TreeSync.API.TokensForAsInputs (dyAsp tr1) inps tokens
 
 /--
 Port of `get_tokens_for_proof`.
@@ -181,10 +181,10 @@ section Sign
 
 open PersistentLocalState
 
-variable [ProofTraceTypes.Has Random.ProofEntryT] [TraceInvariant.Has Random.ProofEntryT]
-variable [BytesInvariants.Has DY.Random.invariants]
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT TreeSyncSignatureKeyState)]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT TreeSyncSignatureKeyState)]
+variable [ProofTrace has% Random] [Trace.Invariant has% Random]
+variable [Bytes.Invariants has% DY.Random]
+variable [ProofTrace has% CompromisableState TreeSyncSignatureKeyState]
+variable [Trace.Invariant has% CompromisableState TreeSyncSignatureKeyState]
 variable [SignWithLabelPred.Has (leafNodeSignPred tkt)]
 
 /--
@@ -197,11 +197,11 @@ theorem authenticateLeafNodeDataFromKeyPackage.proof (p: Participant) (siPrivate
   HoareTriple
     (authenticateLeafNodeDataFromKeyPackage p siPrivate lnData)
     (fun tr =>
-      (LeafNodeData.mf tkt).wf (Bytes.Publishable · tr) lnData ∧
+      (LeafNodeData.mf tkt).Wf (Bytes.Publishable · tr) lnData ∧
       LeafNodeHasEvent p tr.erase { data := lnData, groupId := StaticOption.mk MlsBytes.empty, leafIndex := StaticOption.mk 0 }
     )
     (fun ln tr =>
-      (LeafNode.mf tkt).wf (Bytes.Publishable · tr) ln ∧
+      (LeafNode.mf tkt).Wf (Bytes.Publishable · tr) ln ∧
       ln.data = lnData
     )
 := by
@@ -227,14 +227,14 @@ theorem authenticateLeafNodeDataFromUpdate.proof (p: Participant) (siPrivate: Na
   HoareTriple
     (authenticateLeafNodeDataFromUpdate p siPrivate lnData groupId leafIndex)
     (fun tr =>
-      (LeafNodeData.mf tkt).wf (Bytes.Publishable · tr) lnData ∧
+      (LeafNodeData.mf tkt).Wf (Bytes.Publishable · tr) lnData ∧
       groupId.val.Publishable tr ∧
       LeafNodeHasEvent p tr.erase { data := lnData, groupId := StaticOption.mk groupId, leafIndex := StaticOption.mk leafIndex } ∧
       TreeHasEvent p tr.erase groupId leafIndex.toNat
         ⟨0, (ChildSiblingView.leaf (some { data := lnData, signature := MlsBytes.empty }) leafIndex.toNat).pack⟩
     )
     (fun ln tr =>
-      (LeafNode.mf tkt).wf (Bytes.Publishable · tr) ln ∧
+      (LeafNode.mf tkt).Wf (Bytes.Publishable · tr) ln ∧
       ln.data = lnData
     )
 := by
@@ -261,8 +261,8 @@ section Events
 section LeafNode
 
 variable [ProtocolEvent.EventInv (LeafNodeSignedEvent tkt)]
-variable [ProofTraceTypes.Has (ProtocolEvent.ProofEntryT (LeafNodeSignedEvent tkt))]
-variable [TraceInvariant.Has (ProtocolEvent.ProofEntryT (LeafNodeSignedEvent tkt))]
+variable [ProofTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
+variable [Trace.Invariant has% ProtocolEvent (LeafNodeSignedEvent tkt)]
 
 /-- Port of `trigger_leaf_node_event_proof`. -/
 @[instance]
@@ -270,7 +270,7 @@ public
 theorem triggerLeafNodeEvent.proof (p: Participant) (lnTbs: LeafNodeTBS Bytes tkt):
   HoareTriple
     (triggerLeafNodeEvent p lnTbs)
-    (fun tr => ProtocolEvent.EventInv.invariant tr ({ prin := p, lnTbs }: LeafNodeSignedEvent tkt))
+    (fun tr => ProtocolEvent.EventInv.Invariant tr ({ prin := p, lnTbs }: LeafNodeSignedEvent tkt))
     (fun _ tr => LeafNodeHasEvent p tr.erase lnTbs)
 := by
   exact ProtocolEvent.logEvent.proof ({ prin := p, lnTbs }: LeafNodeSignedEvent tkt)
@@ -280,8 +280,8 @@ end LeafNode
 section Tree
 
 variable [ProtocolEvent.EventInv (GroupHasTreeEvent tkt)]
-variable [ProofTraceTypes.Has (ProtocolEvent.ProofEntryT (GroupHasTreeEvent tkt))]
-variable [TraceInvariant.Has (ProtocolEvent.ProofEntryT (GroupHasTreeEvent tkt))]
+variable [ProofTrace has% ProtocolEvent (GroupHasTreeEvent tkt)]
+variable [Trace.Invariant has% ProtocolEvent (GroupHasTreeEvent tkt)]
 
 /-- Port of `trigger_tree_event_proof`. -/
 @[instance]
@@ -290,7 +290,7 @@ theorem triggerTreeEvent.proof (p: Participant) (groupId: MlsBytes Bytes) (authe
   (t: OneTreeSync Bytes tkt):
   HoareTriple
     (triggerTreeEvent p groupId authentifierLeafIndex t)
-    (fun tr => TreeEventPre tr ProtocolEvent.EventInv.invariant p groupId authentifierLeafIndex t)
+    (fun tr => TreeEventPre tr ProtocolEvent.EventInv.Invariant p groupId authentifierLeafIndex t)
     (fun _ tr => TreeHasEvent p tr.erase groupId authentifierLeafIndex t)
 := by
   unfold triggerTreeEvent
@@ -305,7 +305,7 @@ theorem triggerTreeListEvent.proof (p: Participant) (groupId: MlsBytes Bytes) (a
   (tl: TreeSyncList Bytes tkt):
   HoareTriple
     (triggerTreeListEvent p groupId authentifierLeafIndex tl)
-    (fun tr => ∀ t ∈ tl, TreeEventPre tr ProtocolEvent.EventInv.invariant p groupId authentifierLeafIndex t)
+    (fun tr => ∀ t ∈ tl, TreeEventPre tr ProtocolEvent.EventInv.Invariant p groupId authentifierLeafIndex t)
     (fun _ tr => TreeListHasEvent p tr.erase groupId authentifierLeafIndex tl)
 := by
   induction tl with
@@ -322,11 +322,11 @@ theorem triggerTreeListEvent.proof (p: Participant) (groupId: MlsBytes Bytes) (a
 end Tree
 
 variable [ProtocolEvent.EventInv (LeafNodeSignedEvent tkt)]
-variable [ProofTraceTypes.Has (ProtocolEvent.ProofEntryT (LeafNodeSignedEvent tkt))]
-variable [TraceInvariant.Has (ProtocolEvent.ProofEntryT (LeafNodeSignedEvent tkt))]
+variable [ProofTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
+variable [Trace.Invariant has% ProtocolEvent (LeafNodeSignedEvent tkt)]
 variable [ProtocolEvent.EventInv (GroupHasTreeEvent tkt)]
-variable [ProofTraceTypes.Has (ProtocolEvent.ProofEntryT (GroupHasTreeEvent tkt))]
-variable [TraceInvariant.Has (ProtocolEvent.ProofEntryT (GroupHasTreeEvent tkt))]
+variable [ProofTrace has% ProtocolEvent (GroupHasTreeEvent tkt)]
+variable [Trace.Invariant has% ProtocolEvent (GroupHasTreeEvent tkt)]
 
 /--
 `ExternalPathHasEventPre`, with the event invariants of the protocol, on all the traces extending `tr`:
@@ -340,15 +340,15 @@ def ExternalPathHasEventPreLater {l: Nat} (tr: ProofTrace) (prin: Participant)
   (t: TreeSync Bytes tkt l) (li: Nat) (p: ExternalPathSync Bytes tkt l) (groupId: MlsBytes Bytes): Prop
 :=
   ∀ tr', tr ≤ tr' →
-    ExternalPathHasEventPre ProtocolEvent.EventInv.invariant ProtocolEvent.EventInv.invariant tr' prin t li p groupId
+    ExternalPathHasEventPre ProtocolEvent.EventInv.Invariant ProtocolEvent.EventInv.Invariant tr' prin t li p groupId
 
-omit [TraceInvariant] [HasTreeSyncExecTrace tkt] [ProofTraceTypes.Has (ProtocolEvent.ProofEntryT (LeafNodeSignedEvent tkt))]
-  [TraceInvariant.Has (ProtocolEvent.ProofEntryT (LeafNodeSignedEvent tkt))]
-  [ProofTraceTypes.Has (ProtocolEvent.ProofEntryT (GroupHasTreeEvent tkt))]
-  [TraceInvariant.Has (ProtocolEvent.ProofEntryT (GroupHasTreeEvent tkt))] in
+omit [Trace.Invariant.Def] [HasTreeSyncExecTrace tkt] [ProofTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
+  [Trace.Invariant has% ProtocolEvent (LeafNodeSignedEvent tkt)]
+  [ProofTrace has% ProtocolEvent (GroupHasTreeEvent tkt)]
+  [Trace.Invariant has% ProtocolEvent (GroupHasTreeEvent tkt)] in
 /-- `ExternalPathHasEventPreLater` stays true when the trace grows. -/
 public
-theorem ExternalPathHasEventPreLater_later {l: Nat} (tr1 tr2: ProofTrace) (prin: Participant)
+theorem ExternalPathHasEventPreLater.mono {l: Nat} (tr1 tr2: ProofTrace) (prin: Participant)
   (t: TreeSync Bytes tkt l) (li: Nat) (p: ExternalPathSync Bytes tkt l) (groupId: MlsBytes Bytes)
   : tr1 ≤ tr2 →
     ExternalPathHasEventPreLater tr1 prin t li p groupId →
@@ -356,8 +356,8 @@ theorem ExternalPathHasEventPreLater_later {l: Nat} (tr1 tr2: ProofTrace) (prin:
 := by
   grind [ExternalPathHasEventPreLater, Trace.le_trans]
 
-grind_pattern ExternalPathHasEventPreLater_later => tr1 ≤ tr2, ExternalPathHasEventPreLater tr1 prin t li p groupId
-grind_pattern [grind_later] ExternalPathHasEventPreLater_later =>
+grind_pattern ExternalPathHasEventPreLater.mono => tr1 ≤ tr2, ExternalPathHasEventPreLater tr1 prin t li p groupId
+grind_pattern [grind_mono] ExternalPathHasEventPreLater.mono =>
   tr1 ≤ tr2,
   ExternalPathHasEventPreLater tr1 prin t li p groupId
 
@@ -419,20 +419,20 @@ The fields are scoped instances in the namespace `MLS.TreeSync`; the top-level p
 (`instance: HasTreesyncInvariants tkt where`).
 -/
 public
-class HasTreesyncInvariants [TraceInvariant] [HasTreeSyncExecTrace tkt] where
-  [proofTrace0: ProofTraceTypes.Has Random.ProofEntryT]
-  [traceInv0: TraceInvariant.Has Random.ProofEntryT]
-  [bytesInv0: BytesInvariants.Has DY.Random.invariants]
-  [proofTrace1: ProofTraceTypes.Has (CompromisableState.ProofEntryT TreeSyncSignatureKeyState)]
-  [traceInv1: TraceInvariant.Has (CompromisableState.ProofEntryT TreeSyncSignatureKeyState)]
-  [proofTrace2: ProofTraceTypes.Has (CompromisableState.ProofEntryT (TreeSyncPublicState tkt))]
-  [traceInv2: TraceInvariant.Has (CompromisableState.ProofEntryT (TreeSyncPublicState tkt))]
-  [proofTrace3: ProofTraceTypes.Has (CompromisableState.ProofEntryT (Map AsCacheKey AsCacheValue))]
-  [traceInv3: TraceInvariant.Has (CompromisableState.ProofEntryT (Map AsCacheKey AsCacheValue))]
-  [proofTrace4: ProofTraceTypes.Has (CompromisableState.ProofEntryT (Map GroupManagerKey GroupManagerValue))]
-  [traceInv4: TraceInvariant.Has (CompromisableState.ProofEntryT (Map GroupManagerKey GroupManagerValue))]
-  [proofTrace5: ProofTraceTypes.Has (CompromisableState.ProofEntryT (Map (KeyPackage Bytes tkt) KeyPackageManagerValue))]
-  [traceInv5: TraceInvariant.Has (CompromisableState.ProofEntryT (Map (KeyPackage Bytes tkt) KeyPackageManagerValue))]
+class HasTreesyncInvariants [Trace.Invariant.Def] [HasTreeSyncExecTrace tkt] where
+  [proofTrace0: ProofTrace has% Random]
+  [traceInv0: Trace.Invariant has% Random]
+  [bytesInv0: Bytes.Invariants has% DY.Random]
+  [proofTrace1: ProofTrace has% CompromisableState TreeSyncSignatureKeyState]
+  [traceInv1: Trace.Invariant has% CompromisableState TreeSyncSignatureKeyState]
+  [proofTrace2: ProofTrace has% CompromisableState (TreeSyncPublicState tkt)]
+  [traceInv2: Trace.Invariant has% CompromisableState (TreeSyncPublicState tkt)]
+  [proofTrace3: ProofTrace has% CompromisableState (Map AsCacheKey AsCacheValue)]
+  [traceInv3: Trace.Invariant has% CompromisableState (Map AsCacheKey AsCacheValue)]
+  [proofTrace4: ProofTrace has% CompromisableState (Map GroupManagerKey GroupManagerValue)]
+  [traceInv4: Trace.Invariant has% CompromisableState (Map GroupManagerKey GroupManagerValue)]
+  [proofTrace5: ProofTrace has% CompromisableState (Map (KeyPackage Bytes tkt) KeyPackageManagerValue)]
+  [traceInv5: Trace.Invariant has% CompromisableState (Map (KeyPackage Bytes tkt) KeyPackageManagerValue)]
   [leafNodeTbs: SignWithLabelPred.Has (leafNodeSignPred tkt)]
 
 attribute [reducible, scoped instance] HasTreesyncInvariants.proofTrace0

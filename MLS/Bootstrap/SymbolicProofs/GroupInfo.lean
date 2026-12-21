@@ -25,7 +25,7 @@ Port-specific differences:
   here, they have the same position (`hpos`).
 - Lemmas about functions returning a `Result` take the result and the success hypothesis
   (MLS*'s `match … with | Success … -> … | _ -> True`).
-- DY*'s `is_corrupt tr (signature_key_label …)` is `(signatureKeyLabel …).isCorrupt tr.erase`.
+- DY*'s `is_corrupt tr (signature_key_label …)` is `(signatureKeyLabel …).IsCorrupt tr.erase`.
 -/
 
 namespace MLS.Bootstrap
@@ -43,8 +43,8 @@ def groupInfoLabel: String := "GroupInfoTBS"
 
 section Predicates
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [ProofTraceTypes]
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT IAmInGroup)]
+variable [HasSymbolicBytes] [ExecTrace.Def] [ProofTrace.Def]
+variable [ExecTrace has% ProtocolEvent IAmInGroup]
 
 /-- Port of `group_info_sign_pred_aux_with_witness`. -/
 @[expose]
@@ -69,10 +69,10 @@ def GroupInfoSignPredAux (tr: ExecTrace) (inviterId: Participant) (groupContext:
     inviterEv.prin = inviterId ∧
     tr.EventLogged inviterEv
 
-omit [ProofTraceTypes] in
+omit [ProofTrace.Def] in
 /-- `group_info_sign_pred_aux` stays true when the trace grows (MLS* uses an SMT pattern). -/
 public
-theorem GroupInfoSignPredAux_le (tr1 tr2: ExecTrace) (inviterId: Participant) (groupContext: GroupContext Bytes)
+theorem GroupInfoSignPredAux.mono (tr1 tr2: ExecTrace) (inviterId: Participant) (groupContext: GroupContext Bytes)
   (confirmationTag: Bytes)
   : tr1 ≤ tr2 →
     GroupInfoSignPredAux tr1 inviterId groupContext confirmationTag →
@@ -80,8 +80,8 @@ theorem GroupInfoSignPredAux_le (tr1 tr2: ExecTrace) (inviterId: Participant) (g
 := by
   grind [GroupInfoSignPredAux]
 
-grind_pattern GroupInfoSignPredAux_le => tr1 ≤ tr2, GroupInfoSignPredAux tr1 inviterId groupContext confirmationTag
-grind_pattern [grind_later] GroupInfoSignPredAux_le =>
+grind_pattern GroupInfoSignPredAux.mono => tr1 ≤ tr2, GroupInfoSignPredAux tr1 inviterId groupContext confirmationTag
+grind_pattern [grind_mono] GroupInfoSignPredAux.mono =>
   tr1 ≤ tr2,
   GroupInfoSignPredAux tr1 inviterId groupContext confirmationTag
 
@@ -98,11 +98,11 @@ def GroupInfoTbsPred (skUsg: Usage) (groupInfoTbsBytes: Bytes) (tr: ProofTrace):
 /-- Port of `group_info_sign_pred` (with `group_info_tbs_tag_and_invariant`). -/
 public
 def groupInfoSignPred: SignWithLabelPred.Local ["GroupInfoTBS"] :=
-  .single { pred skUsg _vk groupInfoTbsBytes tr := GroupInfoTbsPred skUsg groupInfoTbsBytes tr }
+  .single { Pred skUsg _vk groupInfoTbsBytes tr := GroupInfoTbsPred skUsg groupInfoTbsBytes tr }
 
 /-- Port of the `pred_later` field of `group_info_sign_pred`. -/
 public
-theorem groupInfoSignPredProof [BytesInvariants]: SignWithLabelPred.LocalProof groupInfoSignPred :=
+theorem groupInfoSignPredProof [Bytes.Invariants.Def]: SignWithLabelPred.LocalProof groupInfoSignPred :=
   .single fun skUsg _vk groupInfoTbsBytes tr1 tr2 _ _ hle h => by
     change GroupInfoTbsPred skUsg groupInfoTbsBytes tr1 at h
     change GroupInfoTbsPred skUsg groupInfoTbsBytes tr2
@@ -123,10 +123,10 @@ end Predicates
 section Proofs
 
 variable [HasSymbolicInvariants]
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT IAmInGroup)]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% ProtocolEvent IAmInGroup]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 
-omit [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT IAmInGroup)] in
+omit [ExecTrace has% ProtocolEvent IAmInGroup] in
 /--
 Port of `get_signer_verification_key_proof`.
 The postcondition also states that `vk` is the signature key of the inviter's leaf node,
@@ -171,10 +171,10 @@ theorem signWelcomeGroupInfo_proof (tr: ProofTrace) (me: Participant) (sk: Bytes
   (h: signWelcomeGroupInfo sk groupInfoTbs rand = .success groupInfo)
   (hpred: GroupInfoSignPredAux tr.erase me groupInfoTbs.groupContext groupInfoTbs.confirmationTag.val)
   (hsk: IsSignatureKeySk tr me sk)
-  (htbs: GroupInfoTBS.mf.wf (Bytes.Publishable · tr) groupInfoTbs)
+  (htbs: GroupInfoTBS.mf.Wf (Bytes.Publishable · tr) groupInfoTbs)
   (hrand: rand.Invariant tr) (hrandUsg: rand.HasUsage Usage.sigNonce tr)
-  (hflow: (sk.label tr).canFlow (rand.label tr) tr.erase):
-  GroupInfo.mf.wf (Bytes.Publishable · tr) groupInfo
+  (hflow: (sk.label tr).CanFlow (rand.label tr) tr.erase):
+  GroupInfo.mf.Wf (Bytes.Publishable · tr) groupInfo
 := by
   simp only [signWelcomeGroupInfo, Result.bind_eq_success, mkMlsBytes_eq_success, Result.pure_eq_success] at h
   obtain ⟨signature, hsign, signature', rfl, rfl⟩ := h
@@ -183,7 +183,7 @@ theorem signWelcomeGroupInfo_proof (tr: ProofTrace) (me: Participant) (sk: Bytes
     hsk.1 hrand htbs'.1 hsk.2.2 hrandUsg hflow (by simp)
     (Or.inl ((groupInfoTbsPred_serializeNE _ _ _).2 hpred))
   rw [GroupInfo.mf.wf_eq]
-  grind [Bytes.Publishable, canFlowTrans]
+  grind [Bytes.Publishable, Label.canFlow_trans]
 
 /--
 Port of `verify_welcome_group_info_proof`.
@@ -195,11 +195,11 @@ public
 theorem verifyWelcomeGroupInfo_proof (tr: ProofTrace) (inviterId: Participant) (vk: Bytes) (groupInfo: GroupInfo Bytes)
   (joinerSecret: Bytes) (psks: List (PreSharedKeyId Bytes × Bytes)) (keyscheduleSt: TreeKEMKeyscheduleState Bytes)
   (hverif: verifyWelcomeGroupInfo vk groupInfo = true)
-  (hwf: GroupInfo.mf.wf (Bytes.Invariant · tr) groupInfo)
+  (hwf: GroupInfo.mf.Wf (Bytes.Invariant · tr) groupInfo)
   (hvk: IsSignatureKeyVk tr inviterId vk)
   (hauth: TreekemKeyscheduleStateAuthStrong keyscheduleSt joinerSecret psks groupInfo.tbs.groupContext)
   (htag: groupInfo.tbs.confirmationTag.val = keyscheduleSt.epochKeys.confirmationTag):
-  (signatureKeyLabel inviterId vk).isCorrupt tr.erase ∨
+  (signatureKeyLabel inviterId vk).IsCorrupt tr.erase ∨
   InviterHasSameEventAsMe tr.erase inviterId groupInfo.tbs.groupContext psks keyscheduleSt
 := by
   rw [GroupInfo.mf.wf_eq] at hwf
@@ -213,7 +213,7 @@ theorem verifyWelcomeGroupInfo_proof (tr: ProofTrace) (inviterId: Participant) (
     refine ⟨inviterEv, ?_⟩
     grind [HasSameEventAsMe]
   · left
-    rw [canFlowPubEqIsCorrupt, ← hvk.2.1]
+    rw [Label.isCorrupt_eq_canFlow_pub, ← hvk.2.1]
     exact hpub
 
 end Proofs

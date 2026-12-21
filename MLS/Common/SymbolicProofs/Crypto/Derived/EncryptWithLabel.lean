@@ -11,7 +11,7 @@ and lemmas on `encryptWithLabel` and `decryptWithLabel`.
 
 Local EncryptWithLabel predicates for the labels `labels` are `EncryptWithLabelPred.Local labels`, e.g.
   `def myPred: EncryptWithLabelPred.Local ["UpdatePathNode"] := .single { pred := ... }`
-and are combined with `#combine into EncryptWithLabelPred, EncryptWithLabelPredProof from ...`.
+and are combined with `#combine into EncryptWithLabelPred, EncryptWithLabelPred.Lawful from ...`.
 As for ExpandWithLabel, the HPKE usage tag of the key (e.g. `"MLS.NodeHpkeKey"`) is a parameter:
 the local HPKE predicate defined by local EncryptWithLabel predicates `l` is `EncryptWithLabelPred.toHpkePred tag l`,
 to be combined into `HpkePred`, and `EncryptWithLabelPred.Has.ofToHpkePred` derives `EncryptWithLabelPred.Has tag l`.
@@ -19,7 +19,7 @@ to be combined into `HpkePred`, and `EncryptWithLabelPred.Has.ofToHpkePred` deri
 Port-specific differences:
 - The tags are the labels without the prefix `"MLS 1.0 "` (see `parseWithMlsLabel`).
 - MLS*'s `has_mls_encryptwithlabel_pred` contains `has_hpke_invariants`;
-  here, the theorems take HPKE's instances `KdfExpandUsage.Has HPKE.kdfExpandUsage` and `AeadPred.Has HPKE.aeadPred`.
+  here, the theorems take HPKE's instances `KdfExpandUsage has% HPKE` and `AeadPred has% HPKE`.
 -/
 
 namespace MLS
@@ -30,18 +30,18 @@ open Comparse
 
 section Local
 
-variable [BytesFunctor] [ExecTraceTypes] [ProofTraceTypes]
+variable [Bytes.Def] [ExecTrace.Def] [ProofTrace.Def]
 
-/-- Port of `encryptwithlabel_crypto_pred` (without `pred_later`, see `EncryptWithLabelPred.Later`). -/
+/-- Port of `encryptwithlabel_crypto_pred` (without `pred_later`, see `EncryptWithLabelPred.Mono`). -/
 public
 structure EncryptWithLabelPred where
-  pred: [BytesWellFormed] → [GetUsage] → [GetLabel] → (keyUsgData msg context: Bytes) → ProofTrace → Prop
+  pred: [Bytes.WellFormed.Def] → [Bytes.usage.Def] → [Bytes.label.Def] → (keyUsgData msg context: Bytes) → ProofTrace → Prop
 
 /-- Port of the `pred_later` field of `encryptwithlabel_crypto_pred`. -/
 @[expose, reducible]
 public
-def EncryptWithLabelPred.Later [BytesInvariants] (lpred: EncryptWithLabelPred): Prop :=
-  [BytesWellFormedLater] → [GetUsageLater] → [GetLabelLater] →
+def EncryptWithLabelPred.Mono [Bytes.Invariants.Def] (lpred: EncryptWithLabelPred): Prop :=
+  [Bytes.WellFormed.mono.Proof] → [Bytes.usage.mono.Proof] → [Bytes.label.mono.Proof] →
   ∀ keyUsgData msg context tr1 tr2,
     msg.WellFormed tr1 →
     context.WellFormed tr1 →
@@ -55,20 +55,20 @@ abbrev EncryptWithLabelPred.Local (labels: List String) := Locals (fun _: String
 
 /-- Local EncryptWithLabel predicates stay true when the trace grows. -/
 public
-abbrev EncryptWithLabelPred.LocalProof [BytesInvariants] {labels: List String} (l: EncryptWithLabelPred.Local labels): Prop :=
-  l.All (fun _ lpred => lpred.Later)
+abbrev EncryptWithLabelPred.LocalProof [Bytes.Invariants.Def] {labels: List String} (l: EncryptWithLabelPred.Local labels): Prop :=
+  l.All (fun _ lpred => lpred.Mono)
 
 public
 theorem EncryptWithLabelPred.LocalProof.single
-  [BytesInvariants] {label: String} {lpred: EncryptWithLabelPred}
-  : lpred.Later →
+  [Bytes.Invariants.Def] {label: String} {lpred: EncryptWithLabelPred}
+  : lpred.Mono →
     EncryptWithLabelPred.LocalProof (Locals.single (tag := label) lpred)
 :=
-  Locals.All.single (prop := fun _ lpred => EncryptWithLabelPred.Later lpred)
+  Locals.All.single (prop := fun _ lpred => EncryptWithLabelPred.Mono lpred)
 
 public
 theorem EncryptWithLabelPred.LocalProof.combine
-  [BytesInvariants] {n: Nat} (ls: Fin n → (labels: List String) × EncryptWithLabelPred.Local labels)
+  [Bytes.Invariants.Def] {n: Nat} (ls: Fin n → (labels: List String) × EncryptWithLabelPred.Local labels)
   : (∀ id, EncryptWithLabelPred.LocalProof (ls id).2) →
     EncryptWithLabelPred.LocalProof (Locals.combine ls)
 :=
@@ -128,7 +128,7 @@ end Code
 
 section SplitPredicate
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [ProofTraceTypes]
+variable [HasSymbolicBytes] [ExecTrace.Def] [ProofTrace.Def]
 
 /-- Port of `split_encryptwithlabel_crypto_pred_params`. -/
 @[expose, reducible]
@@ -152,10 +152,10 @@ def EncryptWithLabelPred.splitParams: SplitFunction.Params where
 @[reducible]
 public
 def EncryptWithLabelPred.applyGlobal (hpred: HpkePred) (x: EncryptWithLabelPred.splitParams.Input): Prop :=
-  @HpkePred.pred _ _ _ hpred x.1.wf x.1.usage x.1.label x.2.1 x.2.2.1 x.2.2.2.1 x.2.2.2.2.1 x.2.2.2.2.2
+  @HpkePred.Pred _ _ _ hpred x.1.wf x.1.usage x.1.label x.2.1 x.2.2.1 x.2.2.2.1 x.2.2.2.2.1 x.2.2.2.2.2
 
 theorem EncryptWithLabelPred.splitParams_decode
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (usage: String × Bytes) (msg info ad: Bytes) (tr: ProofTrace) (label: String) (encryptContext: EncryptContext Bytes)
   : parseWithMlsLabel EncryptContext.mf EncryptContext.label info = some (label, encryptContext) →
     EncryptWithLabelPred.splitParams.decode (⟨⟩, usage, msg, info, ad, tr) = some (label, (⟨⟩, usage.2, msg, encryptContext.context.val, tr))
@@ -166,7 +166,7 @@ theorem EncryptWithLabelPred.splitParams_decode
 /-- The local EncryptWithLabel predicate for the label `label`. -/
 public
 abbrev EncryptWithLabelPred.Local.pred {labels: List String} (l: EncryptWithLabelPred.Local labels)
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (label: String) (keyUsgData msg context: Bytes) (tr: ProofTrace)
   : Prop
 :=
@@ -175,7 +175,7 @@ abbrev EncryptWithLabelPred.Local.pred {labels: List String} (l: EncryptWithLabe
 public
 theorem EncryptWithLabelPred.Local.pred_single
   {label: String} (lpred: EncryptWithLabelPred)
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (keyUsgData msg context: Bytes) (tr: ProofTrace)
   : EncryptWithLabelPred.Local.pred (Locals.single (tag := label) lpred) label keyUsgData msg context tr =
     lpred.pred keyUsgData msg context tr
@@ -186,13 +186,13 @@ theorem EncryptWithLabelPred.Local.pred_single
 @[instance_reducible]
 public
 def EncryptWithLabelPred.ofLocal {labels: List String} (l: EncryptWithLabelPred.Local labels): HpkePred where
-  pred usage msg info ad tr := Params.Locals.toFun EncryptWithLabelPred.splitParams l (⟨⟩, usage, msg, info, ad, tr)
+  Pred usage msg info ad tr := Params.Locals.toFun EncryptWithLabelPred.splitParams l (⟨⟩, usage, msg, info, ad, tr)
 
 theorem EncryptWithLabelPred.ofLocal_pred
   {labels: List String} (l: EncryptWithLabelPred.Local labels)
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (usage: String × Bytes) (msg info ad: Bytes) (tr: ProofTrace)
-  : HpkePred.pred (self := EncryptWithLabelPred.ofLocal l) usage msg info ad tr =
+  : HpkePred.Pred (self := EncryptWithLabelPred.ofLocal l) usage msg info ad tr =
     Params.Locals.toFun EncryptWithLabelPred.splitParams l (⟨⟩, usage, msg, info, ad, tr)
 := rfl
 
@@ -235,11 +235,11 @@ theorem EncryptWithLabelPred.Has.ofToHpkePred
 public
 theorem EncryptWithLabelPred.Has.hpkePred_eq
   [HpkePred] {labels: List String} (l: EncryptWithLabelPred.Local labels) (tag: String) [h: EncryptWithLabelPred.Has tag l]
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (keyUsgData msg: Bytes) (label: String) (encryptContext: EncryptContext Bytes) (ad: Bytes) (tr: ProofTrace)
   : encryptContext.label.val.val = "MLS 1.0 " ++ label →
     label ∈ labels →
-    HpkePred.pred (tag, keyUsgData) msg (serializeNE EncryptContext.mf encryptContext) ad tr =
+    HpkePred.Pred (tag, keyUsgData) msg (serializeNE EncryptContext.mf encryptContext) ad tr =
     l.pred label keyUsgData msg encryptContext.context.val tr
 := by
   intro h_label h_mem
@@ -253,16 +253,16 @@ end SplitPredicate
 
 section LaterProofs
 
--- Not `[HasSymbolicInvariants]`: the top level uses these lemmas to build its `BytesInvariantsProofs`.
-variable [HasSymbolicBytes] [ExecTraceTypes] [ProofTraceTypes] [BytesInvariants]
-variable [BytesInvariants.Has DY.Literal.invariants] [BytesInvariants.Has DY.Concat.invariants]
+-- Not `[HasSymbolicInvariants]`: the top level uses these lemmas to build its `Bytes.Invariants.Lawful`.
+variable [HasSymbolicBytes] [ExecTrace.Def] [ProofTrace.Def] [Bytes.Invariants.Def]
+variable [Bytes.Invariants has% DY.Literal] [Bytes.Invariants has% DY.Concat]
 
 /-- Port of `mk_global_hpke_mls_pred_later`. -/
 public
-theorem EncryptWithLabelPred.ofLocal_later
+theorem EncryptWithLabelPred.ofLocal_mono
   {labels: List String} (l: EncryptWithLabelPred.Local labels)
   : EncryptWithLabelPred.LocalProof l →
-    (EncryptWithLabelPred.ofLocal l).Later
+    (EncryptWithLabelPred.ofLocal l).Mono
 := by
   intro h _ _ _ usage msg info ad tr1 tr2 h_msg h_info _ h_le
   rw [EncryptWithLabelPred.ofLocal_pred, EncryptWithLabelPred.ofLocal_pred]
@@ -286,7 +286,7 @@ theorem EncryptWithLabelPred.LocalProof.toHpkePred
   : EncryptWithLabelPred.LocalProof l →
     HpkePred.LocalProof (EncryptWithLabelPred.toHpkePred tag l)
 := fun h =>
-  HpkePred.LocalProof.single (EncryptWithLabelPred.ofLocal_later l h)
+  HpkePred.LocalProof.single (EncryptWithLabelPred.ofLocal_mono l h)
 
 end LaterProofs
 
@@ -297,7 +297,7 @@ variable [HasSymbolicInvariants]
 /-- Port of `bytes_invariant_encrypt_with_label`. -/
 public
 theorem encryptWithLabel.Invariant
-  [BytesInvariantsProofs] [KdfExpand.KdfExpandUsage.Has HPKE.kdfExpandUsage] [Aead.AeadPred.Has HPKE.aeadPred]
+  [Bytes.Invariants.Lawful] [KdfExpand.KdfExpandUsage has% HPKE] [Aead.AeadPred has% HPKE]
   {labels: List String} (l: EncryptWithLabelPred.Local labels) (tag: String) [EncryptWithLabelPred.Has tag l]
   (keyUsgData: Bytes) (tr: ProofTrace)
   (pkR: Bytes) (label: String) (context plaintext entropy: Bytes) (enc ciphertext: Bytes)
@@ -306,15 +306,15 @@ theorem encryptWithLabel.Invariant
     entropy.Invariant tr →
     context.Invariant tr →
     plaintext.Invariant tr →
-    (plaintext.label tr).canFlow (entropy.label tr) tr.erase →
-    (entropy.label tr).canFlow (pkR.hpkeSkLabel tr) tr.erase →
+    (plaintext.label tr).CanFlow (entropy.label tr) tr.erase →
+    (entropy.label tr).CanFlow (pkR.hpkeSkLabel tr) tr.erase →
     entropy.HasUsage (mkHpkeEntropyUsage (tag, keyUsgData)) tr →
     (
       (
         pkR.HpkeSkHasUsage (mkHpkeSkUsage (tag, keyUsgData)) tr ∧
         l.pred label keyUsgData plaintext context tr
       ) ∨ (
-        (entropy.label tr).canFlow Label.pub tr.erase
+        (entropy.label tr).CanFlow Label.pub tr.erase
       )
     ) →
     label ∈ labels →
@@ -325,14 +325,14 @@ theorem encryptWithLabel.Invariant
   have h_info := (pred_serializeNE_iff EncryptContext.mf (Bytes.Invariant · tr) encryptContext).2 (by simpa using h_context)
   have h_ad := BytesCompatiblePred.pred_empty (pred := (Bytes.Publishable · tr))
   have := EncryptWithLabelPred.Has.hpkePred_eq l tag keyUsgData plaintext label encryptContext BytesLike.empty tr h_mlsLabel h_label
-  have := hpkeEnc.Invariant tr pkR entropy plaintext _ _ (tag, keyUsgData) h_pk h_entropy h_plaintext h_info h_ad
+  have := hpkeEnc.invariant tr pkR entropy plaintext _ _ (tag, keyUsgData) h_pk h_entropy h_plaintext h_info h_ad
     h_msgFlow h_entropyFlow h_entropyUsg (by grind)
   grind
 
 /-- Port of `bytes_invariant_decrypt_with_label`. -/
 public
 theorem decryptWithLabel.Invariant
-  [KdfExpand.KdfExpandUsage.Has HPKE.kdfExpandUsage] [Aead.AeadPred.Has HPKE.aeadPred]
+  [KdfExpand.KdfExpandUsage has% HPKE] [Aead.AeadPred has% HPKE]
   {labels: List String} (l: EncryptWithLabelPred.Local labels) (tag: String) [EncryptWithLabelPred.Has tag l]
   (keyUsgData: Bytes) (tr: ProofTrace)
   (skR: Bytes) (label: String) (context enc ciphertext: Bytes) (plaintext: Bytes)
@@ -351,7 +351,7 @@ theorem decryptWithLabel.Invariant
   have h_info := (pred_serializeNE_iff EncryptContext.mf (Bytes.Invariant · tr) encryptContext).2 (by simpa using h_context)
   have h_ad := BytesCompatiblePred.pred_empty (pred := (Bytes.Invariant · tr))
   have := EncryptWithLabelPred.Has.hpkePred_eq l tag keyUsgData plaintext label encryptContext BytesLike.empty tr h_mlsLabel h_label
-  have := hpkeDec.Invariant tr skR enc ciphertext _ _ (tag, keyUsgData) plaintext h_dec h_sk h_skUsg h_enc h_ciphertext h_info h_ad
+  have := hpkeDec.invariant tr skR enc ciphertext _ _ (tag, keyUsgData) plaintext h_dec h_sk h_skUsg h_enc h_ciphertext h_info h_ad
   grind
 
 end Proofs
@@ -366,7 +366,7 @@ namespace DY.Meta.CombineMacro
 macro_rules
   | `(command| #combine_one $options* EncryptWithLabelPred $params* from $sources,*) => do
     let options := parseOptions options
-    let baseParams := #[← `(bracketedBinder| [DY.BytesFunctor]), ← `(bracketedBinder| [DY.ExecTraceTypes]), ← `(bracketedBinder| [DY.ProofTraceTypes])]
+    let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.ProofTrace.Def])]
     let params := if options.toplevel then params else baseParams ++ params
     return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine options.toplevel params sources.getElems {
       name := `encryptWithLabelPred
@@ -375,13 +375,13 @@ macro_rules
     }
 
 /--
-  `#combine into EncryptWithLabelPredProof from A, B` combines the proofs `A.encryptWithLabelPredProof`
+  `#combine into EncryptWithLabelPred.Lawful from A, B` combines the proofs `A.encryptWithLabelPredProof`
   and `B.encryptWithLabelPredProof` into `encryptWithLabelPredProof`.
 -/
 macro_rules
-  | `(command| #combine_one $options* EncryptWithLabelPredProof $params* from $sources,*) => do
+  | `(command| #combine_one $options* EncryptWithLabelPred.Lawful $params* from $sources,*) => do
     let options := parseOptions options
-    let baseParams := #[← `(bracketedBinder| [DY.BytesFunctor]), ← `(bracketedBinder| [DY.ExecTraceTypes]), ← `(bracketedBinder| [DY.ProofTraceTypes]), ← `(bracketedBinder| [DY.BytesInvariants])]
+    let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.ProofTrace.Def]), ← `(bracketedBinder| [DY.Bytes.Invariants.Def])]
     let params := if options.toplevel then params else baseParams ++ params
     return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkProofCombine options.toplevel params sources.getElems {
       name := `encryptWithLabelPredProof

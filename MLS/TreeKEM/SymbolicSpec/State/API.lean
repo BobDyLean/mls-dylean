@@ -13,7 +13,7 @@ while the secrets are stored in their own states (`MLS.TreeKEM.SymbolicSpec.Stat
 
 Port-specific differences:
 - The state is a DyLean local state, with its own trace entry type
-  (`PersistentLocalState.CompromisableState.ExecEntryT BareTreeSyncTreeKEMState`): it has no tag.
+  (`PersistentLocalState.CompromisableState.TracePart.Exec BareTreeSyncTreeKEMState`): it has no tag.
 - States are identified by handles instead of session identifiers.
 - The TreeSync part is a `TreeSyncPublicState` (MLS*'s `bare_treesync_state`), which contains the `TreeSyncState`.
 - `getTreesyncTreekemState` only checks what the Lean types need (the group identifier of the TreeSync state),
@@ -69,9 +69,9 @@ def g: BareTreeKEMState → Raw :=
       x.resumptionPskSid, x.epochAuthenticatorSid, x.confirmationTag, x.initSecretSid⟩
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end BareTreeKEMState
 
@@ -83,13 +83,13 @@ def BareTreeKEMState.mf: NonExtensibleMessageFormat Bytes BareTreeKEMState :=
       .prod (TreeKEM.mf levels) (.prod .unboundedNat (.prod .unboundedNat (.prod .unboundedNat (.prod .unboundedNat (.prod .unboundedNat
         (.prod .unboundedNat (.prod .unboundedNat (.prod .unboundedBytes .unboundedNat))))))))))
     BareTreeKEMState.f BareTreeKEMState.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_bare_treekem_state_is_well_formed`. -/
 @[simp]
 public
 theorem BareTreeKEMState.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: BareTreeKEMState):
-  BareTreeKEMState.mf.wf pred x = ((TreeKEM.mf x.levels).wf pred x.tree ∧ pred x.confirmationTag)
+  BareTreeKEMState.mf.Wf pred x = ((TreeKEM.mf x.levels).Wf pred x.tree ∧ pred x.confirmationTag)
 := by
   simp only [BareTreeKEMState.mf, NonExtensibleMessageFormat.isomorphic.wf_eq, BareTreeKEMState.g,
     NonExtensibleMessageFormat.sigma.wf_eq, NonExtensibleMessageFormat.prod.wf_eq,
@@ -121,9 +121,9 @@ def g: BareTreeSyncTreeKEMState → Raw :=
     (leafIndex, groupContext, mySignatureKeySid, treesync, treekem)
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end BareTreeSyncTreeKEMState
 
@@ -133,15 +133,15 @@ def BareTreeSyncTreeKEMState.mf: NonExtensibleMessageFormat Bytes BareTreeSyncTr
   .isomorphic
     (.prod .unboundedNat (.prod GroupContext.mf (.prod .unboundedNat (.prod (TreeSyncPublicState.mf tkt) BareTreeKEMState.mf))))
     BareTreeSyncTreeKEMState.f BareTreeSyncTreeKEMState.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_bare_treesync_treekem_state_is_well_formed`. -/
 @[simp]
 public
 theorem BareTreeSyncTreeKEMState.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: BareTreeSyncTreeKEMState):
-  BareTreeSyncTreeKEMState.mf.wf pred x = (
-    GroupContext.mf.wf pred x.groupContext ∧ (TreeSyncPublicState.mf tkt).wf pred x.treesync ∧
-    BareTreeKEMState.mf.wf pred x.treekem
+  BareTreeSyncTreeKEMState.mf.Wf pred x = (
+    GroupContext.mf.Wf pred x.groupContext ∧ (TreeSyncPublicState.mf tkt).Wf pred x.treesync ∧
+    BareTreeKEMState.mf.Wf pred x.treekem
   )
 := by
   simp only [BareTreeSyncTreeKEMState.mf, NonExtensibleMessageFormat.isomorphic.wf_eq, BareTreeSyncTreeKEMState.g,
@@ -149,8 +149,8 @@ theorem BareTreeSyncTreeKEMState.mf.wf_eq (pred: Bytes → Prop) [BytesCompatibl
 
 /-- Port of `local_state_treesync_treekem_state` (for its format). -/
 public
-instance BareTreeSyncTreeKEMState.ps: ParseableSerializeableNE BareTreeSyncTreeKEMState :=
-  .make BareTreeSyncTreeKEMState.mf
+instance BareTreeSyncTreeKEMState.ps: ParseableSerializableNonExtensible BareTreeSyncTreeKEMState :=
+  .mk BareTreeSyncTreeKEMState.mf
 
 /-- Port of `treesync_treekem_state`. -/
 public
@@ -161,10 +161,10 @@ structure TreeSyncTreeKEMState where
   treesync: TreeSyncState Bytes tkt DyAsToken groupContext.groupId
   treekem: TreeKEMState Bytes leafIndex
 
-variable [ExecTraceTypes]
-variable [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT TreeKEMNodeKeysState)]
-variable [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT TreeKEMEpochSecret)]
-variable [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT BareTreeSyncTreeKEMState)]
+variable [ExecTrace.Def]
+variable [ExecTrace has% PersistentLocalState.State TreeKEMNodeKeysState]
+variable [ExecTrace has% PersistentLocalState.State TreeKEMEpochSecret]
+variable [ExecTrace has% PersistentLocalState.State BareTreeSyncTreeKEMState]
 
 /-- Port of `store_treesync_treekem_state`. Returns the handle of the new state. -/
 public

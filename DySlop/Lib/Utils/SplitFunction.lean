@@ -453,7 +453,7 @@ def globalInstances (globalClassName ofLocalName hasClassName ofLocalHasName: Na
   ]
 
 meta
-def matchArms (sources: TSyntaxArray `combine_from) (mkArm: Ident → TSyntaxArray `term → MacroM Term): MacroM (Array (TSyntax ``Parser.Term.matchAlt)) := do
+def matchArms (sources: TSyntaxArray ``combine_from) (mkArm: Ident → TSyntaxArray `term → MacroM Term): MacroM (Array (TSyntax ``Parser.Term.matchAlt)) := do
   let mut arms := #[]
   for i in [:sources.size] do
     let `(combine_from| $nameSource:ident $argsSource* ) := sources[i]! | Macro.throwUnsupported
@@ -469,7 +469,7 @@ def sourceIdent (nameSource: Ident) (name: Name): Ident :=
 
 public meta
 def mkCombine
-  (toplevel: Bool) (params: TSyntaxArray ``Parser.Term.bracketedBinder) (sources: TSyntaxArray `combine_from)
+  (toplevel: Bool) (params: TSyntaxArray ``Parser.Term.bracketedBinder) (sources: TSyntaxArray ``combine_from)
   (config: Config)
   : MacroM (Array Command)
 := do
@@ -529,7 +529,7 @@ structure ProofConfig where
   /-- The commands generated with `+toplevel`, given the combination (e.g. `signPredProof`). -/
   mkTopLevel: Ident → MacroM (Array Command)
 
-/-- The usual top-level command: the global proof instance (e.g. `instance: SignPredProof := SignPred.LocalProof.toGlobal signPredProof`). -/
+/-- The usual top-level command: the global proof instance (e.g. `instance: SignPred.Lawful := SignPred.LocalProof.toGlobal signPredProof`). -/
 public meta
 def globalProofInstance (globalClassName toGlobalName: Name) (nameStx: Ident): MacroM (Array Command) := do
   let globalClassStx := mkIdent globalClassName
@@ -538,7 +538,7 @@ def globalProofInstance (globalClassName toGlobalName: Name) (nameStx: Ident): M
 
 public meta
 def mkProofCombine
-  (toplevel: Bool) (params: TSyntaxArray ``Parser.Term.bracketedBinder) (sources: TSyntaxArray `combine_from)
+  (toplevel: Bool) (params: TSyntaxArray ``Parser.Term.bracketedBinder) (sources: TSyntaxArray ``combine_from)
   (config: ProofConfig)
   : MacroM (Array Command)
 := do

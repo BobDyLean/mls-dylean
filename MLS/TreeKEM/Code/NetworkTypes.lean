@@ -25,14 +25,14 @@ def tkt: TreeKEMTypes Bytes where
 @[simp]
 public
 theorem tkt.mfLeafContent.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: (tkt (Bytes := Bytes)).LeafContent):
-  (tkt (Bytes := Bytes)).mfLeafContent.wf pred x = pred x.val
+  (tkt (Bytes := Bytes)).mfLeafContent.Wf pred x = pred x.val
 :=
   HpkePublicKey.mf.wf_eq pred x
 
 @[simp]
 public
 theorem tkt.mfNodeContent.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: (tkt (Bytes := Bytes)).NodeContent):
-  (tkt (Bytes := Bytes)).mfNodeContent.wf pred x = pred x.val
+  (tkt (Bytes := Bytes)).mfNodeContent.Wf pred x = pred x.val
 :=
   HpkePublicKey.mf.wf_eq pred x
 
@@ -58,19 +58,19 @@ def HpkeCiphertext.g: HpkeCiphertext Bytes → MlsBytes Bytes × MlsBytes Bytes 
   fun { kemOutput, ciphertext } => (kemOutput, ciphertext)
 
 public
-instance: LeftInverse (HpkeCiphertext.g (Bytes := Bytes)) HpkeCiphertext.f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (HpkeCiphertext.g (Bytes := Bytes)) HpkeCiphertext.f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (HpkeCiphertext.g (Bytes := Bytes)) HpkeCiphertext.f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (HpkeCiphertext.g (Bytes := Bytes)) HpkeCiphertext.f := ⟨by intro _; rfl⟩
 
 public
 def HpkeCiphertext.mf: NonExtensibleMessageFormat Bytes (HpkeCiphertext Bytes) :=
   .isomorphic (.prod MlsBytes.mf MlsBytes.mf) HpkeCiphertext.f HpkeCiphertext.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem HpkeCiphertext.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: HpkeCiphertext Bytes):
-  (HpkeCiphertext.mf (Bytes := Bytes)).wf pred x = (
+  (HpkeCiphertext.mf (Bytes := Bytes)).Wf pred x = (
     pred x.kemOutput.val ∧ pred x.ciphertext.val
   )
 := by
@@ -98,20 +98,20 @@ def UpdatePathNode.g: UpdatePathNode Bytes → HpkePublicKey Bytes × MlsList (H
   fun { encryptionKey, encryptedPathSecret } => (encryptionKey, encryptedPathSecret)
 
 public
-instance: LeftInverse (UpdatePathNode.g (Bytes := Bytes)) UpdatePathNode.f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (UpdatePathNode.g (Bytes := Bytes)) UpdatePathNode.f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (UpdatePathNode.g (Bytes := Bytes)) UpdatePathNode.f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (UpdatePathNode.g (Bytes := Bytes)) UpdatePathNode.f := ⟨by intro _; rfl⟩
 
 public
 def UpdatePathNode.mf: NonExtensibleMessageFormat Bytes (UpdatePathNode Bytes) :=
   .isomorphic (.prod HpkePublicKey.mf (MlsList.mf HpkeCiphertext.mf)) UpdatePathNode.f UpdatePathNode.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem UpdatePathNode.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: UpdatePathNode Bytes):
-  (UpdatePathNode.mf (Bytes := Bytes)).wf pred x = (
-    pred x.encryptionKey.val ∧ ∀ c ∈ x.encryptedPathSecret.val, HpkeCiphertext.mf.wf pred c
+  (UpdatePathNode.mf (Bytes := Bytes)).Wf pred x = (
+    pred x.encryptionKey.val ∧ ∀ c ∈ x.encryptedPathSecret.val, HpkeCiphertext.mf.Wf pred c
   )
 := by
   simp [UpdatePathNode.mf, UpdatePathNode.g]
@@ -138,20 +138,20 @@ def UpdatePath.g: UpdatePath Bytes → LeafNode Bytes tkt × MlsList (UpdatePath
   fun { leafNode, nodes } => (leafNode, nodes)
 
 public
-instance: LeftInverse (UpdatePath.g (Bytes := Bytes)) UpdatePath.f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (UpdatePath.g (Bytes := Bytes)) UpdatePath.f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (UpdatePath.g (Bytes := Bytes)) UpdatePath.f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (UpdatePath.g (Bytes := Bytes)) UpdatePath.f := ⟨by intro _; rfl⟩
 
 public
 def UpdatePath.mf: NonExtensibleMessageFormat Bytes (UpdatePath Bytes) :=
   .isomorphic (.prod (LeafNode.mf tkt) (MlsList.mf UpdatePathNode.mf)) UpdatePath.f UpdatePath.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem UpdatePath.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: UpdatePath Bytes):
-  (UpdatePath.mf (Bytes := Bytes)).wf pred x = (
-    (LeafNode.mf tkt).wf pred x.leafNode ∧ ∀ n ∈ x.nodes.val, UpdatePathNode.mf.wf pred n
+  (UpdatePath.mf (Bytes := Bytes)).Wf pred x = (
+    (LeafNode.mf tkt).Wf pred x.leafNode ∧ ∀ n ∈ x.nodes.val, UpdatePathNode.mf.Wf pred n
   )
 := by
   simp [UpdatePath.mf, UpdatePath.g]
@@ -185,22 +185,22 @@ def PskType.toUInt8: PskType → UInt8
   | .resumption => 2
 
 public
-instance: SubsetLeftInverse PskType.toUInt8 PskType.ofUInt8 where
+instance: IsPartialLeftInverse PskType.toUInt8 PskType.ofUInt8 where
   left_inv n := by grind [PskType.ofUInt8, PskType.toUInt8]
 
 public
-instance: SubsetRightInverse PskType.toUInt8 PskType.ofUInt8 where
+instance: IsPartialRightInverse PskType.toUInt8 PskType.ofUInt8 where
   right_inv x := by cases x <;> rfl
 
 public
 def PskType.mf: NonExtensibleMessageFormat Bytes PskType :=
-  .subsetIsomorphic .uint8 PskType.ofUInt8 PskType.toUInt8
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+  .partiallyIsomorphic .uint8 PskType.ofUInt8 PskType.toUInt8
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem PskType.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: PskType):
-  (PskType.mf (Bytes := Bytes)).wf pred x = True
+  (PskType.mf (Bytes := Bytes)).Wf pred x = True
 := by
   simp [PskType.mf]
 
@@ -235,22 +235,22 @@ def ResumptionPskUsage.toUInt8: ResumptionPskUsage → UInt8
   | .branch => 3
 
 public
-instance: SubsetLeftInverse ResumptionPskUsage.toUInt8 ResumptionPskUsage.ofUInt8 where
+instance: IsPartialLeftInverse ResumptionPskUsage.toUInt8 ResumptionPskUsage.ofUInt8 where
   left_inv n := by grind [ResumptionPskUsage.ofUInt8, ResumptionPskUsage.toUInt8]
 
 public
-instance: SubsetRightInverse ResumptionPskUsage.toUInt8 ResumptionPskUsage.ofUInt8 where
+instance: IsPartialRightInverse ResumptionPskUsage.toUInt8 ResumptionPskUsage.ofUInt8 where
   right_inv x := by cases x <;> rfl
 
 public
 def ResumptionPskUsage.mf: NonExtensibleMessageFormat Bytes ResumptionPskUsage :=
-  .subsetIsomorphic .uint8 ResumptionPskUsage.ofUInt8 ResumptionPskUsage.toUInt8
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+  .partiallyIsomorphic .uint8 ResumptionPskUsage.ofUInt8 ResumptionPskUsage.toUInt8
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem ResumptionPskUsage.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: ResumptionPskUsage):
-  (ResumptionPskUsage.mf (Bytes := Bytes)).wf pred x = True
+  (ResumptionPskUsage.mf (Bytes := Bytes)).Wf pred x = True
 := by
   simp [ResumptionPskUsage.mf]
 
@@ -289,7 +289,7 @@ def internalType.mf: (t: PskType) → NonExtensibleMessageFormat Bytes (internal
   | .resumption => .prod ResumptionPskUsage.mf (.prod MlsBytes.mf (.prod .uint64BE MlsBytes.mf))
 
 public
-instance: ∀ t, (internalType.mf (Bytes := Bytes) t).IsNonAmbiguous
+instance: ∀ t, (internalType.mf (Bytes := Bytes) t).IsUnambiguous
   | .external | .resumption => by
     dsimp only [internalType.mf, internalType]
     infer_instance
@@ -311,21 +311,21 @@ def g: PreSharedKeyId Bytes → (t: PskType) × internalType Bytes t
   | .resumption usage pskGroupId pskEpoch pskNonce => ⟨.resumption, (usage, pskGroupId, pskEpoch, pskNonce)⟩
 
 public
-instance: LeftInverse (g (Bytes := Bytes)) f := ⟨by intro ⟨t, _⟩; cases t <;> rfl⟩
+instance: IsLeftInverse (g (Bytes := Bytes)) f := ⟨by intro ⟨t, _⟩; cases t <;> rfl⟩
 public
-instance: RightInverse (g (Bytes := Bytes)) f := ⟨by intro x; cases x <;> rfl⟩
+instance: IsRightInverse (g (Bytes := Bytes)) f := ⟨by intro x; cases x <;> rfl⟩
 
 end PreSharedKeyId
 
 public
 def PreSharedKeyId.mf: NonExtensibleMessageFormat Bytes (PreSharedKeyId Bytes) :=
   .isomorphic (.sigma PskType.mf PreSharedKeyId.internalType.mf) PreSharedKeyId.f PreSharedKeyId.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem PreSharedKeyId.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: PreSharedKeyId Bytes):
-  (PreSharedKeyId.mf (Bytes := Bytes)).wf pred x = (
+  (PreSharedKeyId.mf (Bytes := Bytes)).Wf pred x = (
     match x with
     | .external pskId pskNonce => pred pskId.val ∧ pred pskNonce.val
     | .resumption _ pskGroupId _ pskNonce => pred pskGroupId.val ∧ pred pskNonce.val
@@ -355,19 +355,19 @@ def PskLabel.g: PskLabel Bytes → PreSharedKeyId Bytes × UInt16 × UInt16 :=
   fun { id, index, count } => (id, index, count)
 
 public
-instance: LeftInverse (PskLabel.g (Bytes := Bytes)) PskLabel.f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (PskLabel.g (Bytes := Bytes)) PskLabel.f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (PskLabel.g (Bytes := Bytes)) PskLabel.f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (PskLabel.g (Bytes := Bytes)) PskLabel.f := ⟨by intro _; rfl⟩
 
 public
 def PskLabel.mf: NonExtensibleMessageFormat Bytes (PskLabel Bytes) :=
   .isomorphic (.prod PreSharedKeyId.mf (.prod .uint16BE .uint16BE)) PskLabel.f PskLabel.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem PskLabel.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: PskLabel Bytes):
-  (PskLabel.mf (Bytes := Bytes)).wf pred x = PreSharedKeyId.mf.wf pred x.id
+  (PskLabel.mf (Bytes := Bytes)).Wf pred x = PreSharedKeyId.mf.Wf pred x.id
 := by
   simp [PskLabel.mf, PskLabel.g]
 

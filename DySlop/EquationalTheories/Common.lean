@@ -54,7 +54,7 @@ end Strings
 
 section Usages
 
-variable [BytesFunctor]
+variable [Bytes.Def]
 
 /-- Port of `SigKey`. -/
 @[expose]
@@ -210,28 +210,28 @@ end Usages
 
 section Predicates
 
-variable [BytesFunctor] [ExecTraceTypes] [ProofTraceTypes]
+variable [Bytes.Def] [ExecTrace.Def] [ProofTrace.Def]
 
 /-- Port of `mk_has_xxx_usage_inj`. -/
 public
-theorem Bytes.XXXHasUsage_inj
-  [GetUsage] [GetLabel]
+theorem Bytes.xxxHasUsage_inj
+  [Bytes.usage.Def] [Bytes.label.Def]
   (extract: Bytes → Option Bytes)
   (b: Bytes) (usg1 usg2: Usage) (tr: ProofTrace)
   : b.XXXHasUsage extract usg1 tr →
     b.XXXHasUsage extract usg2 tr →
-    (usg1 = usg2 ∨ (b.xxxLabel extract tr).canFlow Label.pub tr.erase)
+    (usg1 = usg2 ∨ (b.xxxLabel extract tr).CanFlow Label.pub tr.erase)
 := by
   simp only [Bytes.XXXHasUsage, Bytes.xxxLabel]
   split <;> grind [Bytes.HasUsage]
 
 /-- Port of `mk_has_xxx_usage_publishable`. -/
 public
-theorem Bytes.XXXHasUsage_public
-  [GetUsage] [GetLabel]
+theorem Bytes.xxxHasUsage_of_canFlow_pub
+  [Bytes.usage.Def] [Bytes.label.Def]
   (extract: Bytes → Option Bytes)
   (b: Bytes) (usg: Usage) (tr: ProofTrace)
-  : (b.xxxLabel extract tr).canFlow Label.pub tr.erase →
+  : (b.xxxLabel extract tr).CanFlow Label.pub tr.erase →
     b.XXXHasUsage extract usg tr
 := by
   simp only [Bytes.XXXHasUsage, Bytes.xxxLabel]
@@ -239,7 +239,7 @@ theorem Bytes.XXXHasUsage_public
 
 /-- Port of `is_secret`. -/
 public
-def Bytes.IsSecret [BytesInvariants] (l: Label) (b: Bytes) (tr: ProofTrace): Prop :=
+def Bytes.IsSecret [Bytes.Invariants.Def] (l: Label) (b: Bytes) (tr: ProofTrace): Prop :=
   b.Invariant tr ∧
   b.label tr = l
 
@@ -247,19 +247,19 @@ end Predicates
 
 section Later
 
-variable [ExecTraceTypes] [ProofTraceTypes] [BytesFunctor] [BytesInvariants] [BytesInvariantsProofs]
+variable [ExecTrace.Def] [ProofTrace.Def] [Bytes.Def] [Bytes.Invariants.Def] [Bytes.Invariants.Lawful]
 
-/-- Bytes knowable by a label stay knowable by it when the trace grows (DY* uses SMT patterns, as DyLean's `Bytes.Publishable_later_fast`). -/
+/-- Bytes knowable by a label stay knowable by it when the trace grows (DY* uses SMT patterns, as DyLean's `Bytes.Publishable.mono_fast`). -/
 public
-theorem Bytes.KnowableBy_later (l: Label) (b: Bytes) (tr1 tr2: ProofTrace)
+theorem Bytes.KnowableBy.mono (l: Label) (b: Bytes) (tr1 tr2: ProofTrace)
   : tr1 ≤ tr2 →
     b.KnowableBy l tr1 →
     b.KnowableBy l tr2
 := by
   grind
 
-grind_pattern Bytes.KnowableBy_later => tr1 ≤ tr2, b.KnowableBy l tr1
-grind_pattern [grind_later] Bytes.KnowableBy_later => tr1 ≤ tr2, b.KnowableBy l tr1
+grind_pattern Bytes.KnowableBy.mono => tr1 ≤ tr2, b.KnowableBy l tr1
+grind_pattern [grind_mono] Bytes.KnowableBy.mono => tr1 ≤ tr2, b.KnowableBy l tr1
 
 end Later
 

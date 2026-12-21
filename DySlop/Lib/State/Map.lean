@@ -6,7 +6,7 @@
   - DY* has a single state trace entry, and DY*'s `map` is a local state with a tag (`map_types`'s `tag`);
     DyLean has one trace entry per state type: a map is a (compromisable) local state of type `Map K V`,
     and `MapTypes` has no tag.
-    The protocol includes `PersistentLocalState.CompromisableState.ExecEntryT (Map K V)` in its trace.
+    The protocol includes `PersistentLocalState.CompromisableState.TracePart.Exec (Map K V)` in its trace.
   - DyLean's states are immutable and identified by handles (the timestamp at which they were stored),
     instead of DY*'s session identifiers:
     `initializeMap` returns the handle of the new map, and `addKeyValue` stores a new version of the map,
@@ -35,9 +35,9 @@ namespace DySlop.Map
 
 section Types
 
-variable [BytesFunctor] [BytesLength]
-variable [BytesFunctor.Has Literal.SubF] [BytesLength.Has Literal.SubF.length]
-variable [BytesFunctor.Has Concat.SubF] [BytesLength.Has Concat.SubF.length]
+variable [Bytes.Def] [Bytes.length.Def]
+variable [Bytes has% Literal] [Bytes.length has% Literal]
+variable [Bytes has% Concat] [Bytes.length has% Concat]
 
 /--
   Port of `map_types`.
@@ -48,10 +48,10 @@ public
 class MapTypes (K V: Type) where
   mfKey: Comparse.NonExtensibleMessageFormat Bytes K
   mfValue: Comparse.NonExtensibleMessageFormat Bytes V
-  [mfKey_na: mfKey.IsNonAmbiguous]
+  [mfKey_na: mfKey.IsUnambiguous]
   [mfKey_ur: mfKey.HasUniqueRepresentation]
-  [mfKey_pc: mfKey.ParseConsumes]
-  [mfValue_na: mfValue.IsNonAmbiguous]
+  [mfKey_pc: mfKey.IsConsuming]
+  [mfValue_na: mfValue.IsUnambiguous]
   [mfValue_ur: mfValue.HasUniqueRepresentation]
 
 attribute [instance] MapTypes.mfKey_na MapTypes.mfKey_ur MapTypes.mfKey_pc
@@ -72,9 +72,9 @@ structure Map (K V: Type) where
 
 section Formats
 
-variable [BytesFunctor] [BytesLength]
-variable [BytesFunctor.Has Literal.SubF] [BytesLength.Has Literal.SubF.length]
-variable [BytesFunctor.Has Concat.SubF] [BytesLength.Has Concat.SubF.length]
+variable [Bytes.Def] [Bytes.length.Def]
+variable [Bytes has% Literal] [Bytes.length has% Literal]
+variable [Bytes has% Concat] [Bytes.length has% Concat]
 variable {K V: Type} [MapTypes K V]
 
 namespace MapElem
@@ -88,9 +88,9 @@ def g: MapElem K V → K × V :=
   fun { key, value } => (key, value)
 
 public
-instance: Comparse.LeftInverse (g (K := K) (V := V)) f := ⟨by intro _; rfl⟩
+instance: Comparse.IsLeftInverse (g (K := K) (V := V)) f := ⟨by intro _; rfl⟩
 public
-instance: Comparse.RightInverse (g (K := K) (V := V)) f := ⟨by intro _; rfl⟩
+instance: Comparse.IsRightInverse (g (K := K) (V := V)) f := ⟨by intro _; rfl⟩
 
 end MapElem
 
@@ -100,7 +100,7 @@ def MapElem.mf: Comparse.NonExtensibleMessageFormat Bytes (MapElem K V) :=
   .isomorphic (.prod (MapTypes.mfKey (K := K) (V := V)) (MapTypes.mfValue (K := K) (V := V))) MapElem.f MapElem.g
 
 public
-instance: (MapElem.mf (K := K) (V := V)).IsNonAmbiguous := by
+instance: (MapElem.mf (K := K) (V := V)).IsUnambiguous := by
   dsimp only [MapElem.mf]; infer_instance
 
 public
@@ -108,7 +108,7 @@ instance: (MapElem.mf (K := K) (V := V)).HasUniqueRepresentation := by
   dsimp only [MapElem.mf]; infer_instance
 
 public
-instance: (MapElem.mf (K := K) (V := V)).ParseConsumes := by
+instance: (MapElem.mf (K := K) (V := V)).IsConsuming := by
   dsimp only [MapElem.mf]; infer_instance
 
 namespace Map
@@ -122,15 +122,15 @@ def g: Map K V → List (MapElem K V) :=
   fun m => m.keyValues
 
 public
-instance: Comparse.LeftInverse (g (K := K) (V := V)) f := ⟨by intro _; rfl⟩
+instance: Comparse.IsLeftInverse (g (K := K) (V := V)) f := ⟨by intro _; rfl⟩
 public
-instance: Comparse.RightInverse (g (K := K) (V := V)) f := ⟨by intro _; rfl⟩
+instance: Comparse.IsRightInverse (g (K := K) (V := V)) f := ⟨by intro _; rfl⟩
 
 end Map
 
 /-- Port of `ps_map` (and of `local_state_map`, for its format). -/
 public
-instance Map.ps: ParseableSerializeable (Map K V) := .make <|
+instance Map.ps: ParseableSerializable (Map K V) := .mk <|
   .isomorphic (.list MapElem.mf) Map.f Map.g
 
 end Formats
@@ -141,41 +141,41 @@ section Invariants
 
 open PersistentLocalState
 
-variable [ExecTraceTypes] [ProofTraceTypes]
-variable [BytesFunctor] [BytesInvariants] [BytesLength]
-variable [BytesFunctor.Has Literal.SubF] [BytesLength.Has Literal.SubF.length] [BytesInvariants.Has Literal.invariants]
-variable [BytesFunctor.Has Concat.SubF] [BytesLength.Has Concat.SubF.length] [BytesInvariants.Has Concat.invariants]
+variable [ExecTrace.Def] [ProofTrace.Def]
+variable [Bytes.Def] [Bytes.Invariants.Def] [Bytes.length.Def]
+variable [Bytes has% Literal] [Bytes.length has% Literal] [Bytes.Invariants has% Literal]
+variable [Bytes has% Concat] [Bytes.length has% Concat] [Bytes.Invariants has% Concat]
 
 /--
   Port of `map_predicate`: the predicate relating a key and its associated value, in the maps of type `Map K V`.
   The key and the value must be knowable by the label of any map of the principal containing them.
 -/
 public
-class MapPred (K V: Type) [MapTypes K V] [ExecTraceTypes.Has (Compromise.ExecEntryT (Map K V))] where
-  pred: ProofTrace → Participant → K → V → Prop
-  pred_later: ∀ tr1 tr2 prin key value, tr1 ≤ tr2 → pred tr1 prin key value → pred tr2 prin key value
-  pred_knowable: ∀ tr prin key value (m: Map K V), { key, value } ∈ m.keyValues → pred tr prin key value →
-    (MapTypes.mfKey (V := V)).wf (Bytes.KnowableBy (label prin m) · tr) key ∧
-    (MapTypes.mfValue (K := K)).wf (Bytes.KnowableBy (label prin m) · tr) value
+class MapPred (K V: Type) [MapTypes K V] [ExecTrace has% Compromise (Map K V)] where
+  Pred: ProofTrace → Participant → K → V → Prop
+  pred_mono: ∀ tr1 tr2 prin key value, tr1 ≤ tr2 → Pred tr1 prin key value → Pred tr2 prin key value
+  pred_knowable: ∀ tr prin key value (m: Map K V), { key, value } ∈ m.keyValues → Pred tr prin key value →
+    (MapTypes.mfKey (V := V)).Wf (Bytes.KnowableBy (label prin m) · tr) key ∧
+    (MapTypes.mfValue (K := K)).Wf (Bytes.KnowableBy (label prin m) · tr) value
 
-grind_pattern MapPred.pred_later => tr1 ≤ tr2, MapPred.pred tr1 prin key value
-grind_pattern [grind_later] MapPred.pred_later => tr1 ≤ tr2, MapPred.pred tr1 prin key value
+grind_pattern MapPred.pred_mono => tr1 ≤ tr2, MapPred.Pred tr1 prin key value
+grind_pattern [grind_mono] MapPred.pred_mono => tr1 ≤ tr2, MapPred.Pred tr1 prin key value
 
-variable {K V: Type} [MapTypes K V] [ExecTraceTypes.Has (Compromise.ExecEntryT (Map K V))] [MapPred K V]
+variable {K V: Type} [MapTypes K V] [ExecTrace has% Compromise (Map K V)] [MapPred K V]
 
 /-- Port of `map_invariant` (with `map_elem_invariant`). -/
 public
 def MapPred.Invariant (tr: ProofTrace) (prin: Participant) (m: Map K V): Prop :=
-  ∀ x ∈ m.keyValues, MapPred.pred tr prin x.key x.value
+  ∀ x ∈ m.keyValues, MapPred.Pred tr prin x.key x.value
 
 /-- Port of `map_session_invariant`: the invariant of the maps of type `Map K V`. -/
 public
 instance MapPred.instInv: CompromisableLocalStateInv (Map K V) where
-  invariant prin m tr := MapPred.Invariant tr prin m
-  invariant_later prin m tr1 tr2 := by
+  Invariant prin m tr := MapPred.Invariant tr prin m
+  invariant_mono prin m tr1 tr2 := by
     grind [MapPred.Invariant]
-  invariant_implies_KnowableBy prin m tr h := by
-    simp only [IsWellFormed, ParseableSerializeable.mf, MapElem.mf]
+  knowableBy_of_invariant prin m tr h := by
+    simp only [IsWellFormed, ParseableSerializable.mf, MapElem.mf]
     simp only [Comparse.ExtensibleMessageFormat.isomorphic.wf_eq, Comparse.ExtensibleMessageFormat.list.wf_eq,
       Comparse.NonExtensibleMessageFormat.isomorphic.wf_eq, Comparse.NonExtensibleMessageFormat.prod.wf_eq, MapElem.g, Map.g]
     intro ⟨key, value⟩ hmem
@@ -187,19 +187,19 @@ end Invariants
 
 section API
 
-variable [BytesFunctor] [BytesLength]
-variable [BytesFunctor.Has Literal.SubF] [BytesLength.Has Literal.SubF.length]
-variable [BytesFunctor.Has Concat.SubF] [BytesLength.Has Concat.SubF.length]
-variable [ExecTraceTypes]
+variable [Bytes.Def] [Bytes.length.Def]
+variable [Bytes has% Literal] [Bytes.length has% Literal]
+variable [Bytes has% Concat] [Bytes.length has% Concat]
+variable [ExecTrace.Def]
 
 /-- Port of `initialize_map`. Stores an empty map, and returns its handle. -/
 public
-def initializeMap (K V: Type) [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT (Map K V))]
+def initializeMap (K V: Type) [ExecTrace has% PersistentLocalState.State (Map K V)]
   (prin: Participant): Traceful Nat
 :=
   PersistentLocalState.storeLocalState prin ({ keyValues := [] }: Map K V)
 
-variable {K V: Type} [MapTypes K V] [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT (Map K V))]
+variable {K V: Type} [MapTypes K V] [ExecTrace has% PersistentLocalState.State (Map K V)]
 
 /--
   Port of `add_key_value`.
@@ -242,9 +242,9 @@ end API
 
 section FindValueAux
 
-variable [BytesFunctor] [BytesLength]
-variable [BytesFunctor.Has Literal.SubF] [BytesLength.Has Literal.SubF.length]
-variable [BytesFunctor.Has Concat.SubF] [BytesLength.Has Concat.SubF.length]
+variable [Bytes.Def] [Bytes.length.Def]
+variable [Bytes has% Literal] [Bytes.length has% Literal]
+variable [Bytes has% Concat] [Bytes.length has% Concat]
 variable {K V: Type} [MapTypes K V]
 
 /-- Port of the postcondition of `find_value_aux`. -/
@@ -254,7 +254,7 @@ theorem mem_of_findValueAux (key: K) (l: List (MapElem K V)) (value: V):
   have hinj: Function.Injective (MapTypes.mfKey (K := K) (V := V)).toExtensible.serialize := by
     intro x y h
     have := congrArg (MapTypes.mfKey (K := K) (V := V)).toExtensible.parse h
-    simp only [Comparse.ExtensibleMessageFormat.IsNonAmbiguous.parse_serialize_inv] at this
+    simp only [Comparse.ExtensibleMessageFormat.IsUnambiguous.parse_serialize] at this
     grind
   induction l with
   | nil => simp [findValueAux]
@@ -272,14 +272,14 @@ section Proofs
 
 open PersistentLocalState
 
-variable [ExecTraceTypes] [ProofTraceTypes] [TraceInvariant]
-variable [BytesFunctor] [BytesInvariants] [BytesLength]
-variable [BytesFunctor.Has Literal.SubF] [BytesLength.Has Literal.SubF.length]
-variable [BytesFunctor.Has Concat.SubF] [BytesLength.Has Concat.SubF.length]
-variable [BytesInvariants.Has Literal.invariants] [BytesInvariants.Has Concat.invariants]
-variable {K V: Type} [MapTypes K V] [ExecTraceTypes.Has (Compromise.ExecEntryT (Map K V))] [MapPred K V]
-variable [ExecTraceTypes.Has (State.ExecEntryT (Map K V))]
-variable [ProofTraceTypes.Has (State.ProofEntryT (Map K V))] [TraceInvariant.Has (State.ProofEntryT (Map K V))]
+variable [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
+variable [Bytes.Def] [Bytes.Invariants.Def] [Bytes.length.Def]
+variable [Bytes has% Literal] [Bytes.length has% Literal]
+variable [Bytes has% Concat] [Bytes.length has% Concat]
+variable [Bytes.Invariants has% Literal] [Bytes.Invariants has% Concat]
+variable {K V: Type} [MapTypes K V] [ExecTrace has% Compromise (Map K V)] [MapPred K V]
+variable [ExecTrace has% State (Map K V)]
+variable [ProofTrace has% State (Map K V)] [Trace.Invariant has% State (Map K V)]
 
 /-- Port of `initialize_map_invariant`. -/
 @[instance]
@@ -292,7 +292,7 @@ theorem initializeMap.proof (prin: Participant):
 := by
   unfold initializeMap
   step by
-    simp [LocalStateInv.invariant, MapPred.Invariant]
+    simp [LocalStateInv.Invariant, MapPred.Invariant]
   trivial
 
 /-- Port of `add_key_value_invariant`. -/
@@ -301,14 +301,14 @@ public
 theorem addKeyValue.proof (prin: Participant) (handle: Nat) (key: K) (value: V):
   HoareTriple
     (addKeyValue prin handle key value)
-    (fun tr => MapPred.pred tr prin key value)
+    (fun tr => MapPred.Pred tr prin key value)
     (fun _ _ => True)
 := by
   unfold addKeyValue
   step
   step_intro
   step by
-    simp only [LocalStateInv.invariant] at *
+    simp only [LocalStateInv.Invariant] at *
     grind [MapPred.Invariant]
   trivial
 
@@ -319,14 +319,14 @@ theorem findValue.proof (prin: Participant) (handle: Nat) (key: K):
   HoareTriple
     (findValue prin handle key: Traceful V)
     (fun _ => True)
-    (fun value tr => MapPred.pred tr prin key value)
+    (fun value tr => MapPred.Pred tr prin key value)
 := by
   unfold findValue
   step
   split
   · step
     have := mem_of_findValueAux key _ _ ‹_›
-    simp only [LocalStateInv.invariant] at *
+    simp only [LocalStateInv.Invariant] at *
     grind [MapPred.Invariant]
   · step
 

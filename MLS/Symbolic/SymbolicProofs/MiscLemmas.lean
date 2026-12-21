@@ -14,7 +14,7 @@ Port-specific differences:
   by their usages or labels under the bytes invariants (e.g. `literalToBytes_ne_kdfExtract`).
 
 It also contains the weakenings of the well-formedness of messages (Comparse's `wf_weaken_lemma`)
-used by the invariants of states (`wf_publishable_later`, `wf_invariant_later`, `wf_knowableBy_of_publishable`, `wf_knowableBy_canFlow`),
+used by the invariants of states (`wf_publishable_mono`, `wf_invariant_mono`, `wf_knowableBy_of_publishable`, `wf_knowableBy_canFlow`),
 proved on the serialized message (`pred_serializeNE_iff`), as DyLean does.
 -/
 
@@ -75,7 +75,7 @@ theorem literalToBytes_ne_kdfExtract (lit: ByteArray) (salt ikm: Bytes):
 := by
   intro heq
   have := congrArg (fun b: Bytes => b.usage Trace.empty) heq
-  simp [DY.Literal.literalToBytes, Bytes.usage.eq, DY.Literal.Literal.invariants, DySlop.KdfExtract.extractedKeyUsage,
+  simp [DY.Literal.literalToBytes, Bytes.usage_pack, DY.Literal.Literal.BytesPart.invariants, DySlop.KdfExtract.extractedKeyUsage,
     Usage.nothing, Usage.kdfExpandKey] at this
 
 end Disjointness
@@ -88,44 +88,44 @@ variable [HasSymbolicInvariants]
 
 /-- Publishable messages stay publishable when the trace grows (MLS* uses `wf_weaken_lemma`). -/
 public
-theorem wf_publishable_later {α: Type} (mf: NonExtensibleMessageFormat Bytes α) (tr1 tr2: ProofTrace) (x: α)
+theorem wf_publishable_mono {α: Type} (mf: NonExtensibleMessageFormat Bytes α) (tr1 tr2: ProofTrace) (x: α)
   : tr1 ≤ tr2 →
-    mf.wf (Bytes.Publishable · tr1) x →
-    mf.wf (Bytes.Publishable · tr2) x
+    mf.Wf (Bytes.Publishable · tr1) x →
+    mf.Wf (Bytes.Publishable · tr2) x
 := by
   rw [← pred_serializeNE_iff, ← pred_serializeNE_iff]
   grind
 
-grind_pattern wf_publishable_later => tr1 ≤ tr2, mf.wf (Bytes.Publishable · tr1) x
-grind_pattern [grind_later] wf_publishable_later => tr1 ≤ tr2, mf.wf (Bytes.Publishable · tr1) x
+grind_pattern wf_publishable_mono => tr1 ≤ tr2, mf.Wf (Bytes.Publishable · tr1) x
+grind_pattern [grind_mono] wf_publishable_mono => tr1 ≤ tr2, mf.Wf (Bytes.Publishable · tr1) x
 
 /-- Messages satisfying the bytes invariant still do when the trace grows (MLS* uses `wf_weaken_lemma`). -/
 public
-theorem wf_invariant_later {α: Type} (mf: NonExtensibleMessageFormat Bytes α) (tr1 tr2: ProofTrace) (x: α)
+theorem wf_invariant_mono {α: Type} (mf: NonExtensibleMessageFormat Bytes α) (tr1 tr2: ProofTrace) (x: α)
   : tr1 ≤ tr2 →
-    mf.wf (Bytes.Invariant · tr1) x →
-    mf.wf (Bytes.Invariant · tr2) x
+    mf.Wf (Bytes.Invariant · tr1) x →
+    mf.Wf (Bytes.Invariant · tr2) x
 := by
   rw [← pred_serializeNE_iff, ← pred_serializeNE_iff]
   grind
 
-grind_pattern wf_invariant_later => tr1 ≤ tr2, mf.wf (Bytes.Invariant · tr1) x
-grind_pattern [grind_later] wf_invariant_later => tr1 ≤ tr2, mf.wf (Bytes.Invariant · tr1) x
+grind_pattern wf_invariant_mono => tr1 ≤ tr2, mf.Wf (Bytes.Invariant · tr1) x
+grind_pattern [grind_mono] wf_invariant_mono => tr1 ≤ tr2, mf.Wf (Bytes.Invariant · tr1) x
 
 /-- Publishable messages are knowable by any label (MLS* uses `wf_weaken_lemma`). -/
 public
 theorem wf_knowableBy_of_publishable {α: Type} (mf: NonExtensibleMessageFormat Bytes α) (l: Label) (tr: ProofTrace) (x: α)
-  : mf.wf (Bytes.Publishable · tr) x →
-    mf.wf (Bytes.KnowableBy l · tr) x
+  : mf.Wf (Bytes.Publishable · tr) x →
+    mf.Wf (Bytes.KnowableBy l · tr) x
 := by
   rw [← pred_serializeNE_iff, ← pred_serializeNE_iff]
-  grind [canFlowTrans]
+  grind [Label.canFlow_trans]
 
 /-- Publishable messages satisfy the bytes invariant (MLS* uses `wf_weaken_lemma`). -/
 public
 theorem wf_invariant_of_publishable {α: Type} (mf: NonExtensibleMessageFormat Bytes α) (tr: ProofTrace) (x: α)
-  : mf.wf (Bytes.Publishable · tr) x →
-    mf.wf (Bytes.Invariant · tr) x
+  : mf.Wf (Bytes.Publishable · tr) x →
+    mf.Wf (Bytes.Invariant · tr) x
 := by
   rw [← pred_serializeNE_iff, ← pred_serializeNE_iff]
   grind
@@ -133,12 +133,12 @@ theorem wf_invariant_of_publishable {α: Type} (mf: NonExtensibleMessageFormat B
 /-- Messages knowable by a label are knowable by the labels it flows to (MLS* uses `is_well_formed_prefix_weaken`). -/
 public
 theorem wf_knowableBy_canFlow {α: Type} (mf: NonExtensibleMessageFormat Bytes α) (l1 l2: Label) (tr: ProofTrace) (x: α)
-  : l1.canFlow l2 tr.erase →
-    mf.wf (Bytes.KnowableBy l1 · tr) x →
-    mf.wf (Bytes.KnowableBy l2 · tr) x
+  : l1.CanFlow l2 tr.erase →
+    mf.Wf (Bytes.KnowableBy l1 · tr) x →
+    mf.Wf (Bytes.KnowableBy l2 · tr) x
 := by
   rw [← pred_serializeNE_iff, ← pred_serializeNE_iff]
-  grind [canFlowTrans]
+  grind [Label.canFlow_trans]
 
 end WellFormed
 

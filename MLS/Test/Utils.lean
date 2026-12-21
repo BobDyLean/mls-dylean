@@ -116,7 +116,7 @@ def genGroupContext {Bytes: Type} [BytesLike Bytes] (cipherSuite: MLS.AvailableC
       epoch := epoch.toUInt64
       treeHash := ⟨treeHash, h.2.2.1⟩
       confirmedTranscriptHash := ⟨confirmedTranscriptHash, h.2.2.2⟩
-      extensions := ⟨[], by simp [BytesLike.empty_length, MLS.mlsNatPred]⟩
+      extensions := ⟨[], by simp [BytesLike.length_empty, MLS.mlsNatPred]⟩
     }
   else
     throw (IO.userError "gen_group_context: bad data")

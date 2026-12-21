@@ -24,19 +24,19 @@ structure TreeContext where
   generation: UInt32
 
 public
-instance: LeftInverse TreeContext.generation TreeContext.mk := ⟨by intro _; rfl⟩
+instance: IsLeftInverse TreeContext.generation TreeContext.mk := ⟨by intro _; rfl⟩
 public
-instance: RightInverse TreeContext.generation TreeContext.mk := ⟨by intro _; rfl⟩
+instance: IsRightInverse TreeContext.generation TreeContext.mk := ⟨by intro _; rfl⟩
 
 public
 def TreeContext.mf {Bytes: Type} [BytesLike Bytes]: NonExtensibleMessageFormat Bytes TreeContext :=
   .isomorphic .uint32BE TreeContext.mk TreeContext.generation
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem TreeContext.mf.wf_eq {Bytes: Type} [BytesLike Bytes] (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: TreeContext):
-  (TreeContext.mf (Bytes := Bytes)).wf pred x = True
+  (TreeContext.mf (Bytes := Bytes)).Wf pred x = True
 := by
   simp [TreeContext.mf]
 

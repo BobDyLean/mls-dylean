@@ -43,9 +43,9 @@ def g: GroupManagerKey → MlsBytes Bytes :=
   fun x => x.groupId
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end GroupManagerKey
 
@@ -53,13 +53,13 @@ end GroupManagerKey
 public
 def GroupManagerKey.mf: NonExtensibleMessageFormat Bytes GroupManagerKey :=
   .isomorphic MlsBytes.mf GroupManagerKey.f GroupManagerKey.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_group_manager_key_is_well_formed`. -/
 @[simp]
 public
 theorem GroupManagerKey.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: GroupManagerKey):
-  GroupManagerKey.mf.wf pred x = pred x.groupId.val
+  GroupManagerKey.mf.Wf pred x = pred x.groupId.val
 := by
   simp [GroupManagerKey.mf, GroupManagerKey.g]
 
@@ -80,9 +80,9 @@ def g: GroupManagerValue → Nat × Nat :=
   fun { siPublic, siPrivate } => (siPublic, siPrivate)
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end GroupManagerValue
 
@@ -90,13 +90,13 @@ end GroupManagerValue
 public
 def GroupManagerValue.mf: NonExtensibleMessageFormat Bytes GroupManagerValue :=
   .isomorphic (.prod .unboundedNat .unboundedNat) GroupManagerValue.f GroupManagerValue.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_group_manager_value_is_well_formed`. -/
 @[simp]
 public
 theorem GroupManagerValue.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: GroupManagerValue):
-  GroupManagerValue.mf.wf pred x = True
+  GroupManagerValue.mf.Wf pred x = True
 := by
   simp [GroupManagerValue.mf, GroupManagerValue.g]
 
@@ -108,7 +108,7 @@ instance groupManagerTypes: MapTypes GroupManagerKey GroupManagerValue where
 
 /-! ## Group manager API -/
 
-variable [ExecTraceTypes] [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT (Map GroupManagerKey GroupManagerValue))]
+variable [ExecTrace.Def] [ExecTrace has% PersistentLocalState.State (Map GroupManagerKey GroupManagerValue)]
 
 /-- Port of `initialize_group_manager`. -/
 public

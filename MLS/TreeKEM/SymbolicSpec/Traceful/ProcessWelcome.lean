@@ -64,7 +64,7 @@ def findMyIndex' {Bytes: Type} [BytesLike Bytes] [DecidableEq Bytes] {l: Nat} (t
       | none => none
 termination_by l
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
+variable [HasSymbolicBytes] [ExecTrace.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
 
 /-- Port of `_process_welcome_treesync`. -/
 public

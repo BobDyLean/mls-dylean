@@ -54,7 +54,7 @@ def setExtension (t: ExtensionType) (extensions: List (Extension Bytes)) (data: 
 @[expose]
 public
 def emptyExtensions: MlsList (Extension.mf (Bytes := Bytes)) :=
-  ⟨[], by simp [BytesLike.empty_length, mlsNatPred]⟩
+  ⟨[], by simp [BytesLike.length_empty, mlsNatPred]⟩
 
 /-- Port of `get_extension_list`. -/
 public

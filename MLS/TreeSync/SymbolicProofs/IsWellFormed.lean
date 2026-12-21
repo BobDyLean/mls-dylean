@@ -39,8 +39,8 @@ public
 theorem Tree.mf.wf_child_sibling {Leaf Node: Type}
   (mfLeaf: NonExtensibleMessageFormat Bytes Leaf) (mfNode: NonExtensibleMessageFormat Bytes Node)
   {l: Nat} (t: Tree Leaf Node (l+1)) (li: Nat)
-  (h: (Tree.mf mfLeaf mfNode (l+1)).wf pred t):
-  (Tree.mf mfLeaf mfNode l).wf pred (t.child li) ∧ (Tree.mf mfLeaf mfNode l).wf pred (t.sibling li)
+  (h: (Tree.mf mfLeaf mfNode (l+1)).Wf pred t):
+  (Tree.mf mfLeaf mfNode l).Wf pred (t.child li) ∧ (Tree.mf mfLeaf mfNode l).Wf pred (t.sibling li)
 := by
   rw [Tree.mf.wf_succ] at h
   grind
@@ -48,8 +48,8 @@ theorem Tree.mf.wf_child_sibling {Leaf Node: Type}
 /-- Port of `is_well_formed_tree_change_path`. -/
 public
 theorem treeChangePath_wf {l: Nat} (t: TreeSync Bytes tkt l) (li: Nat) (oln: Option (LeafNode Bytes tkt))
-  (ht: (TreeSync.mf tkt l).wf pred t) (hln: ∀ ln ∈ oln, (LeafNode.mf tkt).wf pred ln):
-  (TreeSync.mf tkt l).wf pred (treeChangePath t li oln none)
+  (ht: (TreeSync.mf tkt l).Wf pred t) (hln: ∀ ln ∈ oln, (LeafNode.mf tkt).Wf pred ln):
+  (TreeSync.mf tkt l).Wf pred (treeChangePath t li oln none)
 := by
   induction t using Tree.childInduction li with
   | leaf t =>
@@ -64,39 +64,39 @@ theorem treeChangePath_wf {l: Nat} (t: TreeSync Bytes tkt l) (li: Nat) (oln: Opt
 /-- Port of `is_well_formed_tree_update`. -/
 public
 theorem treeUpdate_wf {l: Nat} (t: TreeSync Bytes tkt l) (li: Nat) (ln: LeafNode Bytes tkt)
-  (ht: (TreeSync.mf tkt l).wf pred t) (hln: (LeafNode.mf tkt).wf pred ln):
-  (TreeSync.mf tkt l).wf pred (treeUpdate t li ln)
+  (ht: (TreeSync.mf tkt l).Wf pred t) (hln: (LeafNode.mf tkt).Wf pred ln):
+  (TreeSync.mf tkt l).Wf pred (treeUpdate t li ln)
 :=
   treeChangePath_wf pred t li (some ln) ht (by simpa using hln)
 
 /-- Port of `is_well_formed_tree_remove`. -/
 public
 theorem treeRemove_wf {l: Nat} (t: TreeSync Bytes tkt l) (li: Nat)
-  (ht: (TreeSync.mf tkt l).wf pred t):
-  (TreeSync.mf tkt l).wf pred (treeRemove t li)
+  (ht: (TreeSync.mf tkt l).Wf pred t):
+  (TreeSync.mf tkt l).Wf pred (treeRemove t li)
 :=
   treeChangePath_wf pred t li none ht (by simp)
 
 /-- Port of `is_well_formed_mk_blank_tree`. -/
 public
 theorem mkBlankTree_wf (l p: Nat):
-  (TreeSync.mf tkt l).wf pred (mkBlankTree l p)
+  (TreeSync.mf tkt l).Wf pred (mkBlankTree l p)
 := by
   induction l generalizing p <;> simp_all [mkBlankTree, mkBlankTreeGeneral, MlsOption.mf.wf_eq]
 
 /-- Port of `is_well_formed_tree_extend`. -/
 public
 theorem treeExtend_wf {l: Nat} (t: TreeSync Bytes tkt l)
-  (ht: (TreeSync.mf tkt l).wf pred t):
-  (TreeSync.mf tkt (l+1)).wf pred (treeExtend t)
+  (ht: (TreeSync.mf tkt l).Wf pred t):
+  (TreeSync.mf tkt (l+1)).Wf pred (treeExtend t)
 := by
   simp [treeExtend, MlsOption.mf.wf_eq, ht, mkBlankTree_wf]
 
 /-- Port of `is_well_formed_tree_truncate`. -/
 public
 theorem treeTruncate_wf {l: Nat} (t: TreeSync Bytes tkt (l+1))
-  (ht: (TreeSync.mf tkt (l+1)).wf pred t):
-  (TreeSync.mf tkt l).wf pred (treeTruncate t)
+  (ht: (TreeSync.mf tkt (l+1)).Wf pred t):
+  (TreeSync.mf tkt l).Wf pred (treeTruncate t)
 := by
   rw [Tree.mf.wf_succ] at ht
   exact ht.2.1
@@ -105,8 +105,8 @@ theorem treeTruncate_wf {l: Nat} (t: TreeSync Bytes tkt (l+1))
 public
 theorem treeAdd_wf {l: Nat} (t: TreeSync Bytes tkt l) (li: Nat) (ln: LeafNode Bytes tkt) (t': TreeSync Bytes tkt l)
   (h: treeAdd t li ln = .success t')
-  (ht: (TreeSync.mf tkt l).wf pred t) (hln: (LeafNode.mf tkt).wf pred ln):
-  (TreeSync.mf tkt l).wf pred t'
+  (ht: (TreeSync.mf tkt l).Wf pred t) (hln: (LeafNode.mf tkt).Wf pred ln):
+  (TreeSync.mf tkt l).Wf pred t'
 := by
   induction t using Tree.childInduction li with
   | leaf t =>
@@ -123,7 +123,7 @@ theorem treeAdd_wf {l: Nat} (t: TreeSync Bytes tkt l) (li: Nat) (ln: LeafNode By
 /-- Port of `pre_tree_hash`. -/
 public
 theorem pred_treeHash {l: Nat} (t: TreeSync Bytes tkt l) (th: Bytes)
-  (h: treeHash t = .success th) (hcompat: PreIsHashCompatible pred) (hwf: (TreeSync.mf tkt l).wf pred t):
+  (h: treeHash t = .success th) (hcompat: PreIsHashCompatible pred) (hwf: (TreeSync.mf tkt l).Wf pred t):
   pred th
 := by
   induction t using Tree.leftRightInduction generalizing th with
@@ -145,8 +145,8 @@ public
 theorem pred_computeParentHash {l: Nat}
   (content: tkt.NodeContent) (parentHash: Bytes) (originalSibling: TreeSync Bytes tkt l) (ph: Bytes)
   (h: computeParentHash content parentHash originalSibling = .success ph) (hcompat: PreIsHashCompatible pred)
-  (hcontent: tkt.mfNodeContent.wf pred content) (hparentHash: pred parentHash)
-  (hsibling: (TreeSync.mf tkt l).wf pred originalSibling):
+  (hcontent: tkt.mfNodeContent.Wf pred content) (hparentHash: pred parentHash)
+  (hsibling: (TreeSync.mf tkt l).Wf pred originalSibling):
   pred ph
 := by
   obtain ⟨hashInput, hinput, hhash⟩ := (computeParentHash_eq_success _ _ _ _).mp h
@@ -161,8 +161,8 @@ public
 theorem applyPathAux_wf {l: Nat} (t: TreeSync Bytes tkt l) (li: Nat) (p: PathSync Bytes tkt l)
   (parentParentHash: Bytes) (t': TreeSync Bytes tkt l)
   (h: applyPathAux t li p parentParentHash = .success t') (hcompat: PreIsHashCompatible pred)
-  (ht: (TreeSync.mf tkt l).wf pred t) (hp: (PathSync.mf tkt l).wf pred p) (hpph: pred parentParentHash):
-  (TreeSync.mf tkt l).wf pred t'
+  (ht: (TreeSync.mf tkt l).Wf pred t) (hp: (PathSync.mf tkt l).Wf pred p) (hpph: pred parentParentHash):
+  (TreeSync.mf tkt l).Wf pred t'
 := by
   induction t using Tree.childInduction li generalizing parentParentHash with
   | leaf t =>
@@ -195,8 +195,8 @@ theorem applyPathAux_wf {l: Nat} (t: TreeSync Bytes tkt l) (li: Nat) (p: PathSyn
 public
 theorem applyPath_wf {l: Nat} (t: TreeSync Bytes tkt l) (li: Nat) (p: PathSync Bytes tkt l) (t': TreeSync Bytes tkt l)
   (h: applyPath t li p = .success t') (hcompat: PreIsHashCompatible pred)
-  (ht: (TreeSync.mf tkt l).wf pred t) (hp: (PathSync.mf tkt l).wf pred p):
-  (TreeSync.mf tkt l).wf pred t'
+  (ht: (TreeSync.mf tkt l).Wf pred t) (hp: (PathSync.mf tkt l).Wf pred p):
+  (TreeSync.mf tkt l).Wf pred t'
 :=
   applyPathAux_wf pred t li p _ t' h hcompat ht hp
     (by simpa [rootParentHash] using BytesCompatiblePred.pred_empty (pred := pred))
@@ -206,7 +206,7 @@ public
 theorem pred_computeLeafParentHashFromPath {l: Nat}
   (t: TreeSync Bytes tkt l) (li: Nat) (p: ExternalPathSync Bytes tkt l) (parentParentHash ph: Bytes)
   (h: computeLeafParentHashFromPath t li p parentParentHash = .success ph) (hcompat: PreIsHashCompatible pred)
-  (ht: (TreeSync.mf tkt l).wf pred t) (hp: (ExternalPathSync.mf tkt l).wf pred p) (hpph: pred parentParentHash):
+  (ht: (TreeSync.mf tkt l).Wf pred t) (hp: (ExternalPathSync.mf tkt l).Wf pred p) (hpph: pred parentParentHash):
   pred ph
 := by
   induction t using Tree.childInduction li generalizing parentParentHash with
@@ -227,24 +227,24 @@ theorem pred_computeLeafParentHashFromPath {l: Nat}
 /-- Port of `is_well_formed_get_path_leaf`. -/
 public
 theorem getPathLeaf_wf {l: Nat} (p: ExternalPathSync Bytes tkt l)
-  (hp: (ExternalPathSync.mf tkt l).wf pred p):
-  (LeafNodeData.mf tkt).wf pred p.getPathLeaf
+  (hp: (ExternalPathSync.mf tkt l).Wf pred p):
+  (LeafNodeData.mf tkt).Wf pred p.getPathLeaf
 := by
   induction p <;> grind [Path.getPathLeaf, Path.mf.wf_leaf, Path.mf.wf_node]
 
 /-- Port of `is_well_formed_set_path_leaf`. -/
 public
 theorem setPathLeaf_wf {l: Nat} (p: ExternalPathSync Bytes tkt l) (ln: LeafNode Bytes tkt)
-  (hp: (ExternalPathSync.mf tkt l).wf pred p) (hln: (LeafNode.mf tkt).wf pred ln):
-  (PathSync.mf tkt l).wf pred (p.setPathLeaf ln)
+  (hp: (ExternalPathSync.mf tkt l).Wf pred p) (hln: (LeafNode.mf tkt).Wf pred ln):
+  (PathSync.mf tkt l).Wf pred (p.setPathLeaf ln)
 := by
   induction p <;> grind [Path.setPathLeaf, Path.mf.wf_leaf, Path.mf.wf_node]
 
 /-- Port of `is_well_formed_leaf_at`. -/
 public
 theorem leafAt_wf {l: Nat} (t: TreeSync Bytes tkt l) (li: Nat)
-  (ht: (TreeSync.mf tkt l).wf pred t):
-  (MlsOption.mf (LeafNode.mf tkt)).wf pred (leafAt t li)
+  (ht: (TreeSync.mf tkt l).Wf pred t):
+  (MlsOption.mf (LeafNode.mf tkt)).Wf pred (leafAt t li)
 := by
   induction t using Tree.childInduction li with
   | leaf t =>
@@ -269,7 +269,7 @@ theorem preIsHashCompatible_publishable (tr: ProofTrace):
 := by
   intro b h hb hh
   simp only [CryptoBytes.hashHash, Result.pure_eq_success] at hh
-  grind [DY.Hash.hash.Invariant, DY.Hash.hash.label]
+  grind [DY.Hash.hash.invariant, DY.Hash.hash.label]
 
 /-- Port of `pre_is_hash_compatible_is_knowable_by`. -/
 public
@@ -278,7 +278,7 @@ theorem preIsHashCompatible_knowableBy (l: Label) (tr: ProofTrace):
 := by
   intro b h hb hh
   simp only [CryptoBytes.hashHash, Result.pure_eq_success] at hh
-  grind [DY.Hash.hash.Invariant, DY.Hash.hash.label]
+  grind [DY.Hash.hash.invariant, DY.Hash.hash.label]
 
 /-- Port of `pre_is_hash_compatible_bytes_invariant`. -/
 public
@@ -287,7 +287,7 @@ theorem preIsHashCompatible_invariant (tr: ProofTrace):
 := by
   intro b h hb hh
   simp only [CryptoBytes.hashHash, Result.pure_eq_success] at hh
-  grind [DY.Hash.hash.Invariant]
+  grind [DY.Hash.hash.invariant]
 
 end Symbolic
 

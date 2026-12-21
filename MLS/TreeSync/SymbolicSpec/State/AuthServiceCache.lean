@@ -46,9 +46,9 @@ def g: AsCacheKey → SignaturePublicKey Bytes × Credential Bytes :=
   fun { verificationKey, credential } => (verificationKey, credential)
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end AsCacheKey
 
@@ -56,13 +56,13 @@ end AsCacheKey
 public
 def AsCacheKey.mf: NonExtensibleMessageFormat Bytes AsCacheKey :=
   .isomorphic (.prod SignaturePublicKey.mf Credential.mf) AsCacheKey.f AsCacheKey.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_as_cache_key_is_well_formed`. -/
 @[simp]
 public
 theorem AsCacheKey.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: AsCacheKey):
-  AsCacheKey.mf.wf pred x = (pred x.verificationKey.val ∧ Credential.mf.wf pred x.credential)
+  AsCacheKey.mf.Wf pred x = (pred x.verificationKey.val ∧ Credential.mf.Wf pred x.credential)
 := by
   simp [AsCacheKey.mf, AsCacheKey.g]
 
@@ -82,9 +82,9 @@ def g: AsCacheValue → DyAsToken :=
   fun x => x.token
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end AsCacheValue
 
@@ -92,13 +92,13 @@ end AsCacheValue
 public
 def AsCacheValue.mf: NonExtensibleMessageFormat Bytes AsCacheValue :=
   .isomorphic DyAsToken.mf AsCacheValue.f AsCacheValue.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_as_cache_value_is_well_formed`. -/
 @[simp]
 public
 theorem AsCacheValue.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: AsCacheValue):
-  AsCacheValue.mf.wf pred x = True
+  AsCacheValue.mf.Wf pred x = True
 := by
   simp [AsCacheValue.mf, AsCacheValue.g]
 
@@ -110,7 +110,7 @@ instance asCacheTypes: MapTypes AsCacheKey AsCacheValue where
 
 /-! ## AS cache API -/
 
-variable [ExecTraceTypes] [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT (Map AsCacheKey AsCacheValue))]
+variable [ExecTrace.Def] [ExecTrace has% PersistentLocalState.State (Map AsCacheKey AsCacheValue)]
 
 /-- Port of `initialize_as_cache`. -/
 public
@@ -129,7 +129,7 @@ def findVerifiedCredential (prin: Participant) (sid: Nat) (key: AsCacheKey): Tra
 
 /-! ## Credential verification -/
 
-variable [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% PersistentLocalState.State TreeSyncSignatureKeyState]
 
 /--
 The authentication service of `me` verifies the credential of `who`, whose signature key state has handle

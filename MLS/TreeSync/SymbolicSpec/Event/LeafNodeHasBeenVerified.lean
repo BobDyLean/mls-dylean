@@ -12,7 +12,7 @@ Port-specific differences:
 - DyLean's events do not record the principal who triggered them (unlike DY*'s `trigger_event prin`):
   the principal is the field `prin` of the event.
 - The event has no tag nor format (MLS*'s `event` instance):
-  DyLean has one trace entry type per event type (`ProtocolEvent.ExecEntryT (LeafNodeHasBeenVerified tkt)`).
+  DyLean has one trace entry type per event type (`ProtocolEvent.TracePart.Exec (LeafNodeHasBeenVerified tkt)`).
 - The event predicate (`leaf_node_has_been_verified_pred`) and the lemmas are in
   `MLS.TreeSync.SymbolicProofs.Event.LeafNodeHasBeenVerified`.
 -/
@@ -34,7 +34,7 @@ structure LeafNodeHasBeenVerified (tkt: TreeKEMTypes Bytes) where
   leafIndex: Nat
 
 variable {tkt: TreeKEMTypes Bytes}
-variable [ExecTraceTypes] [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (LeafNodeHasBeenVerified tkt))]
+variable [ExecTrace.Def] [ExecTrace has% ProtocolEvent (LeafNodeHasBeenVerified tkt)]
 
 /-- Port of `i_have_verified_leaf_node`. -/
 public

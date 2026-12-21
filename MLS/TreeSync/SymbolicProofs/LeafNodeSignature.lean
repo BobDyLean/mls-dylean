@@ -21,7 +21,7 @@ Port-specific differences:
 - The events of the predicate are on the erased trace (`tr.erase`), as in DyLean's examples.
 - The cases of `leaf_node_sign_pred` on the source of the leaf use `if`s, as the group identifier and the leaf index
   (static options) are read with a proof that the source is `update` or `commit`.
-- DY*'s `is_corrupt tr (signature_key_label …)` is `(signatureKeyLabel …).isCorrupt tr.erase`.
+- DY*'s `is_corrupt tr (signature_key_label …)` is `(signatureKeyLabel …).IsCorrupt tr.erase`.
 - MLS*'s `get_authentifier_index` is a proof-only function naming a witness: it is the predicate `IsAuthentifierIndex`,
   whose witnesses exist by `exists_isAuthentifierIndex`; the lemmas about the authentifier take its index as an argument.
 - MLS* uses `Some?.v (leaf_at t li)` and `Some?.v (credential_to_principal …)`:
@@ -60,33 +60,33 @@ theorem LeafNodeTBS.eq_of_keyPackage {Bytes: Type} [BytesLike Bytes] {tkt: TreeK
 
 section Events
 
-variable [HasSymbolicBytes] [ExecTraceTypes] {tkt: TreeKEMTypes Bytes}
+variable [HasSymbolicBytes] [ExecTrace.Def] {tkt: TreeKEMTypes Bytes}
 
 section LeafNode
 
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (LeafNodeSignedEvent tkt))]
+variable [ExecTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
 
 /-- Leaf node events stay logged when the trace grows (MLS* uses SMT patterns). -/
 public
-theorem LeafNodeHasEvent_le (prin: Participant) (tr1 tr2: ExecTrace) (lnTbs: LeafNodeTBS Bytes tkt)
+theorem LeafNodeHasEvent.mono (prin: Participant) (tr1 tr2: ExecTrace) (lnTbs: LeafNodeTBS Bytes tkt)
   : tr1 ≤ tr2 →
     LeafNodeHasEvent prin tr1 lnTbs →
     LeafNodeHasEvent prin tr2 lnTbs
 := by
   grind [LeafNodeHasEvent]
 
-grind_pattern LeafNodeHasEvent_le => tr1 ≤ tr2, LeafNodeHasEvent prin tr1 lnTbs
-grind_pattern [grind_later] LeafNodeHasEvent_le => tr1 ≤ tr2, LeafNodeHasEvent prin tr1 lnTbs
+grind_pattern LeafNodeHasEvent.mono => tr1 ≤ tr2, LeafNodeHasEvent prin tr1 lnTbs
+grind_pattern [grind_mono] LeafNodeHasEvent.mono => tr1 ≤ tr2, LeafNodeHasEvent prin tr1 lnTbs
 
 end LeafNode
 
 section Tree
 
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (GroupHasTreeEvent tkt))]
+variable [ExecTrace has% ProtocolEvent (GroupHasTreeEvent tkt)]
 
 /-- Tree events stay logged when the trace grows (MLS* uses SMT patterns). -/
 public
-theorem TreeHasEvent_le (prin: Participant) (tr1 tr2: ExecTrace)
+theorem TreeHasEvent.mono (prin: Participant) (tr1 tr2: ExecTrace)
   (groupId: MlsBytes Bytes) (authentifierLeafIndex: Nat) (t: OneTreeSync Bytes tkt)
   : tr1 ≤ tr2 →
     TreeHasEvent prin tr1 groupId authentifierLeafIndex t →
@@ -94,12 +94,12 @@ theorem TreeHasEvent_le (prin: Participant) (tr1 tr2: ExecTrace)
 := by
   grind [TreeHasEvent]
 
-grind_pattern TreeHasEvent_le => tr1 ≤ tr2, TreeHasEvent prin tr1 groupId authentifierLeafIndex t
-grind_pattern [grind_later] TreeHasEvent_le => tr1 ≤ tr2, TreeHasEvent prin tr1 groupId authentifierLeafIndex t
+grind_pattern TreeHasEvent.mono => tr1 ≤ tr2, TreeHasEvent prin tr1 groupId authentifierLeafIndex t
+grind_pattern [grind_mono] TreeHasEvent.mono => tr1 ≤ tr2, TreeHasEvent prin tr1 groupId authentifierLeafIndex t
 
 /-- Tree list events stay logged when the trace grows (MLS* uses SMT patterns). -/
 public
-theorem TreeListHasEvent_le (prin: Participant) (tr1 tr2: ExecTrace)
+theorem TreeListHasEvent.mono (prin: Participant) (tr1 tr2: ExecTrace)
   (groupId: MlsBytes Bytes) (authentifierLeafIndex: Nat) (tl: TreeSyncList Bytes tkt)
   : tr1 ≤ tr2 →
     TreeListHasEvent prin tr1 groupId authentifierLeafIndex tl →
@@ -107,14 +107,14 @@ theorem TreeListHasEvent_le (prin: Participant) (tr1 tr2: ExecTrace)
 := by
   grind [TreeListHasEvent]
 
-grind_pattern TreeListHasEvent_le => tr1 ≤ tr2, TreeListHasEvent prin tr1 groupId authentifierLeafIndex tl
-grind_pattern [grind_later] TreeListHasEvent_le => tr1 ≤ tr2, TreeListHasEvent prin tr1 groupId authentifierLeafIndex tl
+grind_pattern TreeListHasEvent.mono => tr1 ≤ tr2, TreeListHasEvent prin tr1 groupId authentifierLeafIndex tl
+grind_pattern [grind_mono] TreeListHasEvent.mono => tr1 ≤ tr2, TreeListHasEvent prin tr1 groupId authentifierLeafIndex tl
 
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (LeafNodeSignedEvent tkt))]
+variable [ExecTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
 
 /-- Port of `external_path_has_event_later`. -/
 public
-theorem ExternalPathHasEvent_le {l: Nat} (prin: Participant) (tr1 tr2: ExecTrace)
+theorem ExternalPathHasEvent.mono {l: Nat} (prin: Participant) (tr1 tr2: ExecTrace)
   (t: TreeSync Bytes tkt l) (li: Nat) (p: ExternalPathSync Bytes tkt l) (groupId: MlsBytes Bytes)
   : tr1 ≤ tr2 →
     ExternalPathHasEvent prin tr1 t li p groupId →
@@ -122,8 +122,8 @@ theorem ExternalPathHasEvent_le {l: Nat} (prin: Participant) (tr1 tr2: ExecTrace
 := by
   grind [ExternalPathHasEvent]
 
-grind_pattern ExternalPathHasEvent_le => tr1 ≤ tr2, ExternalPathHasEvent prin tr1 t li p groupId
-grind_pattern [grind_later] ExternalPathHasEvent_le => tr1 ≤ tr2, ExternalPathHasEvent prin tr1 t li p groupId
+grind_pattern ExternalPathHasEvent.mono => tr1 ≤ tr2, ExternalPathHasEvent prin tr1 t li p groupId
+grind_pattern [grind_mono] ExternalPathHasEvent.mono => tr1 ≤ tr2, ExternalPathHasEvent prin tr1 t li p groupId
 
 end Tree
 
@@ -133,9 +133,9 @@ end Events
 
 section Predicates
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [ProofTraceTypes] (tkt: TreeKEMTypes Bytes)
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (LeafNodeSignedEvent tkt))]
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (GroupHasTreeEvent tkt))]
+variable [HasSymbolicBytes] [ExecTrace.Def] [ProofTrace.Def] (tkt: TreeKEMTypes Bytes)
+variable [ExecTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
+variable [ExecTrace has% ProtocolEvent (GroupHasTreeEvent tkt)]
 
 /--
 The part of `leaf_node_sign_pred` depending on the source of the leaf node.
@@ -179,10 +179,10 @@ def LeafNodeTbsPred (skUsg: Usage) (lnTbsBytes: Bytes) (tr: ProofTrace): Prop :=
 /-- Port of `leaf_node_sign_pred` (with `leaf_node_tbs_tag_and_invariant`). -/
 public
 def leafNodeSignPred: SignWithLabelPred.Local ["LeafNodeTBS"] :=
-  .single { pred skUsg _vk lnTbsBytes tr := LeafNodeTbsPred tkt skUsg lnTbsBytes tr }
+  .single { Pred skUsg _vk lnTbsBytes tr := LeafNodeTbsPred tkt skUsg lnTbsBytes tr }
 
-omit [ProofTraceTypes] [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (LeafNodeSignedEvent tkt))] in
-theorem LeafNodeSignPredSource_le (prin: Participant) (tr1 tr2: ExecTrace) (lnTbsBytes: Bytes) (lnTbs: LeafNodeTBS Bytes tkt)
+omit [ProofTrace.Def] [ExecTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)] in
+theorem LeafNodeSignPredSource.mono (prin: Participant) (tr1 tr2: ExecTrace) (lnTbsBytes: Bytes) (lnTbs: LeafNodeTBS Bytes tkt)
   : tr1 ≤ tr2 →
     LeafNodeSignPredSource tkt prin tr1 lnTbsBytes lnTbs →
     LeafNodeSignPredSource tkt prin tr2 lnTbsBytes lnTbs
@@ -190,12 +190,12 @@ theorem LeafNodeSignPredSource_le (prin: Participant) (tr1 tr2: ExecTrace) (lnTb
   unfold LeafNodeSignPredSource TreeListHasEvent TreeHasEvent
   split <;> grind
 
-grind_pattern LeafNodeSignPredSource_le => tr1 ≤ tr2, LeafNodeSignPredSource tkt prin tr1 lnTbsBytes lnTbs
-grind_pattern [grind_later] LeafNodeSignPredSource_le => tr1 ≤ tr2, LeafNodeSignPredSource tkt prin tr1 lnTbsBytes lnTbs
+grind_pattern LeafNodeSignPredSource.mono => tr1 ≤ tr2, LeafNodeSignPredSource tkt prin tr1 lnTbsBytes lnTbs
+grind_pattern [grind_mono] LeafNodeSignPredSource.mono => tr1 ≤ tr2, LeafNodeSignPredSource tkt prin tr1 lnTbsBytes lnTbs
 
 /-- Port of the `pred_later` field of `leaf_node_sign_pred`. -/
 public
-theorem leafNodeSignPredProof [BytesInvariants]: SignWithLabelPred.LocalProof (leafNodeSignPred tkt) :=
+theorem leafNodeSignPredProof [Bytes.Invariants.Def]: SignWithLabelPred.LocalProof (leafNodeSignPred tkt) :=
   .single fun skUsg _vk lnTbsBytes tr1 tr2 _ _ hle h => by
     change LeafNodeTbsPred tkt skUsg lnTbsBytes tr1 at h
     change LeafNodeTbsPred tkt skUsg lnTbsBytes tr2
@@ -210,7 +210,7 @@ theorem leafNodeTbsPred_serializeNE (skUsg: Usage) (lnTbs: LeafNodeTBS Bytes tkt
       LeafNodeHasEvent prin tr.erase lnTbs ∧
       LeafNodeSignPredSource tkt prin tr.erase (serializeNE (LeafNodeTBS.mf tkt) lnTbs) lnTbs
 := by
-  have := ExtensibleMessageFormat.IsNonAmbiguous.parse_serialize_inv (LeafNodeTBS.mf tkt).toExtensible lnTbs
+  have := ExtensibleMessageFormat.IsUnambiguous.parse_serialize (LeafNodeTBS.mf tkt).toExtensible lnTbs
   simp [LeafNodeTbsPred, serializeNE, this]
 
 /-- The leaf node signature predicate on the signed content of a leaf node. -/
@@ -400,8 +400,8 @@ theorem validLeavesInvariant_of_isSubtreeOf (groupId: MlsBytes Bytes) {ld lp: Na
 public
 theorem wf_of_isSubtreeOf (pred: Bytes → Prop) [BytesCompatiblePred pred] {ld lp: Nat}
   (d: TreeSync Bytes tkt ld) (p: TreeSync Bytes tkt lp)
-  (hwf: (TreeSync.mf tkt lp).wf pred p) (hsub: d.IsSubtreeOf p):
-  (TreeSync.mf tkt ld).wf pred d
+  (hwf: (TreeSync.mf tkt lp).Wf pred p) (hsub: d.IsSubtreeOf p):
+  (TreeSync.mf tkt ld).Wf pred d
 := by
   induction hsub with
   | refl => grind
@@ -434,9 +434,9 @@ end CryptoBytes
 section Symbolic
 
 variable [HasSymbolicInvariants] {tkt: TreeKEMTypes Bytes}
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (LeafNodeSignedEvent tkt))]
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (GroupHasTreeEvent tkt))]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
+variable [ExecTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
+variable [ExecTrace has% ProtocolEvent (GroupHasTreeEvent tkt)]
 
 variable [SignWithLabelPred.Has (leafNodeSignPred tkt)]
 
@@ -449,10 +449,10 @@ and `leaf_node_source_key_package_implies_event`.
 theorem leafNodeTbsPred_of_leafIsValid (tr: ProofTrace)
   (ln: LeafNode Bytes tkt) (groupId: MlsBytes Bytes) (li: Nat) (token: DyAsToken)
   (hvalid: leafIsValid ln groupId li) (hcred: (dyAsp tr).credentialOk (leafNodeToAsInput ln) token)
-  (hwf: (LeafNode.mf tkt).wf (Bytes.Invariant · tr) ln) (hgroupId: groupId.val.Invariant tr):
+  (hwf: (LeafNode.mf tkt).Wf (Bytes.Invariant · tr) ln) (hgroupId: groupId.val.Invariant tr):
   ∃ authentifier, credentialToPrincipal ln.data.credential = some authentifier ∧ (
     LeafNodeTbsPred tkt (mkMlsSigkeyUsage authentifier) (getLeafTbs ln groupId li.toUInt32) tr ∨
-    (signatureKeyLabel authentifier ln.data.signatureKey.val).isCorrupt tr.erase
+    (signatureKeyLabel authentifier ln.data.signatureKey.val).IsCorrupt tr.erase
   )
 := by
   obtain ⟨authentifier, hcp, hvk⟩ := isSignatureKeyVk_of_credentialOk tr _ _ token hcred
@@ -464,7 +464,7 @@ theorem leafNodeTbsPred_of_leafIsValid (tr: ProofTrace)
     grind [StaticOption.get_mk']
   have := verifyWithLabel.Invariant (leafNodeSignPred tkt) tr authentifier _ "LeafNodeTBS" _ _
     hvk.1.1 htbs hwf.2 hvk.2.2 hvalid.2.2 (by simp)
-  rw [canFlowPubEqIsCorrupt, ← hvk.2.1]
+  rw [Label.isCorrupt_eq_canFlow_pub, ← hvk.2.1]
   exact this
 
 /--
@@ -486,10 +486,10 @@ theorem parentHashImpliesEvent {l: Nat} (tr: ProofTrace) (groupId: MlsBytes Byte
   (hvalid: validLeavesInvariant groupId t) (hph: nodeHasParentHash t) (hauth: IsAuthentifierIndex t authentifierLi)
   (hln: leafAt t authentifierLi = some authentifierLn)
   (hcred: (dyAsp tr).credentialOk (leafNodeToAsInput authentifierLn) token)
-  (hwf: (LeafNode.mf tkt).wf (Bytes.Invariant · tr) authentifierLn) (hgroupId: groupId.val.Invariant tr):
+  (hwf: (LeafNode.mf tkt).Wf (Bytes.Invariant · tr) authentifierLn) (hgroupId: groupId.val.Invariant tr):
   ∃ authentifier, credentialToPrincipal authentifierLn.data.credential = some authentifier ∧ (
     TreeHasEvent authentifier tr.erase groupId authentifierLi ⟨l, canonicalize t authentifierLi⟩ ∨
-    (signatureKeyLabel authentifier authentifierLn.data.signatureKey.val).isCorrupt tr.erase
+    (signatureKeyLabel authentifier authentifierLn.data.signatureKey.val).IsCorrupt tr.erase
   )
 := by
   obtain ⟨tl, leaf, hlinked, hlast, hhead, rfl⟩ := hauth
@@ -528,10 +528,10 @@ theorem leafNodeSourceUpdateImpliesEvent (tr: ProofTrace)
   (ln: LeafNode Bytes tkt) (groupId: MlsBytes Bytes) (li: Nat) (token: DyAsToken)
   (hsrc: ln.data.source = .update) (hvalid: leafIsValid ln groupId li)
   (hcred: (dyAsp tr).credentialOk (leafNodeToAsInput ln) token)
-  (hwf: (LeafNode.mf tkt).wf (Bytes.Invariant · tr) ln) (hgroupId: groupId.val.Invariant tr):
+  (hwf: (LeafNode.mf tkt).Wf (Bytes.Invariant · tr) ln) (hgroupId: groupId.val.Invariant tr):
   ∃ prin, credentialToPrincipal ln.data.credential = some prin ∧ (
     TreeHasEvent prin tr.erase groupId li ⟨0, canonicalize (ChildSiblingView.leaf (some ln) li).pack li⟩ ∨
-    (signatureKeyLabel prin ln.data.signatureKey.val).isCorrupt tr.erase
+    (signatureKeyLabel prin ln.data.signatureKey.val).IsCorrupt tr.erase
   )
 := by
   have hli32: li < 2^32 := by grind [leafIsValid]
@@ -552,10 +552,10 @@ theorem leafNodeSourceKeyPackageImpliesEvent (tr: ProofTrace)
   (ln: LeafNode Bytes tkt) (groupId: MlsBytes Bytes) (li: Nat) (token: DyAsToken)
   (hsrc: ln.data.source = .keyPackage) (hvalid: leafIsValid ln groupId li)
   (hcred: (dyAsp tr).credentialOk (leafNodeToAsInput ln) token)
-  (hwf: (LeafNode.mf tkt).wf (Bytes.Invariant · tr) ln) (hgroupId: groupId.val.Invariant tr):
+  (hwf: (LeafNode.mf tkt).Wf (Bytes.Invariant · tr) ln) (hgroupId: groupId.val.Invariant tr):
   ∃ prin, credentialToPrincipal ln.data.credential = some prin ∧ (
     LeafNodeHasEvent prin tr.erase { data := ln.data, groupId := StaticOption.mk MlsBytes.empty, leafIndex := StaticOption.mk 0 } ∨
-    (signatureKeyLabel prin ln.data.signatureKey.val).isCorrupt tr.erase
+    (signatureKeyLabel prin ln.data.signatureKey.val).IsCorrupt tr.erase
   )
 := by
   have hli32: li < 2^32 := by grind [leafIsValid]
@@ -580,7 +580,7 @@ which exists by `exists_isAuthentifierIndex`.
 public
 theorem stateImpliesEvent {groupId: MlsBytes Bytes} {l: Nat} (tr: ProofTrace)
   (st: TreeSyncState Bytes tkt DyAsToken groupId) (t: TreeSync Bytes tkt l) (ast: ASTokens DyAsToken l)
-  (hph: nodeHasParentHash t) (hwf: (TreeSync.mf tkt st.levels).wf (Bytes.Invariant · tr) st.tree)
+  (hph: nodeHasParentHash t) (hwf: (TreeSync.mf tkt st.levels).Wf (Bytes.Invariant · tr) st.tree)
   (hgroupId: groupId.val.Invariant tr)
   (hsub: t.IsSubtreeOf st.tree) (hsubAst: ast.IsSubtreeOf st.tokens) (hpos: t.position = ast.position)
   (hst: treesyncStateValid (dyAsp tr) st) (hvalid: st.TreeValid):
@@ -590,7 +590,7 @@ theorem stateImpliesEvent {groupId: MlsBytes Bytes} {l: Nat} (tr: ProofTrace)
       leafAt t authentifierLi = some authentifierLn ∧
       credentialToPrincipal authentifierLn.data.credential = some authentifier ∧ (
         TreeHasEvent authentifier tr.erase groupId authentifierLi ⟨l, canonicalize t authentifierLi⟩ ∨
-        (signatureKeyLabel authentifier authentifierLn.data.signatureKey.val).isCorrupt tr.erase
+        (signatureKeyLabel authentifier authentifierLn.data.signatureKey.val).IsCorrupt tr.erase
       )
 := by
   obtain ⟨hok, hinv, hvl⟩ := hvalid
@@ -740,9 +740,9 @@ end CryptoBytes
 section Symbolic
 
 variable [HasSymbolicInvariants] {tkt: TreeKEMTypes Bytes}
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (LeafNodeSignedEvent tkt))]
-variable [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT (GroupHasTreeEvent tkt))]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
+variable [ExecTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
+variable [ExecTrace has% ProtocolEvent (GroupHasTreeEvent tkt)]
 variable [SignWithLabelPred.Has (leafNodeSignPred tkt)]
 
 /--
@@ -755,17 +755,17 @@ theorem leafNode_wf_of_signWithLabel (prin: Participant) (label: Label) (tr: Pro
   (lnTbs: LeafNodeTBS Bytes tkt) (sk nonce: Bytes) (sig: MlsBytes Bytes)
   (hsign: signWithLabel sk "LeafNodeTBS" (serializeNE (LeafNodeTBS.mf tkt) lnTbs) nonce = .success sig.val)
   (hpred: LeafNodeTbsPred tkt (mkMlsSigkeyUsage prin) (serializeNE (LeafNodeTBS.mf tkt) lnTbs) tr)
-  (htbs: (LeafNodeTBS.mf tkt).wf (Bytes.KnowableBy label · tr) lnTbs) (hsk: IsSignatureKeySk tr prin sk)
+  (htbs: (LeafNodeTBS.mf tkt).Wf (Bytes.KnowableBy label · tr) lnTbs) (hsk: IsSignatureKeySk tr prin sk)
   (hnonce: nonce.Invariant tr) (hnonceUsg: nonce.HasUsage Usage.sigNonce tr)
-  (hflow: (sk.label tr).canFlow (nonce.label tr) tr.erase):
-  (LeafNode.mf tkt).wf (Bytes.KnowableBy label · tr) { data := lnTbs.data, signature := sig }
+  (hflow: (sk.label tr).CanFlow (nonce.label tr) tr.erase):
+  (LeafNode.mf tkt).Wf (Bytes.KnowableBy label · tr) { data := lnTbs.data, signature := sig }
 := by
   have htbs' := (pred_serializeNE_iff (LeafNodeTBS.mf tkt) (Bytes.KnowableBy label · tr) lnTbs).2 htbs
   have hs := signWithLabel.Invariant (leafNodeSignPred tkt) tr prin sk "LeafNodeTBS" _ nonce sig.val hsign
     hsk.1 hnonce htbs'.1 hsk.2.2 hnonceUsg hflow (by simp) (Or.inl hpred)
   rw [LeafNodeTBS.mf.wf_eq] at htbs
   rw [LeafNode.mf.wf_eq]
-  grind [canFlowTrans]
+  grind [Label.canFlow_trans]
 
 /--
 Port of `is_msg_external_path_to_path`.
@@ -785,12 +785,12 @@ theorem externalPathToPath_wf {l: Nat} (prin: Participant) (label: Label) (tr: P
   (h: externalPathToPath t li p groupId sk nonce = .success authP) (hli: t.containsLeafIndex li)
   (hfilter: pathIsFilterValid t li p) (hok: unmergedLeavesOk t)
   (hev: ExternalPathHasEvent prin tr.erase t li p groupId)
-  (ht: (TreeSync.mf tkt l).wf (Bytes.KnowableBy label · tr) t)
-  (hp: (ExternalPathSync.mf tkt l).wf (Bytes.KnowableBy label · tr) p)
+  (ht: (TreeSync.mf tkt l).Wf (Bytes.KnowableBy label · tr) t)
+  (hp: (ExternalPathSync.mf tkt l).Wf (Bytes.KnowableBy label · tr) p)
   (hgroupId: groupId.val.KnowableBy label tr) (hsk: IsSignatureKeySk tr prin sk)
   (hnonce: nonce.Invariant tr) (hnonceUsg: nonce.HasUsage Usage.sigNonce tr)
-  (hflow: (sk.label tr).canFlow (nonce.label tr) tr.erase):
-  (PathSync.mf tkt l).wf (Bytes.KnowableBy label · tr) authP
+  (hflow: (sk.label tr).CanFlow (nonce.label tr) tr.erase):
+  (PathSync.mf tkt l).Wf (Bytes.KnowableBy label · tr) authP
 := by
   obtain ⟨ph, sig, hph, hli32, hsign, rfl⟩ := externalPathToPath_eq_success t li p groupId sk nonce authP h
   -- the events, on the path without signature
@@ -823,7 +823,7 @@ theorem externalPathToPath_wf {l: Nat} (prin: Participant) (label: Label) (tr: P
       rfl
     · simp [getLeafTreeTbs, hli32]
   -- well-formedness
-  have hdata: (LeafNodeData.mf tkt).wf (Bytes.KnowableBy label · tr) (commitLeafNodeData p.getPathLeaf ph) := by
+  have hdata: (LeafNodeData.mf tkt).Wf (Bytes.KnowableBy label · tr) (commitLeafNodeData p.getPathLeaf ph) := by
     have := getPathLeaf_wf _ p hp
     have := pred_computeLeafParentHashFromPath (Bytes.KnowableBy label · tr) t li p _ _ hph
       (preIsHashCompatible_knowableBy label tr) ht hp
@@ -848,10 +848,10 @@ theorem signLeafNodeDataKeyPackage_wf (prin: Participant) (label: Label) (tr: Pr
   (lnData: LeafNodeData Bytes tkt) (sk nonce: Bytes) (ln: LeafNode Bytes tkt)
   (h: signLeafNodeDataKeyPackage lnData sk nonce = .success ln)
   (hev: LeafNodeHasEvent prin tr.erase { data := lnData, groupId := StaticOption.mk MlsBytes.empty, leafIndex := StaticOption.mk 0 })
-  (hdata: (LeafNodeData.mf tkt).wf (Bytes.KnowableBy label · tr) lnData) (hsk: IsSignatureKeySk tr prin sk)
+  (hdata: (LeafNodeData.mf tkt).Wf (Bytes.KnowableBy label · tr) lnData) (hsk: IsSignatureKeySk tr prin sk)
   (hnonce: nonce.Invariant tr) (hnonceUsg: nonce.HasUsage Usage.sigNonce tr)
-  (hflow: (sk.label tr).canFlow (nonce.label tr) tr.erase):
-  (LeafNode.mf tkt).wf (Bytes.KnowableBy label · tr) ln
+  (hflow: (sk.label tr).CanFlow (nonce.label tr) tr.erase):
+  (LeafNode.mf tkt).Wf (Bytes.KnowableBy label · tr) ln
 := by
   unfold signLeafNodeDataKeyPackage at h
   split at h
@@ -876,11 +876,11 @@ theorem signLeafNodeDataUpdate_wf (prin: Participant) (label: Label) (tr: ProofT
   (hev: LeafNodeHasEvent prin tr.erase { data := lnData, groupId := StaticOption.mk groupId, leafIndex := StaticOption.mk leafIndex })
   (htree: TreeHasEvent prin tr.erase groupId leafIndex.toNat
     ⟨0, (ChildSiblingView.leaf (some { data := lnData, signature := MlsBytes.empty }) leafIndex.toNat).pack⟩)
-  (hdata: (LeafNodeData.mf tkt).wf (Bytes.KnowableBy label · tr) lnData) (hgroupId: groupId.val.KnowableBy label tr)
+  (hdata: (LeafNodeData.mf tkt).Wf (Bytes.KnowableBy label · tr) lnData) (hgroupId: groupId.val.KnowableBy label tr)
   (hsk: IsSignatureKeySk tr prin sk)
   (hnonce: nonce.Invariant tr) (hnonceUsg: nonce.HasUsage Usage.sigNonce tr)
-  (hflow: (sk.label tr).canFlow (nonce.label tr) tr.erase):
-  (LeafNode.mf tkt).wf (Bytes.KnowableBy label · tr) ln
+  (hflow: (sk.label tr).CanFlow (nonce.label tr) tr.erase):
+  (LeafNode.mf tkt).Wf (Bytes.KnowableBy label · tr) ln
 := by
   unfold signLeafNodeDataUpdate at h
   split at h

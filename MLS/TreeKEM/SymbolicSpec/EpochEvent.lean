@@ -91,7 +91,7 @@ def HasSameEventAsMe (inviterEv: IAmInGroup)
   | .processedCommit x => JoinersAreStaleParticipants inviterEv.tree x.joiners
   | _ => False
 
-variable [ExecTraceTypes] [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT IAmInGroup)]
+variable [ExecTrace.Def] [ExecTrace has% ProtocolEvent IAmInGroup]
 
 /-- Port of `inviter_has_same_event_as_me`. -/
 public

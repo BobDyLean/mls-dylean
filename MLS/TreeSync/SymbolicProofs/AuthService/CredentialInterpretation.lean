@@ -44,7 +44,7 @@ variable [HasSymbolicInvariants]
 public
 theorem principalToCredential_wf (tr: ProofTrace) (p: Participant) (cred: Credential Bytes)
   (h: principalToCredential p = some cred):
-  Credential.mf.wf (Bytes.Publishable · tr) cred
+  Credential.mf.Wf (Bytes.Publishable · tr) cred
 := by
   simp only [principalToCredential] at h
   split at h <;> simp only [Option.some.injEq, reduceCtorEq] at h

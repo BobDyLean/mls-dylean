@@ -30,9 +30,9 @@ def g: DyAsToken → Nat :=
   fun x => x.time
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end DyAsToken
 
@@ -42,13 +42,13 @@ variable {Bytes: Type} [BytesLike Bytes]
 public
 def DyAsToken.mf: NonExtensibleMessageFormat Bytes DyAsToken :=
   .isomorphic .unboundedNat DyAsToken.f DyAsToken.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_dy_as_token_is_well_formed`. -/
 @[simp]
 public
 theorem DyAsToken.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: DyAsToken):
-  (DyAsToken.mf (Bytes := Bytes)).wf pred x = True
+  (DyAsToken.mf (Bytes := Bytes)).Wf pred x = True
 := by
   simp [DyAsToken.mf]
 

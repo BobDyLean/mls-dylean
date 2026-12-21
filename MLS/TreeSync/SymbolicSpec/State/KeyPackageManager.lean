@@ -41,9 +41,9 @@ def g: KeyPackageManagerValue → Nat :=
   fun x => x.siPrivate
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end KeyPackageManagerValue
 
@@ -51,13 +51,13 @@ end KeyPackageManagerValue
 public
 def KeyPackageManagerValue.mf: NonExtensibleMessageFormat Bytes KeyPackageManagerValue :=
   .isomorphic .unboundedNat KeyPackageManagerValue.f KeyPackageManagerValue.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_key_package_manager_value_is_well_formed`. -/
 @[simp]
 public
 theorem KeyPackageManagerValue.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: KeyPackageManagerValue):
-  KeyPackageManagerValue.mf.wf pred x = True
+  KeyPackageManagerValue.mf.Wf pred x = True
 := by
   simp [KeyPackageManagerValue.mf, KeyPackageManagerValue.g]
 
@@ -69,12 +69,12 @@ instance keyPackageManagerTypes (tkt: TreeKEMTypes Bytes): MapTypes (KeyPackage 
 
 /-! ## KeyPackage manager API -/
 
-variable [ExecTraceTypes]
+variable [ExecTrace.Def]
 
 section
 
 variable (tkt: TreeKEMTypes Bytes)
-variable [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT (Map (KeyPackage Bytes tkt) KeyPackageManagerValue))]
+variable [ExecTrace has% PersistentLocalState.State (Map (KeyPackage Bytes tkt) KeyPackageManagerValue)]
 
 /-- Port of `initialize_key_package_manager`. -/
 public

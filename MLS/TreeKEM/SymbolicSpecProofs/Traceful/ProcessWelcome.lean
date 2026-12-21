@@ -91,7 +91,7 @@ def GroupSecretsPathSecretGood (tr: ProofTrace) (me: Participant) (myLeafPk: Byt
   ∀ pathSecret ∈ groupSecrets.pathSecret, DecodedPathSecretGood me myLeafPk pathSecret.pathSecret.val tr
 
 public
-theorem GroupSecretsPathSecretGood_later (tr1 tr2: ProofTrace) (me: Participant) (myLeafPk: Bytes)
+theorem GroupSecretsPathSecretGood.mono (tr1 tr2: ProofTrace) (me: Participant) (myLeafPk: Bytes)
   (groupSecrets: GroupSecrets Bytes):
   tr1 ≤ tr2 →
   GroupSecretsPathSecretGood tr1 me myLeafPk groupSecrets →
@@ -101,14 +101,14 @@ theorem GroupSecretsPathSecretGood_later (tr1 tr2: ProofTrace) (me: Participant)
   have := h ps hps
   grind
 
-grind_pattern GroupSecretsPathSecretGood_later => tr1 ≤ tr2, GroupSecretsPathSecretGood tr1 me myLeafPk groupSecrets
-grind_pattern [grind_later] GroupSecretsPathSecretGood_later =>
+grind_pattern GroupSecretsPathSecretGood.mono => tr1 ≤ tr2, GroupSecretsPathSecretGood tr1 me myLeafPk groupSecrets
+grind_pattern [grind_mono] GroupSecretsPathSecretGood.mono =>
   tr1 ≤ tr2,
   GroupSecretsPathSecretGood tr1 me myLeafPk groupSecrets
 
 section Proofs
 
-variable [TraceInvariant] [HasTreesyncInvariants tkt] [HasTreeKEMProofTrace]
+variable [Trace.Invariant.Def] [HasTreesyncInvariants tkt] [HasTreeKEMProofTrace]
 variable [HasKeyPackageInvariant] [HasTreesyncTreekemLinkInvariants] [HasIAmInGroupInvariant]
 variable [HasBootstrapCryptoInvariants] [HasMlsTreekemInvariants] [HasMlsPskInvariants]
 variable [SignWithLabelPred.Has groupInfoSignPred]
@@ -127,13 +127,13 @@ theorem processWelcomeTreesync'.proof (me: Participant) (authServiceSid: Nat)
     (processWelcomeTreesync' me authServiceSid ratchetTree groupId)
     (fun tr =>
       groupId.val.Publishable tr ∧
-      (RatchetTree.mf tkt).wf (Bytes.Publishable · tr) ratchetTree
+      (RatchetTree.mf tkt).Wf (Bytes.Publishable · tr) ratchetTree
     )
     (fun treesyncSt tr =>
       treesyncSt.TreeValid ∧
       treesyncSt.tree.position = 0 ∧
       treesyncStateValid (dyAsp tr) treesyncSt ∧
-      (TreeSync.mf tkt treesyncSt.levels).wf (Bytes.Publishable · tr) treesyncSt.tree ∧
+      (TreeSync.mf tkt treesyncSt.levels).Wf (Bytes.Publishable · tr) treesyncSt.tree ∧
       IHaveVerifiedEveryLeafNode tr.erase me treesyncSt.tree groupId
     )
 := by
@@ -145,7 +145,7 @@ theorem processWelcomeTreesync'.proof (me: Participant) (authServiceSid: Nat)
   step
   have hpend := TreeSync.API.prepareWelcome_valid _ _ ‹TreeSync.API.prepareWelcome _ _ = _›
   have hwfT := ratchetTreeToTreesync_wf (Bytes.Publishable · tr) ratchetTree ⟨l, treesync⟩
-    ‹_ ∧ (RatchetTree.mf tkt).wf _ ratchetTree›.2 hres
+    ‹_ ∧ (RatchetTree.mf tkt).Wf _ ratchetTree›.2 hres
   have hlen: tokens.length = 2^l := by rw [‹tokens.length = _›, hpend.2.1]
   have hvalid := TreeSync.API.finalizeWelcome_valid _ tokens hpend hlen ‹TreeSync.API.TokensForAsInputs _ _ tokens›
   have hpos: treesync.position = 0 := ratchetTreeToTreesync_position ratchetTree ⟨l, treesync⟩ hres
@@ -154,7 +154,7 @@ theorem processWelcomeTreesync'.proof (me: Participant) (authServiceSid: Nat)
   step
   subst x
   exact ⟨TreeSync.API.finalizeWelcome_treeValid _ _ hpend, ‹treesync.position = 0›, ‹_›,
-    ‹(Tree.mf _ _ _).wf _ treesync›, ‹IHaveVerifiedEveryLeafNode _ _ _ _›⟩
+    ‹(Tree.mf _ _ _).Wf _ treesync›, ‹IHaveVerifiedEveryLeafNode _ _ _ _›⟩
 
 /-- Port of `_process_welcome_verify_group_info_proof`. The `tr_out == tr` part of the postcondition is not ported. -/
 @[instance]
@@ -196,9 +196,9 @@ theorem processWelcomeTreekem'.proof {groupId: MlsBytes Bytes} (me: Participant)
     (processWelcomeTreekem' me treesyncSt kpStoreValue groupSecrets groupInfo psks)
     (fun tr =>
       credentialToPrincipal kpStoreValue.keyPackage.tbs.leafNode.data.credential = some me ∧
-      GroupSecrets.mf.wf (Bytes.Invariant · tr) groupSecrets ∧
-      GroupInfo.mf.wf (Bytes.Invariant · tr) groupInfo ∧
-      GroupContext.mf.wf (Bytes.Publishable · tr) groupInfo.tbs.groupContext ∧
+      GroupSecrets.mf.Wf (Bytes.Invariant · tr) groupSecrets ∧
+      GroupInfo.mf.Wf (Bytes.Invariant · tr) groupInfo ∧
+      GroupContext.mf.Wf (Bytes.Publishable · tr) groupInfo.tbs.groupContext ∧
       PsksBytesInvariant tr psks ∧
       GroupSecretsPathSecretGood tr me kpStoreValue.keyPackage.tbs.leafNode.data.content.val groupSecrets ∧
       TreeHasHash treesyncSt.tree groupInfo.tbs.groupContext.treeHash.val ∧
@@ -275,8 +275,8 @@ theorem processWelcome'.proof (me: Participant) (keyPackageStoreSid authServiceS
   HoareTriple
     (processWelcome' me keyPackageStoreSid authServiceSid pskStoreSid welcome ratchetTree)
     (fun tr =>
-      Welcome.mf.wf (Bytes.Invariant · tr) welcome ∧
-      (RatchetTree.mf tkt).wf (Bytes.Publishable · tr) ratchetTree
+      Welcome.mf.Wf (Bytes.Invariant · tr) welcome ∧
+      (RatchetTree.mf tkt).Wf (Bytes.Publishable · tr) ratchetTree
     )
     (fun _ _ => True)
 := by
@@ -285,7 +285,7 @@ theorem processWelcome'.proof (me: Participant) (keyPackageStoreSid authServiceS
   step
   split
   rename_i groupSecrets keyPackageRef keyPackageStoreValue hdec
-  obtain ⟨hwelcome, hrt⟩ := ‹Welcome.mf.wf _ welcome ∧ _›
+  obtain ⟨hwelcome, hrt⟩ := ‹Welcome.mf.Wf _ welcome ∧ _›
   obtain ⟨hgs, hpskIds, -, hps, hcred⟩ := decryptGroupSecrets_proof tr me welcome _ _ _ groupSecrets keyPackageRef
     keyPackageStoreValue hdec hwelcome ‹_›
   have hegi := hwelcome
@@ -301,12 +301,12 @@ theorem processWelcome'.proof (me: Participant) (keyPackageStoreSid authServiceS
   step by
     have := hgc
     rw [GroupContext.mf.wf_eq] at this
-    exact ⟨this.1, ‹(RatchetTree.mf tkt).wf _ ratchetTree›⟩
+    exact ⟨this.1, ‹(RatchetTree.mf tkt).Wf _ ratchetTree›⟩
   step
   obtain ⟨vk, hvk, hverif, hth⟩ := ‹∃ vk, getSignerVerificationKey treesyncSt.tree groupInfo = _ ∧ _›
   step by
-    exact ⟨‹credentialToPrincipal _ = some me›, ‹GroupSecrets.mf.wf _ groupSecrets›, ‹GroupInfo.mf.wf _ groupInfo›,
-      ‹GroupContext.mf.wf _ groupInfo.tbs.groupContext›, ‹PsksBytesInvariant tr psks›, ‹GroupSecretsPathSecretGood _ _ _ _›,
+    exact ⟨‹credentialToPrincipal _ = some me›, ‹GroupSecrets.mf.Wf _ groupSecrets›, ‹GroupInfo.mf.Wf _ groupInfo›,
+      ‹GroupContext.mf.Wf _ groupInfo.tbs.groupContext›, ‹PsksBytesInvariant tr psks›, ‹GroupSecretsPathSecretGood _ _ _ _›,
       hth, ‹treesyncSt.TreeValid›, ‹treesyncSt.tree.position = 0›⟩
   split
   rename_i _ myLeafIndex treekemSt hpost
@@ -317,18 +317,18 @@ theorem processWelcome'.proof (me: Participant) (keyPackageStoreSid authServiceS
     obtain ⟨hsigner, inviterLeafNode, inviterId, hleaf, hcredInv, rfl, hsig⟩ :=
       getSignerVerificationKey_proof tr treesyncSt.tree groupInfo treesyncSt.tokens vk hvk hvalid.1 hvalid.2
     have := verifyWelcomeGroupInfo_proof tr inviterId _ groupInfo _ psks treekemSt.keyscheduleState hverif
-      ‹GroupInfo.mf.wf _ groupInfo› hsig hauth htag.symm
+      ‹GroupInfo.mf.Wf _ groupInfo› hsig hauth htag.symm
     have hinviter: treesyncSt.tree.containsLeafIndex groupInfo.tbs.signer.toNat := by
       simp [Tree.containsLeafIndex, ‹treesyncSt.tree.position = 0›, hsigner]
     exact ⟨hth, ‹IHaveVerifiedEveryLeafNode _ _ _ _›, hinviter, inviterLeafNode, inviterId, hleaf, hcredInv, this⟩
   step by
     have hpsk := ‹treekemSt.keyscheduleState.epochKeys.resumptionPsk.KnowableBy _ tr›
-    exact rememberPsk_resumptionPsk_pre tr me _ treesyncSt.tree myLeafIndex _ ‹GroupContext.mf.wf _ groupInfo.tbs.groupContext›
+    exact rememberPsk_resumptionPsk_pre tr me _ treesyncSt.tree myLeafIndex _ ‹GroupContext.mf.Wf _ groupInfo.tbs.groupContext›
       ‹TreeHasHash treesyncSt.tree _› ‹IAmInTreeAt me treesyncSt.tree myLeafIndex› hpsk.1 hpsk.2
   step by
     refine ⟨⟨‹treesyncSt.TreeValid›, ‹treekemSt.treeState.Valid›, ‹treesyncTreekemStateRel _ _›,
-      ‹IAmInTreeAt me treesyncSt.tree myLeafIndex›, ‹GroupContext.mf.wf _ groupInfo.tbs.groupContext›,
-      ‹(Tree.mf _ _ _).wf _ treesyncSt.tree›, ‹treesyncStateValid _ treesyncSt›, ‹IHaveVerifiedEveryLeafNode _ _ _ _›,
+      ‹IAmInTreeAt me treesyncSt.tree myLeafIndex›, ‹GroupContext.mf.Wf _ groupInfo.tbs.groupContext›,
+      ‹(Tree.mf _ _ _).Wf _ treesyncSt.tree›, ‹treesyncStateValid _ treesyncSt›, ‹IHaveVerifiedEveryLeafNode _ _ _ _›,
       ‹TreekemPrivStatePred tr me _›⟩,
       ⟨‹TreekemKeyscheduleStateGood tr _ _›,
         TreekemKeyscheduleStateAuthStrongExists.weak _ ⟨_, _, _, ‹TreekemKeyscheduleStateAuthStrong _ _ _ _›⟩,

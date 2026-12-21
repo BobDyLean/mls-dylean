@@ -5,10 +5,10 @@
   where the tag is the tag of the key usage, and the predicate stays true when the trace grows.
 
   Differences with DY*: as for the equational theories, a cryptographic predicate is split in two
-  (e.g. `SignPred` and `SignPredProof`), because the proof that it stays true when the trace grows
+  (e.g. `SignPred` and `SignPred.Lawful`), because the proof that it stays true when the trace grows
   depends on the bytes invariants, which depend on the predicate.
-  Hence `apply_local_pred_later` becomes `LocalPredLater` (the proof that a local predicate stays true)
-  and `apply_later` (how to use it).
+  Hence `apply_local_pred_later` becomes `LocalPredMono` (the proof that a local predicate stays true)
+  and `apply_mono` (how to use it).
 -/
 
 module
@@ -22,14 +22,14 @@ open DySlop.SplitFunction
 
 namespace DySlop.SplitPredicate
 
-variable [BytesFunctor] [ExecTraceTypes] [ProofTraceTypes]
+variable [Bytes.Def] [ExecTrace.Def] [ProofTrace.Def]
 
 /-- The instances that cryptographic predicates depend on. -/
 public
 structure PredInstances where
-  [wf: BytesWellFormed]
-  [usage: GetUsage]
-  [label: GetLabel]
+  [wf: Bytes.WellFormed.Def]
+  [usage: Bytes.usage.Def]
+  [label: Bytes.label.Def]
 
 /--
   DY*'s `get_usage` for key usages of type `keyType` (e.g. `sk_usage:usage{SigKey? sk_usage}`):
@@ -40,7 +40,7 @@ public
 def usageTag (keyType: String) (usg: Usage): Option String :=
   if usg.type = keyType then some usg.tag else none
 
-omit [ExecTraceTypes] [ProofTraceTypes] in
+omit [ExecTrace.Def] [ProofTrace.Def] in
 public
 theorem usageTag_eq_some {keyType: String} {usg: Usage} {tag: String}
   : usg.type = keyType →
@@ -63,15 +63,15 @@ structure Params where
   Data: Type
   LocalPred: Type
   /-- DY*'s `apply_local_pred`. -/
-  apply: LocalPred → [BytesWellFormed] → [GetUsage] → [GetLabel] → KeyUsage → Data → ProofTrace → Prop
+  apply: LocalPred → [Bytes.WellFormed.Def] → [Bytes.usage.Def] → [Bytes.label.Def] → KeyUsage → Data → ProofTrace → Prop
   /-- DY*'s `data_well_formed`. -/
-  dataWellFormed: [BytesWellFormed] → ProofTrace → Data → Prop
+  dataWellFormed: [Bytes.WellFormed.Def] → ProofTrace → Data → Prop
   /-- The proof that a local predicate stays true when the trace grows. -/
-  LocalPredLater: [BytesInvariants] → LocalPred → Prop
+  LocalPredMono: [Bytes.Invariants.Def] → LocalPred → Prop
   /-- DY*'s `apply_local_pred_later`. -/
-  apply_later:
-    [BytesInvariants] → ∀ lpred, LocalPredLater lpred →
-    [BytesWellFormedLater] → [GetUsageLater] → [GetLabelLater] →
+  apply_mono:
+    [Bytes.Invariants.Def] → ∀ lpred, LocalPredMono lpred →
+    [Bytes.WellFormed.mono.Proof] → [Bytes.usage.mono.Proof] → [Bytes.label.mono.Proof] →
     ∀ keyUsg data tr1 tr2,
       dataWellFormed tr1 data →
       tr1 ≤ tr2 →
@@ -105,14 +105,14 @@ abbrev Local (tags: List String) := Locals (fun _: String => C.LocalPred) tags
 /-- The predicate defined by local cryptographic predicates. -/
 public
 def Local.pred {C: Params} {tags: List String} (l: C.Local tags)
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (keyUsg: C.KeyUsage) (data: C.Data) (tr: ProofTrace)
   : Prop
 :=
   SplitFunction.Params.Locals.toFun C.toSplitFunctionParams l (⟨⟩, keyUsg, data, tr)
 
 theorem decode_eq_some
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (keyUsg: C.KeyUsage) (data: C.Data) (tr: ProofTrace) (tag: String)
   : C.getTag keyUsg = some tag →
     C.toSplitFunctionParams.decode (⟨⟩, keyUsg, data, tr) = some (tag, (⟨⟩, keyUsg, data, tr))
@@ -123,7 +123,7 @@ theorem decode_eq_some
 public
 theorem Local.pred_single
   {tag: String} (lpred: C.LocalPred)
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (keyUsg: C.KeyUsage) (data: C.Data) (tr: ProofTrace)
   : C.getTag keyUsg = some tag →
     Local.pred (C := C) (Locals.single (tag := tag) lpred) keyUsg data tr =
@@ -135,7 +135,7 @@ theorem Local.pred_single
 public
 theorem Local.pred_of_hasStep
   {tags1 tags2: List String} (l1: C.Local tags1) (l2: C.Local tags2) [HasStep l1 l2]
-  [BytesWellFormed] [GetUsage] [GetLabel]
+  [Bytes.WellFormed.Def] [Bytes.usage.Def] [Bytes.label.Def]
   (keyUsg: C.KeyUsage) (data: C.Data) (tr: ProofTrace) (tag: String)
   : C.getTag keyUsg = some tag →
     tag ∈ tags1 →
@@ -146,15 +146,15 @@ theorem Local.pred_of_hasStep
 
 /-- The local predicates stay true when the trace grows. -/
 public
-abbrev Local.Later [BytesInvariants] {C: Params} {tags: List String} (l: C.Local tags): Prop :=
-  l.All (fun _ lpred => C.LocalPredLater lpred)
+abbrev Local.Mono [Bytes.Invariants.Def] {C: Params} {tags: List String} (l: C.Local tags): Prop :=
+  l.All (fun _ lpred => C.LocalPredMono lpred)
 
 /-- Port of `mk_global_crypto_predicate_later`. -/
 public
-theorem Local.Later.pred_later
-  [BytesInvariants] {tags: List String} (l: C.Local tags)
-  : Local.Later l →
-    [BytesWellFormedLater] → [GetUsageLater] → [GetLabelLater] →
+theorem Local.Mono.pred_mono
+  [Bytes.Invariants.Def] {tags: List String} (l: C.Local tags)
+  : Local.Mono l →
+    [Bytes.WellFormed.mono.Proof] → [Bytes.usage.mono.Proof] → [Bytes.label.mono.Proof] →
     ∀ keyUsg data tr1 tr2,
       C.dataWellFormed tr1 data →
       tr1 ≤ tr2 →
@@ -170,7 +170,7 @@ theorem Local.Later.pred_later
       SplitFunction.Params.Locals.toFun_eq C.toSplitFunctionParams l _ tag _ (C.decode_eq_some keyUsg data tr2 tag h_tag)]
     apply SplitFunction.Params.Locals.apply_rel C.toSplitFunctionParams l tag _ _ _ _ (fun p1 p2 => p1 → p2)
     · intro x h_mem
-      exact C.apply_later x.2 (h x h_mem) keyUsg data tr1 tr2 h_wf h_le
+      exact C.apply_mono x.2 (h x h_mem) keyUsg data tr1 tr2 h_wf h_le
     · exact id
 
 end Params

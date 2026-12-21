@@ -19,7 +19,7 @@ open DySlop.Map (Map)
 
 /-! ## Equational theories -/
 
-#combine +toplevel into BytesFunctor, BytesLength, attackerKnowledge from
+#combine +toplevel into Bytes, Bytes.length, Bytes.AttackerKnows from
   DY.Random,
   DY.Literal,
   DY.Concat,
@@ -35,7 +35,7 @@ public instance: HasSymbolicBytes where
 
 /-! ## Trace entries -/
 
-#combine +toplevel into ExecEntryT, baseAttackerKnowledge from
+#combine +toplevel into ExecTrace, Trace.BaseAttackerKnows from
   Network,
   DY.Random,
   CompromisableState TreeSyncSignatureKeyState,
@@ -61,7 +61,7 @@ public instance: HasSymbolicBytes where
 public instance: HasTreeSyncExecTrace TreeKEM.tkt where
 public instance: HasTreeKEMExecTrace where
 
-#combine +toplevel into ProofEntryT from
+#combine +toplevel into ProofTrace from
   Network,
   DY.Random,
   CompromisableState TreeSyncSignatureKeyState,
@@ -209,7 +209,7 @@ namespace confirmationMac public abbrev macPred := confirmationMacPred end confi
 
 /-! ## Bytes invariants -/
 
-#combine +toplevel into BytesInvariants from
+#combine +toplevel into Bytes.Invariants from
   DY.Random,
   DY.Literal,
   DY.Concat,
@@ -227,34 +227,34 @@ namespace groupInfoTbs public theorem signWithLabelPredProof: SignWithLabelPred.
 namespace keyPackageTbs public theorem signWithLabelPredProof: SignWithLabelPred.LocalProof signWithLabelPred := keyPackageSignPredProof end keyPackageTbs
 namespace leafNodeTbs public theorem signWithLabelPredProof: SignWithLabelPred.LocalProof signWithLabelPred := leafNodeSignPredProof TreeKEM.tkt end leafNodeTbs
 
-#combine +toplevel into SignWithLabelPredProof from groupInfoTbs, keyPackageTbs, leafNodeTbs
+#combine +toplevel into SignWithLabelPred.Lawful from groupInfoTbs, keyPackageTbs, leafNodeTbs
 
-#combine +toplevel into SignPredProof from signWithLabelPred
+#combine +toplevel into SignPred.Lawful from signWithLabelPred
 
 namespace welcomeHpke public theorem encryptWithLabelPredProof: EncryptWithLabelPred.LocalProof encryptWithLabelPred := mlsHpkeWelcomePredProof end welcomeHpke
 namespace updatePathNodeHpke public theorem encryptWithLabelPredProof: EncryptWithLabelPred.LocalProof encryptWithLabelPred := mlsHpkeUpdatepathnodePredProof end updatePathNodeHpke
 
 namespace initHpkeKey
-#combine +toplevel into EncryptWithLabelPredProof from welcomeHpke
+#combine +toplevel into EncryptWithLabelPred.Lawful from welcomeHpke
 public theorem hpkePredProof: HpkePred.LocalProof hpkePred := EncryptWithLabelPred.LocalProof.toHpkePred _ encryptWithLabelPredProof
 end initHpkeKey
 
 namespace nodeHpkeKey
-#combine +toplevel into EncryptWithLabelPredProof from updatePathNodeHpke
+#combine +toplevel into EncryptWithLabelPred.Lawful from updatePathNodeHpke
 public theorem hpkePredProof: HpkePred.LocalProof hpkePred := EncryptWithLabelPred.LocalProof.toHpkePred _ encryptWithLabelPredProof
 end nodeHpkeKey
 
-#combine +toplevel into HpkePredProof from initHpkeKey, nodeHpkeKey
+#combine +toplevel into HpkePred.Lawful from initHpkeKey, nodeHpkeKey
 
 namespace welcomeAead public theorem aeadPredProof: AeadPred.LocalProof aeadPred := aeadGroupInfoPredProof end welcomeAead
 
-#combine +toplevel into AeadPredProof from DySlop.HPKE, welcomeAead
+#combine +toplevel into AeadPred.Lawful from DySlop.HPKE, welcomeAead
 
 namespace confirmationMac public theorem macPredProof: MacPred.LocalProof macPred := confirmationMacPredProof end confirmationMac
 
-#combine +toplevel into MacPredProof from confirmationMac
+#combine +toplevel into MacPred.Lawful from confirmationMac
 
-#combine +toplevel into BytesInvariantsProofs from
+#combine +toplevel into Bytes.Invariants.Lawful from
   DY.Random,
   DY.Literal,
   DY.Concat,
@@ -287,7 +287,7 @@ public instance: ProtocolEvent.EventInv.Has leafNodeSignedEventPred := ⟨fun _ 
 /-! ### Trace invariant (port of `all_local_state_pred` and `treesync_treekem_trace_invariants`) -/
 
 -- The state predicates are the instances `CompromisableLocalStateInv X` (e.g. `treeSyncSignatureKeyStateInv`).
-#combine +toplevel into SubTraceInvariant, SubBaseAttackerKnowledgeTheorem from
+#combine +toplevel into Trace.Invariant, Trace.publishable_of_baseAttackerKnows from
   Network,
   DY.Random,
   CompromisableState TreeSyncSignatureKeyState,
@@ -312,7 +312,7 @@ public instance: ProtocolEvent.EventInv.Has leafNodeSignedEventPred := ⟨fun _ 
 
 /-! ### Attacker knowledge (needed by the reachability theorem, `MLS.TreeKEM.SymbolicSpecProofs.Reachability`) -/
 
-#combine +toplevel into SubAttackerKnowledgeTheorem from
+#combine +toplevel into Bytes.publishable_of_attackerKnows from
   DY.Random,
   DY.Literal,
   DY.Concat,

@@ -31,7 +31,7 @@ open MLS
 
 section Invariants
 
-variable [HasSymbolicBytes] [ExecTraceTypes]
+variable [HasSymbolicBytes] [ExecTrace.Def]
 
 /-- Port of `expand_usage_extractedkey_derivedpsk`. -/
 public
@@ -70,15 +70,15 @@ theorem zeroVector_publishable (tr: ProofTrace): (zeroVector: Bytes).Publishable
 
 /-- The label of the zero vector is equivalent to `Label.pub`. -/
 public
-theorem zeroVector_label (tr: ProofTrace): ((zeroVector: Bytes).label tr).equivalent Label.pub tr.erase := by
+theorem zeroVector_label (tr: ProofTrace): ((zeroVector: Bytes).label tr).Equivalent Label.pub tr.erase := by
   have := zeroVector_publishable tr
   grind [Bytes.Publishable]
 
 /-- Publishable pre-shared key identifiers satisfy the bytes invariant. -/
 public
 theorem PreSharedKeyId.wf_invariant_of_publishable (tr: ProofTrace) (pskId: PreSharedKeyId Bytes)
-  (h: PreSharedKeyId.mf.wf (Bytes.Publishable · tr) pskId):
-  PreSharedKeyId.mf.wf (Bytes.Invariant · tr) pskId
+  (h: PreSharedKeyId.mf.Wf (Bytes.Publishable · tr) pskId):
+  PreSharedKeyId.mf.Wf (Bytes.Invariant · tr) pskId
 := by
   cases pskId <;> simp only [PreSharedKeyId.mf.wf_eq] at h ⊢ <;> grind
 
@@ -110,20 +110,20 @@ variable [HasSymbolicInvariants] [HasMlsPskInvariants]
 public
 theorem computePskSecretStep_proof (tr: ProofTrace) (label: PskLabel Bytes) (psk prevPskSecret: Bytes) (res: Bytes)
   (h: computePskSecretStep label psk prevPskSecret = .success res)
-  (hlabel: PskLabel.mf.wf (Bytes.Invariant · tr) label) (hpsk: psk.Invariant tr) (hprev: prevPskSecret.Invariant tr):
-  res.Invariant tr ∧ (res.label tr).equivalent ((prevPskSecret.label tr).meet (psk.label tr)) tr.erase
+  (hlabel: PskLabel.mf.Wf (Bytes.Invariant · tr) label) (hpsk: psk.Invariant tr) (hprev: prevPskSecret.Invariant tr):
+  res.Invariant tr ∧ (res.label tr).Equivalent ((prevPskSecret.label tr).meet (psk.label tr)) tr.erase
 := by
   obtain ⟨pskInput, hinput, rfl⟩ := computePskSecretStep_eq_success label psk prevPskSecret res h
   have hctx := (pred_serializeNE_iff PskLabel.mf (Bytes.Invariant · tr) label).2 hlabel
   have hzero := zeroVector_publishable tr
   obtain ⟨hinv, -, hlab⟩ := expandWithLabel.Invariant expandUsageExtractedkeyDerivedpsk "KDF.ExtractedKey" tr _
     DySlop.KdfExtract.extractedKeyUsage "derived psk" _ _ pskInput hinput (by simp [hzero.1, hpsk]) hctx
-    (DySlop.KdfExtract.kdfExtract.HasUsage _ _ tr) rfl rfl (by simp)
+    (DySlop.KdfExtract.kdfExtract.hasUsage _ _ tr) rfl rfl (by simp)
   simp only [expandUsageExtractedkeyDerivedpsk, ExpandWithLabelUsage.Local.getLabel_single,
     ExpandWithLabelUsage.secret, DySlop.KdfExtract.kdfExtract.label] at hlab
   have := zeroVector_label tr
   simp only [DySlop.KdfExtract.kdfExtract.label]
-  grind [Label.canFlow, DySlop.KdfExtract.kdfExtract.Invariant]
+  grind [Label.CanFlow, DySlop.KdfExtract.kdfExtract.invariant]
 
 end Proofs
 
@@ -137,12 +137,12 @@ variable [HasSymbolicInvariants]
 @[expose]
 public
 def PsksBytesInvariant (tr: ProofTrace) (l: List (PreSharedKeyId Bytes × Bytes)): Prop :=
-  (∀ x ∈ l, PreSharedKeyId.mf.wf (Bytes.Publishable · tr) x.1) ∧
+  (∀ x ∈ l, PreSharedKeyId.mf.Wf (Bytes.Publishable · tr) x.1) ∧
   ∀ x ∈ l, x.2.Invariant tr
 
 /-- Port of `psks_bytes_invariant_later`. -/
 public
-theorem PsksBytesInvariant_later (tr1 tr2: ProofTrace) (psks: List (PreSharedKeyId Bytes × Bytes))
+theorem PsksBytesInvariant.mono (tr1 tr2: ProofTrace) (psks: List (PreSharedKeyId Bytes × Bytes))
   : tr1 ≤ tr2 →
     PsksBytesInvariant tr1 psks →
     PsksBytesInvariant tr2 psks
@@ -153,8 +153,8 @@ theorem PsksBytesInvariant_later (tr1 tr2: ProofTrace) (psks: List (PreSharedKey
   obtain ⟨pskId, psk⟩ := x
   cases pskId <;> simp only [PreSharedKeyId.mf.wf_eq] at this ⊢ <;> grind
 
-grind_pattern PsksBytesInvariant_later => tr1 ≤ tr2, PsksBytesInvariant tr1 psks
-grind_pattern [grind_later] PsksBytesInvariant_later => tr1 ≤ tr2, PsksBytesInvariant tr1 psks
+grind_pattern PsksBytesInvariant.mono => tr1 ≤ tr2, PsksBytesInvariant tr1 psks
+grind_pattern [grind_mono] PsksBytesInvariant.mono => tr1 ≤ tr2, PsksBytesInvariant tr1 psks
 
 /-- Port of `psks_label`. -/
 public
@@ -164,29 +164,29 @@ def psksLabel (tr: ProofTrace) (l: List (PreSharedKeyId Bytes × Bytes)): Label 
 /-- The label of a list of pre-shared keys is corrupt when all of them are. -/
 public
 theorem psksLabel_isCorrupt (tr: ProofTrace) (l: List (PreSharedKeyId Bytes × Bytes)) (tr': ExecTrace):
-  (psksLabel tr l).isCorrupt tr' ↔ ∀ x ∈ l, (x.2.label tr).isCorrupt tr'
+  (psksLabel tr l).IsCorrupt tr' ↔ ∀ x ∈ l, (x.2.label tr).IsCorrupt tr'
 := by
   induction l with
   | nil => simp [psksLabel]
   | cons h t ih =>
-    simp only [psksLabel, List.map_cons, List.foldr_cons, Label.meetIsCorrupt, List.mem_cons, forall_eq_or_imp] at ih ⊢
+    simp only [psksLabel, List.map_cons, List.foldr_cons, Label.isCorrupt_meet, List.mem_cons, forall_eq_or_imp] at ih ⊢
     rw [ih]
 
 /-- Port of `psks_label_later`. -/
 public
-theorem psksLabel_later (tr1 tr2: ProofTrace) (psks: List (PreSharedKeyId Bytes × Bytes))
+theorem psksLabel.mono (tr1 tr2: ProofTrace) (psks: List (PreSharedKeyId Bytes × Bytes))
   : PsksBytesInvariant tr1 psks →
     tr1 ≤ tr2 →
     psksLabel tr1 psks = psksLabel tr2 psks
 := by
   rintro ⟨-, h⟩ hle
   have: ∀ x ∈ psks, x.2.label tr1 = x.2.label tr2 :=
-    fun x hx => Bytes.label_later _ _ _ hle (Bytes.Invariant_implies_WellFormed _ _ (h x hx))
+    fun x hx => Bytes.label.mono _ _ _ hle (Bytes.wellFormed_of_invariant _ _ (h x hx))
   ext tr'
   simp only [psksLabel_isCorrupt]
   grind
 
-grind_pattern psksLabel_later => psksLabel tr1 psks, tr1 ≤ tr2
+grind_pattern psksLabel.mono => psksLabel tr1 psks, tr1 ≤ tr2
 
 /-- Port of `psks_label_nil`. -/
 public
@@ -198,7 +198,7 @@ theorem psksLabel_take_succ (tr: ProofTrace) (l: List (PreSharedKeyId Bytes × B
   (psksLabel tr (l.take i)).meet (l[i].2.label tr) = psksLabel tr (l.take (i+1))
 := by
   ext tr'
-  simp only [Label.meetIsCorrupt, psksLabel_isCorrupt, List.take_add_one, List.getElem?_eq_getElem hi,
+  simp only [Label.isCorrupt_meet, psksLabel_isCorrupt, List.take_add_one, List.getElem?_eq_getElem hi,
     Option.toList_some, List.mem_append, List.mem_singleton]
   grind
 
@@ -238,8 +238,8 @@ theorem computePskSecretAux_proof (tr: ProofTrace) (l: List (PreSharedKeyId Byte
   (pskSecretInd res: Bytes)
   (h: computePskSecretAux l ind pskSecretInd = .success res)
   (hl: PsksBytesInvariant tr l) (hs: pskSecretInd.Invariant tr)
-  (hlabel: (pskSecretInd.label tr).equivalent (psksLabel tr (l.take ind)) tr.erase):
-  res.Invariant tr ∧ (res.label tr).equivalent (psksLabel tr l) tr.erase
+  (hlabel: (pskSecretInd.label tr).Equivalent (psksLabel tr (l.take ind)) tr.erase):
+  res.Invariant tr ∧ (res.label tr).Equivalent (psksLabel tr l) tr.erase
 := by
   by_cases hind: ind < l.length
   · obtain ⟨next, -, -, hstep, hrec⟩ := computePskSecretAux_lt l ind _ res hind h
@@ -248,7 +248,7 @@ theorem computePskSecretAux_proof (tr: ProofTrace) (l: List (PreSharedKeyId Byte
       (by simpa using PreSharedKeyId.wf_invariant_of_publishable tr _ (hl.1 _ hmem)) (hl.2 _ hmem) hs
     apply computePskSecretAux_proof tr l (ind+1) next res hrec hl hnext
     rw [← psksLabel_take_succ tr l ind hind]
-    grind [Label.canFlow]
+    grind [Label.CanFlow]
   · rw [computePskSecretAux_ge l ind _ hind, Result.success.injEq] at h
     subst h
     rw [List.take_of_length_le (by omega)] at hlabel
@@ -259,7 +259,7 @@ termination_by l.length - ind
 public
 theorem computePskSecret_proof (tr: ProofTrace) (l: List (PreSharedKeyId Bytes × Bytes)) (res: Bytes)
   (h: computePskSecret l = .success res) (hl: PsksBytesInvariant tr l):
-  res.Invariant tr ∧ (res.label tr).equivalent (psksLabel tr l) tr.erase
+  res.Invariant tr ∧ (res.label tr).Equivalent (psksLabel tr l) tr.erase
 := by
   apply computePskSecretAux_proof tr l 0 _ res h hl (zeroVector_publishable tr).1
   simpa [psksLabel_nil] using zeroVector_label tr

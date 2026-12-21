@@ -44,7 +44,7 @@ def TreekemTreeStateInvariant {leafInd: Nat} (tr: ProofTrace) (me: Participant) 
 
 /-- Port of `treekem_tree_state_invariant_later`. -/
 public
-theorem TreekemTreeStateInvariant_later {leafInd: Nat} (tr1 tr2: ProofTrace) (me: Participant)
+theorem TreekemTreeStateInvariant.mono {leafInd: Nat} (tr1 tr2: ProofTrace) (me: Participant)
   (st: TreeKEMTreeState Bytes leafInd):
   tr1 ≤ tr2 →
   TreekemTreeStateInvariant tr1 me st →
@@ -52,8 +52,8 @@ theorem TreekemTreeStateInvariant_later {leafInd: Nat} (tr1 tr2: ProofTrace) (me
 := by
   grind [TreekemTreeStateInvariant]
 
-grind_pattern TreekemTreeStateInvariant_later => tr1 ≤ tr2, TreekemTreeStateInvariant tr1 me st
-grind_pattern [grind_later] TreekemTreeStateInvariant_later => tr1 ≤ tr2, TreekemTreeStateInvariant tr1 me st
+grind_pattern TreekemTreeStateInvariant.mono => tr1 ≤ tr2, TreekemTreeStateInvariant tr1 me st
+grind_pattern [grind_mono] TreekemTreeStateInvariant.mono => tr1 ≤ tr2, TreekemTreeStateInvariant tr1 me st
 
 end Invariants
 
@@ -71,7 +71,7 @@ def ExtendedTreesyncInvariant {groupId: MlsBytes Bytes} (tr: ProofTrace) (me: Pa
   (st: TreeSyncState Bytes tkt DyAsToken groupId): Prop :=
   treesyncStateValid (dyAsp tr) st ∧
   IHaveVerifiedEveryLeafNode tr.erase me st.tree groupId ∧
-  (TreeSync.mf tkt st.levels).wf (Bytes.Invariant · tr) st.tree
+  (TreeSync.mf tkt st.levels).Wf (Bytes.Invariant · tr) st.tree
 
 end ExtendedTreesyncInvariant
 
@@ -202,7 +202,7 @@ end Proofs
 
 section Commit
 
-variable [HasSymbolicInvariants] [TraceInvariant] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
+variable [HasSymbolicInvariants] [Trace.Invariant.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
 variable [HasMlsTreekemInvariants] [HasTreesyncTreekemLinkInvariants]
 
 /--
@@ -228,11 +228,11 @@ theorem processCommit_proof {groupId: MlsBytes Bytes} {leafInd: Nat} (tr: ProofT
   (hstTk: stTk.Valid) (hstTs: stTs.TreeValid) (hpend: pend.Valid)
   (hst: TreekemTreeStateInvariant tr me stTk)
   (hext: ExtendedTreesyncInvariant tr me newStTs)
-  (hpk: PathkemGoodWeak pTk tr) (hgc: GroupContext.mf.wf (Bytes.Invariant · tr) groupContext)
+  (hpk: PathkemGoodWeak pTk tr) (hgc: GroupContext.mf.Wf (Bytes.Invariant · tr) groupContext)
   (_hgroupId: groupId.val.Invariant tr) (hinv: tr.Invariant):
   TreekemTreeStateInvariant tr me newStTk ∧
   commitSecret.Invariant tr ∧
-  (nodeSkLabel newStTs.tree groupId).canFlow (commitSecret.label tr) tr.erase
+  (nodeSkLabel newStTs.tree groupId).CanFlow (commitSecret.label tr) tr.erase
 := by
   have hvalid := TreeSync.API.finalizeCommit_treeValid pend token newStTs hTs hpend hstTs
   obtain ⟨newTree, h1, rfl⟩ := TreeSync.API.finalizeCommit_success pend token newStTs hTs
@@ -275,7 +275,7 @@ end Commit
 
 section Labels
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
+variable [HasSymbolicBytes] [ExecTrace.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
 
 /--
 Port of `node_sk_label_apply_path_aux_eq`.
@@ -296,7 +296,7 @@ theorem nodeSkLabel_applyPathAux_eq {l: Nat} (tBefore tAfter: TreeSync Bytes tkt
     simp [nodeSkLabelAuxLeaf, hcred, hsrc, Label.join_secret_left]
   apply Label.ext
   intro tr
-  simp only [Label.joinIsCorrupt, nodeSkLabelNocommitter, nodeSkLabelNosig, nodeSkLabelAux_isCorrupt]
+  simp only [Label.isCorrupt_join, nodeSkLabelNocommitter, nodeSkLabelNosig, nodeSkLabelAux_isCorrupt]
   grind [nodeSkLabelAuxLeaf_of_ne, nodeSkLabelAuxLeaf_noCommitter_self, Tree.containsLeafIndex]
 
 /--
@@ -497,9 +497,9 @@ MLS*'s `is_well_formed_prefix (ps_leaf_node_data_nt tkt) (is_publishable tr) ln_
 theorem treekemToTreesync_lemmas_bis (me: Participant) (isAtRoot: Bool) {l: Nat} (t: TreeSync Bytes tkt l) (li: Nat)
   (lnData: LeafNodeData Bytes tkt) (p: PrePathKEM Bytes l) (groupId: MlsBytes Bytes) (tr: ProofTrace)
   (res: ExternalPathSync Bytes tkt l) (h: treekemToTreesync lnData p = .success res)
-  (hwf: (LeafNodeData.mf tkt).wf (Bytes.Publishable · tr) lnData)
+  (hwf: (LeafNodeData.mf tkt).Wf (Bytes.Publishable · tr) lnData)
   (hcorrect: PrePathkemCorrect me isAtRoot t li p groupId tr):
-  pathIsFilterValid t li res ∧ (ExternalPathSync.mf tkt l).wf (Bytes.Publishable · tr) res
+  pathIsFilterValid t li res ∧ (ExternalPathSync.mf tkt l).Wf (Bytes.Publishable · tr) res
 := by
   induction p generalizing isAtRoot with
   | leaf mi =>
@@ -523,7 +523,7 @@ theorem treekemToTreesync_lemmas_bis (me: Participant) (isAtRoot: Bool) {l: Nat}
     | some nodePk =>
       obtain ⟨⟨hpub, -⟩, hnext⟩ := hcorrect
       have := ih (t := t.child li) _ next h1 hnext
-      have hw: (MlsOption.mf (TreeKEM.tkt (Bytes := Bytes)).mfNodeContent).wf (Bytes.Publishable · tr) (some nodePk) := by
+      have hw: (MlsOption.mf (TreeKEM.tkt (Bytes := Bytes)).mfNodeContent).Wf (Bytes.Publishable · tr) (some nodePk) := by
         rw [MlsOption.mf.wf_eq]
         exact (TreeKEM.tkt.mfNodeContent.wf_eq (Bytes.Publishable · tr) nodePk).mpr hpub
       erw [pathIsFilterValid_node, Path.mf.wf_node]
@@ -551,15 +551,15 @@ def PrepareCreateCommitRandGood (tr: ProofTrace) (me: Participant) (randPrepare:
   ∀ leafSk rand1, destRandomness randPrepare = .success (leafSk, rand1) →
   ∀ pathSecret0 rand2, destRandomness rand1 = .success (pathSecret0, rand2) →
     leafSk.Invariant tr ∧
-    (leafSk.label tr).equivalent (nodeKeyLabel me (hpkePk leafSk)) tr.erase ∧
+    (leafSk.label tr).Equivalent (nodeKeyLabel me (hpkePk leafSk)) tr.erase ∧
     leafSk.HasUsage nodeKeyUsage tr ∧
     pathSecret0.Invariant tr ∧
-    (pathSecret0.label tr).equivalent ((nodeKeyLabel me (hpkePk leafSk)).join pathUsages.headLabel) tr.erase ∧
+    (pathSecret0.label tr).Equivalent ((nodeKeyLabel me (hpkePk leafSk)).join pathUsages.headLabel) tr.erase ∧
     pathSecret0.HasUsage (PathSecretUsage.toUsage pathUsages.tail) tr
 
 /-- `prepare_create_commit_rand_good` stays true when the trace grows (MLS* uses SMT patterns). -/
 public
-theorem PrepareCreateCommitRandGood_later (tr1 tr2: ProofTrace) (me: Participant) (randPrepare: Randomness Bytes)
+theorem PrepareCreateCommitRandGood.mono (tr1 tr2: ProofTrace) (me: Participant) (randPrepare: Randomness Bytes)
   (pathUsages: PathSecretUsage)
   : tr1 ≤ tr2 →
     PrepareCreateCommitRandGood tr1 me randPrepare pathUsages →
@@ -569,8 +569,8 @@ theorem PrepareCreateCommitRandGood_later (tr1 tr2: ProofTrace) (me: Participant
   have := h leafSk rand1 h1 pathSecret0 rand2 h2
   grind
 
-grind_pattern PrepareCreateCommitRandGood_later => tr1 ≤ tr2, PrepareCreateCommitRandGood tr1 me randPrepare pathUsages
-grind_pattern [grind_later] PrepareCreateCommitRandGood_later =>
+grind_pattern PrepareCreateCommitRandGood.mono => tr1 ≤ tr2, PrepareCreateCommitRandGood tr1 me randPrepare pathUsages
+grind_pattern [grind_mono] PrepareCreateCommitRandGood.mono =>
   tr1 ≤ tr2,
   PrepareCreateCommitRandGood tr1 me randPrepare pathUsages
 
@@ -584,25 +584,25 @@ def PendingCommitGood {groupId: MlsBytes Bytes} {leafInd: Nat} (tr: ProofTrace) 
   ∃ h: stTk.levels = stTs.levels,
     PathSecretsAreCorrect me true stTs.tree leafInd groupId (h ▸ tkPend.pathSecrets) tr ∧
     tkPend.commitSecret.Invariant tr ∧
-    (tkPend.commitSecret.label tr).equivalent
+    (tkPend.commitSecret.label tr).Equivalent
       ((nodeKeyLabel me (hpkePk tkPend.pathSecrets.getPathLeaf)).join (nodeSkLabelNocommitter stTs.tree groupId leafInd))
       tr.erase
 
 /-- `pending_commit_good` stays true when the trace grows (MLS* uses SMT patterns). -/
 public
-theorem PendingCommitGood_later {groupId: MlsBytes Bytes} {leafInd: Nat} (tr1 tr2: ProofTrace) (me: Participant)
+theorem PendingCommitGood.mono {groupId: MlsBytes Bytes} {leafInd: Nat} (tr1 tr2: ProofTrace) (me: Participant)
   (stTs: TreeSyncState Bytes tkt DyAsToken groupId) (stTk: TreeKEMTreeState Bytes leafInd) (tkPend: PendingCommit stTk)
   : tr1 ≤ tr2 →
     PendingCommitGood tr1 me stTs stTk tkPend →
     PendingCommitGood tr2 me stTs stTk tkPend
 := by
   intro hle ⟨h, h1, h2, h3⟩
-  exact ⟨h, PathSecretsAreCorrect_later _ _ _ _ _ _ tr1 tr2 hle h1, by grind, by grind⟩
+  exact ⟨h, PathSecretsAreCorrect.mono _ _ _ _ _ _ tr1 tr2 hle h1, by grind, by grind⟩
 
-grind_pattern PendingCommitGood_later => tr1 ≤ tr2, PendingCommitGood tr1 me stTs stTk tkPend
-grind_pattern [grind_later] PendingCommitGood_later => tr1 ≤ tr2, PendingCommitGood tr1 me stTs stTk tkPend
+grind_pattern PendingCommitGood.mono => tr1 ≤ tr2, PendingCommitGood tr1 me stTs stTk tkPend
+grind_pattern [grind_mono] PendingCommitGood.mono => tr1 ≤ tr2, PendingCommitGood tr1 me stTs stTk tkPend
 
-variable [TraceInvariant] [HasMlsTreekemInvariants]
+variable [Trace.Invariant.Def] [HasMlsTreekemInvariants]
 
 /--
 Port of `prepare_create_commit_proof`.
@@ -617,7 +617,7 @@ theorem prepareCreateCommit_proof {groupId: MlsBytes Bytes} {leafInd: Nat} (tr: 
   (pend: PendingCommit stTk) (prePath: PrePathKEM Bytes stTk.levels)
   (h: prepareCreateCommit stTk randPrepare = .success (pend, prePath))
   (_hsrc: lnData.source = .update) (hcred: credentialToPrincipal lnData.credential = some me)
-  (hwf: (LeafNodeData.mf tkt).wf (Bytes.Publishable · tr) lnData)
+  (hwf: (LeafNodeData.mf tkt).Wf (Bytes.Publishable · tr) lnData)
   (hrel: treesyncTreekemStateRel stTs stTk) (_hst: TreekemTreeStateInvariant tr me stTk) (hstTk: stTk.Valid)
   (hrand: PrepareCreateCommitRandGood tr me randPrepare (computePathSecretUsage stTs.tree groupId leafInd []))
   (_hinv: tr.Invariant):
@@ -626,7 +626,7 @@ theorem prepareCreateCommit_proof {groupId: MlsBytes Bytes} {leafInd: Nat} (tr: 
     externalPath.getPathLeaf = { lnData with content := externalPath.getPathLeaf.content } ∧
     ExternalPathHasEventPre leafNodeSignedEventPred groupHasTreeEventPred tr me stTs.tree leafInd (hl ▸ externalPath) groupId ∧
     pathIsFilterValid stTs.tree leafInd (hl ▸ externalPath) ∧
-    (ExternalPathSync.mf tkt stTk.levels).wf (Bytes.Publishable · tr) externalPath ∧
+    (ExternalPathSync.mf tkt stTk.levels).Wf (Bytes.Publishable · tr) externalPath ∧
     externalPathsyncPathSecretsRel externalPath pend.pathSecrets
 := by
   obtain ⟨-, -, hliTk, -⟩ := hstTk
@@ -679,14 +679,14 @@ theorem createCommit_proof [HasTreesyncTreekemLinkInvariants] {groupId: MlsBytes
   (hleafPk: hpkePk tkPend.pathSecrets.getPathLeaf = authPath.getPathLeaf.data.content.val)
   (hext: ExtendedTreesyncInvariant tr me stTs) (hrel: treesyncTreekemStateRel stTs stTk)
   (hstTs: stTs.TreeValid) (hstTk: stTk.Valid)
-  (hgc: GroupContext.mf.wf (Bytes.Invariant · tr) groupContext) (_hgroupId: groupId.val.Invariant tr)
+  (hgc: GroupContext.mf.Wf (Bytes.Invariant · tr) groupContext) (_hgroupId: groupId.val.Invariant tr)
   (hrand: RandomnessHasGhostData tr randFinalize
     (encryptPathSecretsEntropyGhostData stTs.tree (hl ▸ unAdd stTk.tree addedLeaves) leafInd (hl ▸ tkPend.pathSecrets) groupId))
   (hinv: tr.Invariant):
   PathkemGood tkRes.updatePath tr ∧
   TreekemTreeStateInvariant tr me tkRes.newState ∧
   tkRes.commitSecret.Invariant tr ∧
-  (tkRes.commitSecret.label tr).equivalent (nodeSkLabelNosig tsRes.tree groupId leafInd) tr.erase ∧
+  (tkRes.commitSecret.label tr).Equivalent (nodeSkLabelNosig tsRes.tree groupId leafInd) tr.erase ∧
   PathSecretsGoodForJoiners tr stTs.tree groupId addedLeaves tkRes.addedLeavesPathSecrets
 := by
   obtain ⟨newTree, h1, rfl⟩ := TreeSync.API.finalizeCommit_success tsPend token tsRes hTs

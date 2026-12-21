@@ -30,9 +30,9 @@ def g (x: TreeKEMLeaf Bytes): Bytes :=
   x.publicKey
 
 public
-instance: LeftInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
 
 end TreeKEMLeaf
 
@@ -40,12 +40,12 @@ end TreeKEMLeaf
 public
 def TreeKEMLeaf.mf: NonExtensibleMessageFormat Bytes (TreeKEMLeaf Bytes) :=
   .isomorphic .unboundedBytes TreeKEMLeaf.f TreeKEMLeaf.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem TreeKEMLeaf.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: TreeKEMLeaf Bytes):
-  (TreeKEMLeaf.mf (Bytes := Bytes)).wf pred x = pred x.publicKey
+  (TreeKEMLeaf.mf (Bytes := Bytes)).Wf pred x = pred x.publicKey
 := by
   simp [TreeKEMLeaf.mf, TreeKEMLeaf.g]
 
@@ -60,9 +60,9 @@ def g: TreeKEMNode Bytes → Bytes × List Nat :=
   fun { publicKey, unmergedLeaves } => (publicKey, unmergedLeaves)
 
 public
-instance: LeftInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (g (Bytes := Bytes)) f := ⟨by intro _; rfl⟩
 
 end TreeKEMNode
 
@@ -70,12 +70,12 @@ end TreeKEMNode
 public
 def TreeKEMNode.mf: NonExtensibleMessageFormat Bytes (TreeKEMNode Bytes) :=
   .isomorphic (.prod .unboundedBytes (.unboundedList .unboundedNat)) TreeKEMNode.f TreeKEMNode.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem TreeKEMNode.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: TreeKEMNode Bytes):
-  (TreeKEMNode.mf (Bytes := Bytes)).wf pred x = pred x.publicKey
+  (TreeKEMNode.mf (Bytes := Bytes)).Wf pred x = pred x.publicKey
 := by
   simp [TreeKEMNode.mf, TreeKEMNode.g]
 

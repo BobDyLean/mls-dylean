@@ -16,7 +16,7 @@ namespace MLS
 
 open DY
 
-variable [ExecTraceTypes] [ProofTraceTypes] [TraceInvariant]
+variable [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
 
 /-- Hoare triple of `extract_result`: the result is the value of a successful computation. -/
 @[instance]
@@ -46,10 +46,10 @@ theorem getTimestamp.proof_eq:
     (fun time tr => time = tr.length)
 := by
   apply HoareTriple.mk
-  simp only [hoareTriple, WP.wp, getTimestamp, Traceful.run_mk]
+  simp only [Triple, WP.wp, getTimestamp, Traceful.run_mk]
   intro tr _ _
   exists tr
-  simp_all [Trace.erase_length, Trace.le_refl]
+  simp_all [Trace.length_erase, Trace.le_refl]
 
 /--
 The ghost argument of the Hoare triple of `List.foldlM` (as DyLean's `LoopInvariantAndProof` for `forIn`):
@@ -88,7 +88,7 @@ theorem foldlM.proof {α β: Type} (xs: List β) (init: α) {f: α → β → Tr
 := by
   apply HoareTripleGhost.mk
   suffices h: ∀ c: List.Cursor xs,
-    hoareTriple (c.suffix.foldlM f init) (invAndProof.inv (c, init)) (fun res => invAndProof.inv (⟨xs, [], by simp⟩, res))
+    Triple (c.suffix.foldlM f init) (invAndProof.inv (c, init)) (fun res => invAndProof.inv (⟨xs, [], by simp⟩, res))
   from h ⟨[], xs, rfl⟩
   intro ⟨pref, suff, h⟩
   induction suff generalizing pref init with
@@ -103,7 +103,7 @@ theorem foldlM.proof {α β: Type} (xs: List β) (init: α) {f: α → β → Tr
     intro tr hinv htr
     have := invAndProof.step pref cur tail h.symm init
     simp only [List.foldlM_cons]
-    apply Traceful.bind_wp () (f init cur) _ _ tr htr hinv
+    apply Traceful.wp_bind () (f init cur) _ _ tr htr hinv
     intro tr' res hres htr' _
     exact ih res (pref ++ [cur]) (by simp [h]) tr' hres htr'
 

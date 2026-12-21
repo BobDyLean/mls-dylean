@@ -32,7 +32,7 @@ open Comparse
 open DY DY.Comparse
 open MLS MLS.TreeSync MLS.Bootstrap
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
+variable [HasSymbolicBytes] [ExecTrace.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
 
 /-! ## Generate key package -/
 

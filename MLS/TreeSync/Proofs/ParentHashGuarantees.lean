@@ -236,7 +236,7 @@ theorem canonicalizeLeafSignature_eq_self {l: Nat} (t: TreeSync Bytes tkt l) (li
       | none => rfl
       | some ln =>
         obtain ⟨_, ⟨_, _⟩⟩ := ln
-        simp_all [isLeafSignatureCanonicalized, leafAt.eq_def, BytesLike.recognizeEmpty_correct, MlsBytes.empty]
+        simp_all [isLeafSignatureCanonicalized, leafAt.eq_def, BytesLike.recognizeEmpty_iff, MlsBytes.empty]
   | node t ih =>
     have := canonicalizeLeafSignature_succ t li
     apply Tree.ext_succ li <;> grind [isLeafSignatureCanonicalized, leafAt.eq_def]
@@ -966,7 +966,7 @@ theorem isCanonicalized_applyPathAux {l: Nat}
       have := applyPathAux_position _ _ _ _ _ hchild
       cases newOptContent <;> simp_all [unmergedLeavesOf_eq]
   simp_all [isCanonicalized, isUnmergedLeavesCanonicalized, isLeafSignatureCanonicalized, MlsBytes.empty,
-    BytesLike.recognizeEmpty_correct]
+    BytesLike.recognizeEmpty_iff]
 
 /--
 Induction following successful computations of `pathToTreeListAux` and `applyPathAux`,

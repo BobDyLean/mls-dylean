@@ -20,7 +20,7 @@ open DY
 open MLS
 
 variable [HasSymbolicInvariants]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 
 /--
 Port of `dy_asp`.
@@ -41,7 +41,7 @@ def dyAsp (tr: ProofTrace): ASParameters Bytes DyAsToken where
 
 /-- Port of `dy_asp_later`. -/
 public
-theorem dyAsp_later (tr1 tr2: ProofTrace) (inp: ASInput Bytes) (token: DyAsToken)
+theorem dyAsp.mono (tr1 tr2: ProofTrace) (inp: ASInput Bytes) (token: DyAsToken)
   : (dyAsp tr1).credentialOk inp token →
     tr1 ≤ tr2 →
     (dyAsp tr2).credentialOk inp token
@@ -51,12 +51,12 @@ theorem dyAsp_later (tr1 tr2: ProofTrace) (inp: ASInput Bytes) (token: DyAsToken
   simp only [dyAsp] at h ⊢
   split at h <;> grind
 
-grind_pattern dyAsp_later => tr1 ≤ tr2, (dyAsp tr1).credentialOk inp token
-grind_pattern [grind_later] dyAsp_later => tr1 ≤ tr2, (dyAsp tr1).credentialOk inp token
+grind_pattern dyAsp.mono => tr1 ≤ tr2, (dyAsp tr1).credentialOk inp token
+grind_pattern [grind_mono] dyAsp.mono => tr1 ≤ tr2, (dyAsp tr1).credentialOk inp token
 
 /-- Port of `all_credentials_ok_later`. -/
 public
-theorem allCredentialsOk_later {tkt: TreeKEMTypes Bytes} {l: Nat} (tr1 tr2: ProofTrace)
+theorem allCredentialsOk.mono {tkt: TreeKEMTypes Bytes} {l: Nat} (tr1 tr2: ProofTrace)
   (ts: TreeSync Bytes tkt l) (ast: ASTokens DyAsToken l)
   : allCredentialsOk (dyAsp tr1) ts ast →
     tr1 ≤ tr2 →
@@ -66,8 +66,8 @@ theorem allCredentialsOk_later {tkt: TreeKEMTypes Bytes} {l: Nat} (tr1 tr2: Proo
   apply allCredentialsOk_weaken (dyAsp tr2) ts ast _ h
   grind [asParametersWeaker]
 
-grind_pattern allCredentialsOk_later => tr1 ≤ tr2, allCredentialsOk (dyAsp tr1) ts ast
-grind_pattern [grind_later] allCredentialsOk_later => tr1 ≤ tr2, allCredentialsOk (dyAsp tr1) ts ast
+grind_pattern allCredentialsOk.mono => tr1 ≤ tr2, allCredentialsOk (dyAsp tr1) ts ast
+grind_pattern [grind_mono] allCredentialsOk.mono => tr1 ≤ tr2, allCredentialsOk (dyAsp tr1) ts ast
 
 /-- The AS attests that the signature key is a verification key of the principal of the credential. -/
 public

@@ -25,8 +25,8 @@ public
 instance (me: Participant): HasGhostArgumentType (generatePrepareCreateCommitRand me) PathSecretUsage where
   dummy := ()
 
-variable [TraceInvariant] [ProofTraceTypes.Has Random.ProofEntryT] [TraceInvariant.Has Random.ProofEntryT]
-variable [BytesInvariants.Has DY.Random.invariants]
+variable [Trace.Invariant.Def] [ProofTrace has% Random] [Trace.Invariant has% Random]
+variable [Bytes.Invariants has% DY.Random]
 
 /-- Port of `generate_prepare_create_commit_rand_good`. -/
 @[instance]

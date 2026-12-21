@@ -32,8 +32,8 @@ open MLS
 
 section Labels
 
-variable [HasSymbolicBytes] [ExecTraceTypes]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeKEMNodeKeysState)]
+variable [HasSymbolicBytes] [ExecTrace.Def]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeKEMNodeKeysState]
 
 /--
 Port of `node_key_label` (with `node_key_label_pred`):
@@ -43,7 +43,7 @@ when a node keys state of `prin`, whose leaf private key has the public key `lea
 @[expose]
 public
 def nodeKeyLabel (prin: Participant) (leafPk: Bytes): Label where
-  isCorrupt tr :=
+  IsCorrupt tr :=
     ∃ (l: Nat) (path: TreeKEMPriv Bytes l),
       hpkePk path.getPathLeaf = leafPk ∧
       PersistentLocalState.LocalStateCompromised prin ({ l, path }: TreeKEMNodeKeysState) tr
@@ -51,12 +51,12 @@ def nodeKeyLabel (prin: Participant) (leafPk: Bytes): Label where
 /-- Port of `node_key_label_can_flow_public`. -/
 public
 theorem nodeKeyLabel_canFlow_pub (tr: ExecTrace) (prin: Participant) (leafPk: Bytes)
-  : (nodeKeyLabel prin leafPk).canFlow Label.pub tr →
+  : (nodeKeyLabel prin leafPk).CanFlow Label.pub tr →
     ∃ (l: Nat) (path: TreeKEMPriv Bytes l),
       PersistentLocalState.LocalStateCompromised prin ({ l, path }: TreeKEMNodeKeysState) tr ∧
       hpkePk path.getPathLeaf = leafPk
 := by
-  rw [← canFlowPubEqIsCorrupt]
+  rw [← Label.isCorrupt_eq_canFlow_pub]
   grind [nodeKeyLabel]
 
 end Labels
@@ -82,14 +82,14 @@ end Usages
 section Predicates
 
 variable [HasSymbolicInvariants]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeKEMNodeKeysState)]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeKEMNodeKeysState]
 
 /-- Port of `is_node_sk_for_leaf_pk`. -/
 @[expose]
 public
 def IsNodeSkForLeafPk (tr: ProofTrace) (prin: Participant) (leafPk nodeSk: Bytes): Prop :=
   nodeSk.Invariant tr ∧
-  (nodeSk.label tr).canFlow (nodeKeyLabel prin leafPk) tr.erase ∧
+  (nodeSk.label tr).CanFlow (nodeKeyLabel prin leafPk) tr.erase ∧
   nodeSk.HasUsage nodeKeyUsage tr
 
 /-- Port of `is_node_pk_for_leaf_pk`. -/
@@ -97,32 +97,32 @@ def IsNodeSkForLeafPk (tr: ProofTrace) (prin: Participant) (leafPk nodeSk: Bytes
 public
 def IsNodePkForLeafPk (tr: ProofTrace) (prin: Participant) (leafPk nodePk: Bytes): Prop :=
   nodePk.Invariant tr ∧
-  (nodePk.hpkeSkLabel tr).canFlow (nodeKeyLabel prin leafPk) tr.erase ∧
+  (nodePk.hpkeSkLabel tr).CanFlow (nodeKeyLabel prin leafPk) tr.erase ∧
   nodePk.HpkeSkHasUsage nodeKeyUsage tr
 
 /-- Node private keys stay node private keys when the trace grows. -/
 public
-theorem IsNodeSkForLeafPk_later (tr1 tr2: ProofTrace) (prin: Participant) (leafPk nodeSk: Bytes)
+theorem IsNodeSkForLeafPk.mono (tr1 tr2: ProofTrace) (prin: Participant) (leafPk nodeSk: Bytes)
   : tr1 ≤ tr2 →
     IsNodeSkForLeafPk tr1 prin leafPk nodeSk →
     IsNodeSkForLeafPk tr2 prin leafPk nodeSk
 := by
   grind [IsNodeSkForLeafPk]
 
-grind_pattern IsNodeSkForLeafPk_later => tr1 ≤ tr2, IsNodeSkForLeafPk tr1 prin leafPk nodeSk
-grind_pattern [grind_later] IsNodeSkForLeafPk_later => tr1 ≤ tr2, IsNodeSkForLeafPk tr1 prin leafPk nodeSk
+grind_pattern IsNodeSkForLeafPk.mono => tr1 ≤ tr2, IsNodeSkForLeafPk tr1 prin leafPk nodeSk
+grind_pattern [grind_mono] IsNodeSkForLeafPk.mono => tr1 ≤ tr2, IsNodeSkForLeafPk tr1 prin leafPk nodeSk
 
 /-- Node public keys stay node public keys when the trace grows. -/
 public
-theorem IsNodePkForLeafPk_later (tr1 tr2: ProofTrace) (prin: Participant) (leafPk nodePk: Bytes)
+theorem IsNodePkForLeafPk.mono (tr1 tr2: ProofTrace) (prin: Participant) (leafPk nodePk: Bytes)
   : tr1 ≤ tr2 →
     IsNodePkForLeafPk tr1 prin leafPk nodePk →
     IsNodePkForLeafPk tr2 prin leafPk nodePk
 := by
   grind [IsNodePkForLeafPk]
 
-grind_pattern IsNodePkForLeafPk_later => tr1 ≤ tr2, IsNodePkForLeafPk tr1 prin leafPk nodePk
-grind_pattern [grind_later] IsNodePkForLeafPk_later => tr1 ≤ tr2, IsNodePkForLeafPk tr1 prin leafPk nodePk
+grind_pattern IsNodePkForLeafPk.mono => tr1 ≤ tr2, IsNodePkForLeafPk tr1 prin leafPk nodePk
+grind_pattern [grind_mono] IsNodePkForLeafPk.mono => tr1 ≤ tr2, IsNodePkForLeafPk tr1 prin leafPk nodePk
 
 /-- Port of `treekem_priv_state_pred`. -/
 @[expose]
@@ -135,7 +135,7 @@ def TreekemPrivStatePred (tr: ProofTrace) (prin: Participant): {l: Nat} → Tree
 
 /-- Port of `treekem_priv_state_pred_later`. -/
 public
-theorem TreekemPrivStatePred_later {l: Nat} (tr1 tr2: ProofTrace) (prin: Participant) (p: TreeKEMPriv Bytes l)
+theorem TreekemPrivStatePred.mono {l: Nat} (tr1 tr2: ProofTrace) (prin: Participant) (p: TreeKEMPriv Bytes l)
   : tr1 ≤ tr2 →
     TreekemPrivStatePred tr1 prin p →
     TreekemPrivStatePred tr2 prin p
@@ -143,13 +143,13 @@ theorem TreekemPrivStatePred_later {l: Nat} (tr1 tr2: ProofTrace) (prin: Partici
   intro hle
   induction p <;> grind [TreekemPrivStatePred]
 
-grind_pattern TreekemPrivStatePred_later => tr1 ≤ tr2, TreekemPrivStatePred tr1 prin p
-grind_pattern [grind_later] TreekemPrivStatePred_later => tr1 ≤ tr2, TreekemPrivStatePred tr1 prin p
+grind_pattern TreekemPrivStatePred.mono => tr1 ≤ tr2, TreekemPrivStatePred tr1 prin p
+grind_pattern [grind_mono] TreekemPrivStatePred.mono => tr1 ≤ tr2, TreekemPrivStatePred tr1 prin p
 
 /-- Port of `treekem_priv_state_pred_knowable`. -/
 theorem TreekemPrivStatePred_knowable {l: Nat} (tr: ProofTrace) (prin: Participant) (p: TreeKEMPriv Bytes l)
   : TreekemPrivStatePred tr prin p →
-    (TreeKEMPriv.mf l).wf (Bytes.KnowableBy (nodeKeyLabel prin (hpkePk p.getPathLeaf)) · tr) p
+    (TreeKEMPriv.mf l).Wf (Bytes.KnowableBy (nodeKeyLabel prin (hpkePk p.getPathLeaf)) · tr) p
 := by
   induction p with
   | leaf leafSk =>
@@ -163,16 +163,16 @@ theorem TreekemPrivStatePred_knowable {l: Nat} (tr: ProofTrace) (prin: Participa
 /-- Port of `treekem_node_keys_state_pred`: the invariant of node keys states. -/
 public
 instance treekemNodeKeysStateInv: PersistentLocalState.CompromisableLocalStateInv TreeKEMNodeKeysState where
-  invariant prin st tr := TreekemPrivStatePred tr prin st.path
-  invariant_later prin st tr1 tr2 := by
+  Invariant prin st tr := TreekemPrivStatePred tr prin st.path
+  invariant_mono prin st tr1 tr2 := by
     grind
-  invariant_implies_KnowableBy prin st tr h := by
+  knowableBy_of_invariant prin st tr h := by
     obtain ⟨l, path⟩ := st
-    have hflow: (nodeKeyLabel prin (hpkePk path.getPathLeaf)).canFlow
+    have hflow: (nodeKeyLabel prin (hpkePk path.getPathLeaf)).CanFlow
         (PersistentLocalState.label prin ({ l, path }: TreeKEMNodeKeysState)) tr.erase := by
-      simp only [Label.canFlow, nodeKeyLabel]
+      simp only [Label.CanFlow, nodeKeyLabel]
       grind
-    simp only [DY.Comparse.IsWellFormed, DY.Comparse.ParseableSerializeable.mf, DY.Comparse.ParseableSerializeableNE.mf,
+    simp only [DY.Comparse.IsWellFormed, DY.Comparse.ParseableSerializable.mf, DY.Comparse.ParseableSerializableNonExtensible.mf,
       NonExtensibleMessageFormat.toExtensible.wf_eq, TreeKEMNodeKeysState.mf.wf_eq]
     exact wf_knowableBy_canFlow _ _ _ tr path hflow (TreekemPrivStatePred_knowable tr prin path h)
 
@@ -182,10 +182,10 @@ section Proofs
 
 open PersistentLocalState
 
-variable [HasSymbolicInvariants] [TraceInvariant]
-variable [ExecTraceTypes.Has (CompromisableState.ExecEntryT TreeKEMNodeKeysState)]
-variable [ProofTraceTypes.Has (CompromisableState.ProofEntryT TreeKEMNodeKeysState)]
-variable [TraceInvariant.Has (CompromisableState.ProofEntryT TreeKEMNodeKeysState)]
+variable [HasSymbolicInvariants] [Trace.Invariant.Def]
+variable [ExecTrace has% CompromisableState TreeKEMNodeKeysState]
+variable [ProofTrace has% CompromisableState TreeKEMNodeKeysState]
+variable [Trace.Invariant has% CompromisableState TreeKEMNodeKeysState]
 
 /-- Port of `leaf_sk_my_mk_rand_label`. -/
 @[expose]
@@ -197,8 +197,8 @@ def leafSkMyMkRandLabel (me: Participant) (leafSk: Bytes): Label :=
 @[instance]
 public
 theorem mkLeafNodeKey.proof
-  [ExecTraceTypes.Has Random.ExecEntryT] [ProofTraceTypes.Has Random.ProofEntryT] [TraceInvariant.Has Random.ProofEntryT]
-  [BytesInvariants.Has DY.Random.invariants]
+  [ExecTrace has% Random] [ProofTrace has% Random] [Trace.Invariant has% Random]
+  [Bytes.Invariants has% DY.Random]
   (me: Participant):
   HoareTriple
     (mkLeafNodeKey me)
@@ -206,18 +206,18 @@ theorem mkLeafNodeKey.proof
     (fun (_sid, leafPk) tr =>
       IsNodePkForLeafPk tr me leafPk leafPk ∧
       leafPk.Publishable tr ∧
-      (nodeKeyLabel me leafPk).canFlow (leafPk.hpkeSkLabel tr) tr.erase
+      (nodeKeyLabel me leafPk).CanFlow (leafPk.hpkeSkLabel tr) tr.erase
     )
 := by
   unfold mkLeafNodeKey
   step with ⟨ leafSkMyMkRandLabel me, nodeKeyUsage ⟩
   step_intro
   step by
-    simp only [LocalStateInv.invariant]
+    simp only [LocalStateInv.Invariant]
     grind [TreekemPrivStatePred, IsNodeSkForLeafPk, leafSkMyMkRandLabel]
   step
-  grind [IsNodePkForLeafPk, Bytes.Publishable, leafSkMyMkRandLabel, hpkePk.Invariant, hpkePk.label,
-    hpkeSkLabel_hpkePk, HpkeSkHasUsage_hpkePk]
+  grind [IsNodePkForLeafPk, Bytes.Publishable, leafSkMyMkRandLabel, hpkePk.invariant, hpkePk.label,
+    hpkeSkLabel_hpkePk, hpkeSkHasUsage_hpkePk]
 
 /-- Port of `get_node_keys_proof`. -/
 @[instance]
@@ -232,7 +232,7 @@ theorem getNodeKeys.proof {l: Nat} (me: Participant) (sid: Nat):
   step
   split
   · step
-    simp only [LocalStateInv.invariant] at *
+    simp only [LocalStateInv.Invariant] at *
     grind
   · step
 
@@ -262,7 +262,7 @@ theorem storeNodeKeys.proof {l: Nat} (me: Participant) (path: TreeKEMPriv Bytes 
 := by
   unfold storeNodeKeys
   step by
-    simp only [LocalStateInv.invariant]
+    simp only [LocalStateInv.Invariant]
     grind
   trivial
 

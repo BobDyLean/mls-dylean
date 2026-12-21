@@ -220,8 +220,8 @@ end TranscriptHashSymbolic
 
 section Labels
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [HasTreeKEMExecTrace]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [HasSymbolicBytes] [ExecTrace.Def] [HasTreeKEMExecTrace]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 
 /-- Port of `confirmed_transcript_hash_to_init_label_aux`. -/
 public
@@ -247,7 +247,7 @@ theorem confirmedTranscriptHashToInitLabel_eq (confirmedTranscriptHash: Bytes) (
   obtain ⟨⟨commit, proposals⟩, hcommit, hproposals, rfl⟩ := h
   ext tr
   simp only [confirmedTranscriptHashToInitLabel, Label.bigJoin_isCorrupt, confirmedTranscriptHashToInitLabelAux,
-    Label.meetIsCorrupt, Label.ofProp_isCorrupt]
+    Label.isCorrupt_meet, Label.ofProp_isCorrupt]
   constructor
   · grind [CommitIsLastInTxHash.inj, ProposalOrRefsRel.inj]
   · intro
@@ -275,8 +275,8 @@ end Labels
 
 section Usages
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [HasTreeKEMExecTrace]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [HasSymbolicBytes] [ExecTrace.Def] [HasTreeKEMExecTrace]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 
 /-- Port of `expand_usage_extractedkey_joiner`. -/
 public
@@ -375,23 +375,23 @@ def expandUsageConfirmationTag: KdfExpandUsage.Local ["MLS.TreeKEM.ConfirmationK
   .single {
     getUsage _ _ := Usage.nothing
     getLabel _ _ _ := Label.pub
-    getLabel_lemma tr _ prkLabel _ _ := Label.pubCanFlow prkLabel tr
+    getLabel_lemma tr _ prkLabel _ _ := Label.pub_canFlow prkLabel tr
   }
 
 end Usages
 
 section MacPredicate
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [ProofTraceTypes]
+variable [HasSymbolicBytes] [ExecTrace.Def] [ProofTrace.Def]
 
 /-- Port of `confirmation_mac_pred`. -/
 public
 def confirmationMacPred: MacPred.Local ["MLS.TreeKEM.ConfirmationKey"] :=
-  .single { pred _ _ _ _ := True }
+  .single { Pred _ _ _ _ := True }
 
 /-- Port of the `pred_later` field of `confirmation_mac_pred`. -/
 public
-theorem confirmationMacPredProof [BytesInvariants]: MacPred.LocalProof confirmationMacPred :=
+theorem confirmationMacPredProof [Bytes.Invariants.Def]: MacPred.LocalProof confirmationMacPred :=
   MacPred.LocalProof.single fun _ _ _ _ _ _ _ _ _ => trivial
 
 end MacPredicate
@@ -399,7 +399,7 @@ end MacPredicate
 section Invariants
 
 variable [HasSymbolicInvariants] [HasTreeKEMExecTrace]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 
 /--
 Port of `has_mls_keyschedule_invariants`.
@@ -511,7 +511,7 @@ theorem secretJoinerToWelcome_eq_success (joinerSecret: Bytes) (psks: List (PreS
 theorem usageGroupContext_kdfExpandKey (tag: String) (groupContext: GroupContext Bytes):
   usageGroupContext (Usage.kdfExpandKey tag (serializeNE GroupContext.mf groupContext)) = some groupContext
 := by
-  have := ExtensibleMessageFormat.IsNonAmbiguous.parse_serialize_inv GroupContext.mf.toExtensible groupContext
+  have := ExtensibleMessageFormat.IsUnambiguous.parse_serialize GroupContext.mf.toExtensible groupContext
   simp [usageGroupContext, Usage.kdfExpandKey, serializeNE, this]
 
 end Code
@@ -519,7 +519,7 @@ end Code
 section Proofs
 
 variable [HasSymbolicInvariants] [HasTreeKEMExecTrace]
-variable [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
 
 /-- Port of `compute_commit_secret_label` (from `MLS.TreeKEM.Symbolic.API.KeySchedule`). -/
 @[expose]
@@ -542,27 +542,27 @@ theorem secretInitToJoiner_proof (tr: ProofTrace) (initSecret: Bytes) (optCommit
   (h: secretInitToJoiner initSecret optCommitSecret groupContext = .success joinerSecret)
   (hjoiners: TxHashContainsJoiners groupContext.confirmedTranscriptHash.val joiners)
   (hinit: initSecret.Invariant tr) (hcommit: ∀ commitSecret ∈ optCommitSecret, commitSecret.Invariant tr)
-  (hgc: GroupContext.mf.wf (Bytes.Invariant · tr) groupContext):
+  (hgc: GroupContext.mf.Wf (Bytes.Invariant · tr) groupContext):
   joinerSecret.Invariant tr ∧
   joinerSecret.HasUsage (Usage.kdfExpandKey "MLS.TreeKEM.JoinerSecret" BytesLike.empty) tr ∧
-  (joinerSecret.label tr).equivalent
+  (joinerSecret.label tr).Equivalent
     (((initSecret.label tr).meet (computeCommitSecretLabel tr optCommitSecret)).join
       ((joiners.map keyPackageToInitLabel).foldr Label.join Label.secret)) tr.erase
 := by
   have hcs: (optCommitSecret.getD zeroVector).Invariant tr ∧
-      ((optCommitSecret.getD zeroVector).label tr).equivalent (computeCommitSecretLabel tr optCommitSecret) tr.erase := by
+      ((optCommitSecret.getD zeroVector).label tr).Equivalent (computeCommitSecretLabel tr optCommitSecret) tr.erase := by
     have := zeroVector_label tr
     have := zeroVector_publishable tr
     cases optCommitSecret <;> simp only [Option.getD, computeCommitSecretLabel] <;> grind [Bytes.Publishable]
   have hctx := (pred_serializeNE_iff GroupContext.mf (Bytes.Invariant · tr) groupContext).2 hgc
   obtain ⟨hinv, husg, hlab⟩ := expandWithLabel.Invariant expandUsageExtractedkeyJoiner "KDF.ExtractedKey" tr _
     DySlop.KdfExtract.extractedKeyUsage "joiner" _ _ joinerSecret (secretInitToJoiner_eq_success _ _ _ _ h)
-    (by simp [hinit, hcs.1]) hctx (DySlop.KdfExtract.kdfExtract.HasUsage _ _ tr) rfl rfl (by simp)
-  have hparse := ExtensibleMessageFormat.IsNonAmbiguous.parse_serialize_inv GroupContext.mf.toExtensible groupContext
+    (by simp [hinit, hcs.1]) hctx (DySlop.KdfExtract.kdfExtract.hasUsage _ _ tr) rfl rfl (by simp)
+  have hparse := ExtensibleMessageFormat.IsUnambiguous.parse_serialize GroupContext.mf.toExtensible groupContext
   simp only [expandUsageExtractedkeyJoiner, ExpandWithLabelUsage.Local.getUsage_single,
     ExpandWithLabelUsage.Local.getLabel_single, serializeNE, hparse, DySlop.KdfExtract.kdfExtract.label,
     confirmedTranscriptHashToInitLabel_eq _ _ hjoiners] at husg hlab
-  grind [Label.canFlow]
+  grind [Label.CanFlow]
 
 /-- Port of `secret_joiner_to_welcome_proof`. -/
 public
@@ -572,17 +572,17 @@ theorem secretJoinerToWelcome_proof (tr: ProofTrace) (joinerSecret: Bytes) (psks
   (hjoiner: joinerSecret.Invariant tr) (hpsks: PsksBytesInvariant tr psks):
   welcomeSecret.Invariant tr ∧
   welcomeSecret.HasUsage (Usage.kdfExpandKey "MLS.Bootstrap.WelcomeSecret" BytesLike.empty) tr ∧
-  (welcomeSecret.label tr).equivalent ((joinerSecret.label tr).meet (psksLabel tr psks)) tr.erase
+  (welcomeSecret.label tr).Equivalent ((joinerSecret.label tr).meet (psksLabel tr psks)) tr.erase
 := by
   obtain ⟨pskSecret, hpsk, hexp⟩ := secretJoinerToWelcome_eq_success _ _ _ h
   obtain ⟨hpskInv, hpskLabel⟩ := computePskSecret_proof tr psks pskSecret hpsk hpsks
   obtain ⟨hinv, husg, hlab⟩ := expandWithLabel.Invariant expandUsageExtractedkeyWelcome "KDF.ExtractedKey" tr _
     DySlop.KdfExtract.extractedKeyUsage "welcome" _ _ welcomeSecret hexp (by simp [hjoiner, hpskInv])
-    (BytesCompatiblePred.pred_empty (pred := (Bytes.Invariant · tr))) (DySlop.KdfExtract.kdfExtract.HasUsage _ _ tr)
+    (BytesCompatiblePred.pred_empty (pred := (Bytes.Invariant · tr))) (DySlop.KdfExtract.kdfExtract.hasUsage _ _ tr)
     rfl rfl (by simp)
   simp only [expandUsageExtractedkeyWelcome, ExpandWithLabelUsage.Local.getUsage_single,
     ExpandWithLabelUsage.Local.getLabel_single, ExpandWithLabelUsage.secret, DySlop.KdfExtract.kdfExtract.label] at husg hlab
-  grind [Label.canFlow]
+  grind [Label.CanFlow]
 
 /-- Port of `secret_joiner_to_epoch_proof`. -/
 public
@@ -590,22 +590,22 @@ theorem secretJoinerToEpoch_proof (tr: ProofTrace) (joinerSecret: Bytes) (psks: 
   (groupContext: GroupContext Bytes) (epochSecret: Bytes)
   (h: secretJoinerToEpoch joinerSecret psks groupContext = .success epochSecret)
   (hjoiner: joinerSecret.Invariant tr) (hpsks: PsksBytesInvariant tr psks)
-  (hgc: GroupContext.mf.wf (Bytes.Invariant · tr) groupContext):
+  (hgc: GroupContext.mf.Wf (Bytes.Invariant · tr) groupContext):
   epochSecret.Invariant tr ∧
   epochSecret.HasUsage (Usage.kdfExpandKey "MLS.TreeKEM.EpochSecret" (serializeNE GroupContext.mf groupContext)) tr ∧
-  (epochSecret.label tr).equivalent ((joinerSecret.label tr).meet (psksLabel tr psks)) tr.erase
+  (epochSecret.label tr).Equivalent ((joinerSecret.label tr).meet (psksLabel tr psks)) tr.erase
 := by
   obtain ⟨pskSecret, hpsk, hexp⟩ := secretJoinerToEpoch_eq_success _ _ _ _ h
   obtain ⟨hpskInv, hpskLabel⟩ := computePskSecret_proof tr psks pskSecret hpsk hpsks
   have hctx := (pred_serializeNE_iff GroupContext.mf (Bytes.Invariant · tr) groupContext).2 hgc
   obtain ⟨hinv, husg, hlab⟩ := expandWithLabel.Invariant expandUsageExtractedkeyEpoch "KDF.ExtractedKey" tr _
     DySlop.KdfExtract.extractedKeyUsage "epoch" _ _ epochSecret hexp (by simp [hjoiner, hpskInv]) hctx
-    (DySlop.KdfExtract.kdfExtract.HasUsage _ _ tr) rfl rfl (by simp)
+    (DySlop.KdfExtract.kdfExtract.hasUsage _ _ tr) rfl rfl (by simp)
   simp only [expandUsageExtractedkeyEpoch, ExpandWithLabelUsage.Local.getUsage_single,
     ExpandWithLabelUsage.Local.getLabel_single, DySlop.KdfExtract.kdfExtract.label] at husg hlab
-  grind [Label.canFlow]
+  grind [Label.CanFlow]
 
-omit [ExecTraceTypes.Has (PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState)]
+omit [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
   [HasMlsKeyscheduleInvariants] in
 /-- `secretEpochToX_proof` for a local ExpandWithLabel usage built by `mkEpochExpandwithlabelUsage`. -/
 theorem secretEpochToX_proof_aux (tr: ProofTrace) (label: String) (l: ExpandWithLabelUsage.Local [label])
@@ -617,7 +617,7 @@ theorem secretEpochToX_proof_aux (tr: ProofTrace) (label: String) (l: ExpandWith
   (husg: epochSecret.HasUsage (Usage.kdfExpandKey "MLS.TreeKEM.EpochSecret" (serializeNE GroupContext.mf groupContext)) tr):
   xSecret.Invariant tr ∧
   xSecret.HasUsage (mkEpochSecretUsage ty groupContext) tr ∧
-  (xSecret.label tr).equivalent ((epochSecret.label tr).join (mkEpochSecretLabel ty groupContext)) tr.erase
+  (xSecret.label tr).Equivalent ((epochSecret.label tr).join (mkEpochSecretLabel ty groupContext)) tr.erase
 := by
   have := expandWithLabel.Invariant l "MLS.TreeKEM.EpochSecret" tr epochSecret _ label _ _ xSecret h hinv
     (BytesCompatiblePred.pred_empty (pred := (Bytes.Invariant · tr))) husg rfl rfl (by simp)
@@ -634,7 +634,7 @@ theorem secretEpochToX_proof (tr: ProofTrace) (ty: EpochSecretType) (epochSecret
   (husg: epochSecret.HasUsage (Usage.kdfExpandKey "MLS.TreeKEM.EpochSecret" (serializeNE GroupContext.mf groupContext)) tr):
   xSecret.Invariant tr ∧
   xSecret.HasUsage (mkEpochSecretUsage ty groupContext) tr ∧
-  (xSecret.label tr).equivalent ((epochSecret.label tr).join (mkEpochSecretLabel ty groupContext)) tr.erase
+  (xSecret.label tr).Equivalent ((epochSecret.label tr).join (mkEpochSecretLabel ty groupContext)) tr.erase
 := by
   rw [secretEpochToX_eq] at h
   cases ty
@@ -666,7 +666,7 @@ theorem computeConfirmationTag_proof (tr: ProofTrace) (confirmationKey confirmed
   have hpred := MacPred.Has.pred_eq (l := confirmationMacPred) _ confirmationKey confirmedTranscriptHash tr hmac.1
     (by simp [hmac.2])
   rw [confirmationMacPred, MacPred.Local.pred_single _ _ _ _ _ hmac.1 hmac.2] at hpred
-  have := DySlop.Mac.macCompute.Invariant _ _ confirmedTranscriptHash tr hkey hcth.1 husg
+  have := DySlop.Mac.macCompute.invariant _ _ confirmedTranscriptHash tr hkey hcth.1 husg
   grind [DySlop.Mac.macCompute.label]
 
 end Proofs

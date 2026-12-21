@@ -11,14 +11,14 @@ import all DY.Actions.PersistentLocalState
 
 /-!
 Lemmas to prove that attacker programs preserve reachability (not in MLS*), complementing DyLean's
-`Traceful.PreservesReachabilityFrom_bind` / `_pure` and `Traceful.PreservesReachability_base`:
+`Traceful.PreservesReachabilityFrom.bind` / `_pure` and `TransitionSystem.preservesReachability_step`:
 the actions that do not change the trace (`Traceful.ReadOnly`, e.g. reading a state), `failure`, `<|>`,
 `List.foldlM` and `extractResult`.
 -/
 
 namespace DY
 
-variable [ExecTraceTypes]
+variable [ExecTrace.Def]
 
 /-! ## Read-only actions -/
 
@@ -60,7 +60,7 @@ theorem Traceful.ReadOnly_guard (p: Prop) [Decidable p]: (guard p: Traceful Unit
 
 public
 theorem PersistentLocalState.getLocalState.readOnly {StateT: Type}
-  [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT StateT)]
+  [ExecTrace has% PersistentLocalState.State StateT]
   (participant: Participant) (handle: Nat):
   (PersistentLocalState.getLocalState participant handle: Traceful StateT).ReadOnly
 := by
@@ -95,7 +95,7 @@ theorem Traceful.ReadOnly_forIn {α β: Type} (l: List α) (init: β) (f: α →
 
 /-- A read-only action preserves reachability. -/
 public
-theorem Traceful.ReadOnly.preservesReachability {α: Type} (config: ReachabilityConfig) {f: Traceful α}
+theorem Traceful.ReadOnly.preservesReachability {α: Type} (config: TransitionSystem) {f: Traceful α}
   (h: f.ReadOnly):
   f.PreservesReachability config (fun _ => True) (fun _ _ => True)
 := by
@@ -108,7 +108,7 @@ theorem Traceful.ReadOnly.preservesReachability {α: Type} (config: Reachability
 /-! ## Failures and alternatives -/
 
 public
-theorem Traceful.PreservesReachabilityFrom_failure {α: Type} (config: ReachabilityConfig)
+theorem Traceful.PreservesReachabilityFrom_failure {α: Type} (config: TransitionSystem)
   (post: α → ExecTrace → Prop) (tr: ExecTrace):
   tr.Reachable config →
   (failure: Traceful α).PreservesReachabilityFrom config post tr
@@ -116,7 +116,7 @@ theorem Traceful.PreservesReachabilityFrom_failure {α: Type} (config: Reachabil
   simp [Traceful.PreservesReachabilityFrom, Traceful.run_failure]
 
 public
-theorem Traceful.PreservesReachability_orElse {α: Type} (config: ReachabilityConfig) (x: Traceful α) (y: Unit → Traceful α)
+theorem Traceful.PreservesReachability_orElse {α: Type} (config: TransitionSystem) (x: Traceful α) (y: Unit → Traceful α)
   (hx: x.PreservesReachability config (fun _ => True) (fun _ _ => True))
   (hy: (y ()).PreservesReachability config (fun _ => True) (fun _ _ => True)):
   (HOrElse.hOrElse x y).PreservesReachability config (fun _ => True) (fun _ _ => True)
@@ -136,15 +136,15 @@ theorem Traceful.PreservesReachability_orElse {α: Type} (config: ReachabilityCo
 /-! ## Loops -/
 
 public
-theorem List.foldlM.preservesReachability {α β: Type} (config: ReachabilityConfig) (f: β → α → Traceful β)
+theorem List.foldlM.preservesReachability {α β: Type} (config: TransitionSystem) (f: β → α → Traceful β)
   (hf: ∀ b a, (f b a).PreservesReachability config (fun _ => True) (fun _ _ => True)) (l: List α) (init: β):
   (l.foldlM f init).PreservesReachability config (fun _ => True) (fun _ _ => True)
 := by
   induction l generalizing init with
-  | nil => exact fun tr h_tr _ => Traceful.PreservesReachabilityFrom_pure _ _ _ _ h_tr trivial
+  | nil => exact fun tr h_tr _ => Traceful.PreservesReachabilityFrom.pure _ _ _ _ h_tr trivial
   | cons a l ih =>
     intro tr h_tr _
-    exact Traceful.PreservesReachabilityFrom_bind _ _ _ _ _ _ _ (hf init a) h_tr trivial
+    exact Traceful.PreservesReachabilityFrom.bind _ _ _ _ _ _ _ (hf init a) h_tr trivial
       fun b tr' _ h_tr' _ => ih b tr' h_tr' trivial
 
 end DY
@@ -153,16 +153,16 @@ namespace MLS
 
 open DY
 
-variable [ExecTraceTypes]
+variable [ExecTrace.Def]
 
 public
-theorem extractResult.preservesReachability {α: Type} (config: ReachabilityConfig) (x: Result α):
+theorem extractResult.preservesReachability {α: Type} (config: TransitionSystem) (x: Result α):
   (extractResult x).PreservesReachability config (fun _ => True) (fun y _ => x = .success y)
 := by
   intro tr h_tr _
   unfold extractResult
   split
-  · exact Traceful.PreservesReachabilityFrom_pure _ _ _ _ h_tr rfl
+  · exact Traceful.PreservesReachabilityFrom.pure _ _ _ _ h_tr rfl
   · exact Traceful.PreservesReachabilityFrom_failure _ _ _ h_tr
 
 end MLS

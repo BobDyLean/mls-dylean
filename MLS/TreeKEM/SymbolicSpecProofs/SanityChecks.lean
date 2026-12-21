@@ -12,12 +12,12 @@ import all MLS.TreeKEM.SymbolicSpec.State.NodeKey
 
 /-!
 The honest runs of the sanity checks (`MLS.TreeKEM.SanityChecks.scenario` and `fullScenario`) produce reachable traces
-(not in MLS*), for the reachability configuration `MLS.TreeKEM.reachability`:
+(not in MLS*), for the reachability configuration `MLS.TreeKEM.transitionSystem`:
 the run only consists of actions of this configuration, of messages sent by the attacker
 (which it knows, as they are built from messages it received), and of reads of the states (`Traceful.ReadOnly`),
 which do not change the trace.
 
-As in DyLean's examples, each action is handled by `Traceful.PreservesReachabilityFrom_bind`
+As in DyLean's examples, each action is handled by `Traceful.PreservesReachabilityFrom.bind`
 (here through the `reach` tactic), with a reachability lemma of the action.
 -/
 
@@ -46,7 +46,7 @@ local macro_rules
     let x ← match x with
       | some x => pure x
       | none => `(rcasesPat| _)
-    `(tactic| (refine Traceful.PreservesReachabilityFrom_bind _ _ _ _ _ _ _ $h ‹_› $hpre ?_; rintro $x _ _ _ _))
+    `(tactic| (refine Traceful.PreservesReachabilityFrom.bind _ _ _ _ _ _ _ $h ‹_› $hpre ?_; rintro $x _ _ _ _))
 
 /-- The program ends with `pure x`, whose postcondition holds by `hpost` (`trivial` by default). -/
 local syntax "reach_pure" (" using " term)? : tactic
@@ -56,22 +56,22 @@ local macro_rules
     let hpost ← match hpost with
       | some hpost => pure hpost
       | none => `(term| trivial)
-    `(tactic| refine Traceful.PreservesReachabilityFrom_pure _ _ _ _ ‹_› $hpost)
+    `(tactic| refine Traceful.PreservesReachabilityFrom.pure _ _ _ _ ‹_› $hpost)
 
 /-- The program ends with `failure`. -/
 local macro "reach_failure" : tactic =>
   `(tactic| exact Traceful.PreservesReachabilityFrom_failure _ _ _ ‹_›)
 
 /-- Shorthand for the reachability configuration of TreeKEM. -/
-local notation "config" => MLS.TreeKEM.reachability
+local notation "config" => MLS.TreeKEM.transitionSystem
 
 /-- The reachability lemma of the action `c` of the configuration, on the input `i`. -/
 local macro "action " c:term:max i:term:max : term =>
-  `(Traceful.PreservesReachability_base $c config $i)
+  `(TransitionSystem.preservesReachability_step $c config $i)
 
 /-- Proves that the attacker knows `b` on the current trace, from the fact that it knew `b` on an earlier trace. -/
 local macro "knows_later" : tactic =>
-  `(tactic| (refine Bytes.AttackerKnows_le _ _ _ ?_ ‹_›; grind))
+  `(tactic| (refine Bytes.AttackerKnows.mono _ _ _ ?_ ‹_›; grind))
 
 /-- Splits a goal `∀ p ∈ [p₁, …, pₙ], P p` (the precondition of `Client.commit.reach`) into `P p₁ ∧ … ∧ P pₙ`. -/
 local macro "knows_list" : tactic =>
@@ -92,7 +92,7 @@ local macro "read_only" : tactic =>
 /-! ## Attacker knowledge -/
 
 theorem attackerKnows_serializeNE {α: Type} (mf: NonExtensibleMessageFormat Bytes α) (x: α) (tr: ExecTrace):
-  (serializeNE mf x).AttackerKnows tr ↔ mf.wf (Bytes.AttackerKnows · tr) x
+  (serializeNE mf x).AttackerKnows tr ↔ mf.Wf (Bytes.AttackerKnows · tr) x
 :=
   pred_serializeNE_iff mf (Bytes.AttackerKnows · tr) x
 
@@ -100,7 +100,7 @@ theorem attackerKnows_mlsBytesEmpty (tr: ExecTrace): (MlsBytes.empty: MlsBytes B
   BytesCompatiblePred.pred_empty (pred := (Bytes.AttackerKnows · tr))
 
 theorem mfLeafContent_empty_attackerKnows (tr: ExecTrace):
-  TreeKEM.tkt.mfLeafContent.wf (Bytes.AttackerKnows · tr) MlsBytes.empty
+  TreeKEM.tkt.mfLeafContent.Wf (Bytes.AttackerKnows · tr) MlsBytes.empty
 :=
   Eq.mpr (TreeKEM.tkt.mfLeafContent.wf_eq _ _) (attackerKnows_mlsBytesEmpty tr)
 
@@ -205,7 +205,7 @@ theorem sendProposal.reach (proposal: Proposal Bytes):
   (sendProposal proposal).PreservesReachability config
     (fun tr => (serializeNE Proposal.mf proposal).AttackerKnows tr) (fun _ _ => True)
 :=
-  action Network.reachability (serializeNE Proposal.mf proposal)
+  action Network.transitionSystem (serializeNE Proposal.mf proposal)
 
 theorem proposalRef.reach (proposal: Proposal Bytes):
   (proposalRef proposal).PreservesReachability config
@@ -233,9 +233,9 @@ theorem commitSkeleton.reach (proposals: List (ProposalOrRef Bytes)) (fullCommit
   reach extractResult.preservesReachability _ _ as proposals'
   reach_pure using ?_
   rename_i tr' _ _ _
-  have hproposals' : ∀ p ∈ proposals'.val, ProposalOrRef.mf.wf (Bytes.AttackerKnows · tr') p := by
+  have hproposals' : ∀ p ∈ proposals'.val, ProposalOrRef.mf.Wf (Bytes.AttackerKnows · tr') p := by
     rw [← (mkMlsList_eq_success _ _ _ _).1 ‹_›]
-    exact fun p hp => (attackerKnows_serializeNE _ _ _).1 (Bytes.AttackerKnows_le _ _ _ ‹_› (hproposals p hp))
+    exact fun p hp => (attackerKnows_serializeNE _ _ _).1 (Bytes.AttackerKnows.mono _ _ _ ‹_› (hproposals p hp))
   have hleafNode := (attackerKnows_serializeNE _ _ _).1 (leafNodeSkeleton_attackerKnows .commit tr')
   rw [attackerKnows_serializeNE]
   cases fullCommit <;> simp [attackerKnows_mlsBytesEmpty] <;>
@@ -249,12 +249,12 @@ theorem Client.initialize.reach (me: Participant):
 := by
   intro tr h_tr _
   unfold Client.initialize
-  reach action mkSignatureKey.reachability me
-  reach action initializeAsCache.reachability me
-  reach action initializeKeyPackageStore.reachability me
-  reach action initializeProposalCache.reachability me
-  reach action initializeUpdateCache.reachability me
-  reach action initializePskStore.reachability me
+  reach action mkSignatureKey.transitionSystem me
+  reach action initializeAsCache.transitionSystem me
+  reach action initializeKeyPackageStore.transitionSystem me
+  reach action initializeProposalCache.transitionSystem me
+  reach action initializeUpdateCache.transitionSystem me
+  reach action initializePskStore.transitionSystem me
   reach_pure
 
 theorem Client.verifyCredential.reach (c other: Client):
@@ -262,7 +262,7 @@ theorem Client.verifyCredential.reach (c other: Client):
 := by
   intro tr h_tr _
   unfold Client.verifyCredential
-  reach action verifyCredential.reachability (c.me, c.authServiceSid, other.me, other.signatureKeySid)
+  reach action verifyCredential.transitionSystem (c.me, c.authServiceSid, other.me, other.signatureKeySid)
   reach_pure
 
 theorem Client.verifyCredentials.reach (c: Client) (others: List Client):
@@ -275,9 +275,9 @@ theorem Client.createGroup.reach (c: Client):
 := by
   intro tr h_tr _
   unfold Client.createGroup
-  reach action Network.reachability (serializeNE (LeafNode.mf TreeKEM.tkt) (leafNodeSkeleton .keyPackage))
+  reach action Network.transitionSystem (serializeNE (LeafNode.mf TreeKEM.tkt) (leafNodeSkeleton .keyPackage))
     using leafNodeSkeleton_attackerKnows _ _ as leafNodeSkeletonTs
-  reach action createGroup.reachability (c.me, c.signatureKeySid, c.authServiceSid, leafNodeSkeletonTs)
+  reach action createGroup.transitionSystem (c.me, c.signatureKeySid, c.authServiceSid, leafNodeSkeletonTs)
   reach_pure
 
 theorem Client.generateKeyPackage.reach (c: Client):
@@ -285,9 +285,9 @@ theorem Client.generateKeyPackage.reach (c: Client):
 := by
   intro tr h_tr _
   unfold Client.generateKeyPackage
-  reach action Network.reachability (serializeNE (KeyPackage.mf TreeKEM.tkt) keyPackageSkeleton)
+  reach action Network.transitionSystem (serializeNE (KeyPackage.mf TreeKEM.tkt) keyPackageSkeleton)
     using keyPackageSkeleton_attackerKnows _ as keyPackageSkeletonTs
-  reach action generateKeyPackage.reachability (c.me, keyPackageSkeletonTs, c.signatureKeySid, c.keyPackageStoreSid)
+  reach action generateKeyPackage.transitionSystem (c.me, keyPackageSkeletonTs, c.signatureKeySid, c.keyPackageStoreSid)
     as ⟨_, _⟩
   reach_pure
 
@@ -296,9 +296,9 @@ theorem Client.generateUpdateProposal.reach (c: Client):
 := by
   intro tr h_tr _
   unfold Client.generateUpdateProposal
-  reach action Network.reachability (serializeNE (LeafNode.mf TreeKEM.tkt) (leafNodeSkeleton .update))
+  reach action Network.transitionSystem (serializeNE (LeafNode.mf TreeKEM.tkt) (leafNodeSkeleton .update))
     using leafNodeSkeleton_attackerKnows _ _ as leafNodeSkeletonTs
-  reach action generateUpdateProposal.reachability
+  reach action generateUpdateProposal.transitionSystem
     (c.me, c.updateCacheSid, c.groupStateSid, leafNodeSkeletonTs, c.signatureKeySid) as ⟨_, _⟩
   reach_pure
 
@@ -307,7 +307,7 @@ theorem Client.processProposal.reach (c: Client) (proposalTs sender: Nat):
 := by
   intro tr h_tr _
   unfold Client.processProposal
-  reach action processProposal.reachability (c.me, c.proposalCacheSid, proposalTs, sender)
+  reach action processProposal.transitionSystem (c.me, c.proposalCacheSid, proposalTs, sender)
   reach_pure
 
 theorem Client.commit.reach (c: Client) (proposals: List (ProposalOrRef Bytes)) (fullCommit: Bool):
@@ -317,9 +317,9 @@ theorem Client.commit.reach (c: Client) (proposals: List (ProposalOrRef Bytes)) 
   intro tr h_tr _
   unfold Client.commit
   reach commitSkeleton.reach proposals fullCommit using ‹_› as messageSkeleton
-  reach action Network.reachability (serializeNE ConfirmedTranscriptHashInput.mf messageSkeleton)
+  reach action Network.transitionSystem (serializeNE ConfirmedTranscriptHashInput.mf messageSkeleton)
     using ‹_› as messageSkeletonTs
-  reach action createCommitAndWelcome.reachability
+  reach action createCommitAndWelcome.transitionSystem
     (c.me, c.authServiceSid, c.proposalCacheSid, c.updateCacheSid, c.pskStoreSid, c.groupStateSid, messageSkeletonTs)
     as ⟨_, _⟩
   reach_pure
@@ -329,7 +329,7 @@ theorem Client.processCommit.reach (c: Client) (commitTs: Nat):
 := by
   intro tr h_tr _
   unfold Client.processCommit
-  reach action processCommit.reachability
+  reach action processCommit.transitionSystem
     (c.me, c.authServiceSid, c.proposalCacheSid, c.updateCacheSid, c.pskStoreSid, c.groupStateSid, commitTs)
     as ⟨_, _⟩
   reach_pure
@@ -339,7 +339,7 @@ theorem Client.processWelcome.reach (c: Client) (welcomeTs ratchetTreeTs: Nat):
 := by
   intro tr h_tr _
   unfold Client.processWelcome
-  reach action processWelcome.reachability
+  reach action processWelcome.transitionSystem
     (c.me, c.keyPackageStoreSid, c.authServiceSid, c.pskStoreSid, welcomeTs, ratchetTreeTs) as ⟨_, _⟩
   reach_pure
 
@@ -522,7 +522,7 @@ theorem fullScenario.reach: fullScenario.PreservesReachability config (fun _ => 
 /-- The trace of the honest run of the sanity checks is reachable. -/
 public
 theorem scenario_reachable: (scenario.run Trace.empty).snd.val.Reachable config :=
-  Traceful.PreservesReachability_to_Reachable scenario.reach trivial
+  Traceful.reachable_of_preservesReachability scenario.reach trivial
 
 /--
 info: 'MLS.TreeKEM.SanityChecks.scenario_reachable' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -533,7 +533,7 @@ info: 'MLS.TreeKEM.SanityChecks.scenario_reachable' depends on axioms: [propext,
 /-- The trace of the longer honest run of the sanity checks (not checked by `#guard` yet) is reachable. -/
 public
 theorem fullScenario_reachable: (fullScenario.run Trace.empty).snd.val.Reachable config :=
-  Traceful.PreservesReachability_to_Reachable fullScenario.reach trivial
+  Traceful.reachable_of_preservesReachability fullScenario.reach trivial
 
 /--
 info: 'MLS.TreeKEM.SanityChecks.fullScenario_reachable' depends on axioms: [propext, Classical.choice, Quot.sound]

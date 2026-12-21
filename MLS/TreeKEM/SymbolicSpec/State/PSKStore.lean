@@ -42,9 +42,9 @@ def g: PskStoreKey → PreSharedKeyIdShort :=
   fun x => x.pskId
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end PskStoreKey
 
@@ -52,13 +52,13 @@ end PskStoreKey
 public
 def PskStoreKey.mf: NonExtensibleMessageFormat Bytes PskStoreKey :=
   .isomorphic PreSharedKeyIdShort.mf PskStoreKey.f PskStoreKey.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_psk_store_key_is_well_formed`. -/
 @[simp]
 public
 theorem PskStoreKey.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: PskStoreKey):
-  PskStoreKey.mf.wf pred x = PreSharedKeyIdShort.mf.wf pred x.pskId
+  PskStoreKey.mf.Wf pred x = PreSharedKeyIdShort.mf.Wf pred x.pskId
 := by
   simp only [PskStoreKey.mf, NonExtensibleMessageFormat.isomorphic.wf_eq, PskStoreKey.g]
 
@@ -78,9 +78,9 @@ def g: PskStoreValue → Nat :=
   fun x => x.pskSid
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end PskStoreValue
 
@@ -88,13 +88,13 @@ end PskStoreValue
 public
 def PskStoreValue.mf: NonExtensibleMessageFormat Bytes PskStoreValue :=
   .isomorphic .unboundedNat PskStoreValue.f PskStoreValue.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_psk_store_value_is_well_formed`. -/
 @[simp]
 public
 theorem PskStoreValue.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: PskStoreValue):
-  PskStoreValue.mf.wf pred x = True
+  PskStoreValue.mf.Wf pred x = True
 := by
   simp [PskStoreValue.mf, PskStoreValue.g]
 
@@ -106,15 +106,15 @@ instance pskStoreTypes: MapTypes PskStoreKey PskStoreValue where
 
 /-! ## PSK Store API -/
 
-variable [ExecTraceTypes]
-variable [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT (Map PskStoreKey PskStoreValue))]
+variable [ExecTrace.Def]
+variable [ExecTrace has% PersistentLocalState.State (Map PskStoreKey PskStoreValue)]
 
 /-- Port of `initialize_psk_store`. -/
 public
 def initializePskStore (prin: Participant): Traceful Nat :=
   DySlop.Map.initializeMap PskStoreKey PskStoreValue prin
 
-variable [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT OnePskState)]
+variable [ExecTrace has% PersistentLocalState.State OnePskState]
 
 /-- Port of `retrieve_psks`. -/
 public

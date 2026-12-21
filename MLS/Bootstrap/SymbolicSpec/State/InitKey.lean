@@ -7,7 +7,7 @@ Port of `MLS.Bootstrap.Symbolic.State.InitKey`: the state storing an init key (H
 
 Port-specific differences:
 - The state is a DyLean local state, with its own trace entry type
-  (`PersistentLocalState.CompromisableState.ExecEntryT BootstrapInitKeyState`): it has no tag.
+  (`PersistentLocalState.CompromisableState.TracePart.Exec BootstrapInitKeyState`): it has no tag.
 - States are identified by handles instead of session identifiers.
 - The usage and label of the init key (the arguments of MLS*'s `my_mk_rand`)
   are ghost arguments of the proofs in DyLean (`Random.genRand`).
@@ -24,7 +24,7 @@ open MLS
 
 /-- Port of `bootstrap_init_key_state`. -/
 public
-structure BootstrapInitKeyState [BytesFunctor] where
+structure BootstrapInitKeyState [Bytes.Def] where
   leafPk: Bytes
   initSk: Bytes
 
@@ -41,9 +41,9 @@ def g: BootstrapInitKeyState → Bytes × Bytes :=
   fun { leafPk, initSk } => (leafPk, initSk)
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end BootstrapInitKeyState
 
@@ -51,23 +51,23 @@ end BootstrapInitKeyState
 public
 def BootstrapInitKeyState.mf: NonExtensibleMessageFormat Bytes BootstrapInitKeyState :=
   .isomorphic (.prod .unboundedBytes .unboundedBytes) BootstrapInitKeyState.f BootstrapInitKeyState.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_bootstrap_init_key_state_is_well_formed`. -/
 @[simp]
 public
 theorem BootstrapInitKeyState.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: BootstrapInitKeyState):
-  BootstrapInitKeyState.mf.wf pred x = (pred x.leafPk ∧ pred x.initSk)
+  BootstrapInitKeyState.mf.Wf pred x = (pred x.leafPk ∧ pred x.initSk)
 := by
   simp [BootstrapInitKeyState.mf, BootstrapInitKeyState.g]
 
 /-- Port of `local_state_bootstrap_init_key_state` (for its format). -/
 public
-instance BootstrapInitKeyState.ps: ParseableSerializeableNE BootstrapInitKeyState :=
-  .make BootstrapInitKeyState.mf
+instance BootstrapInitKeyState.ps: ParseableSerializableNonExtensible BootstrapInitKeyState :=
+  .mk BootstrapInitKeyState.mf
 
-variable [ExecTraceTypes] [ExecTraceTypes.Has Random.ExecEntryT]
-variable [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT BootstrapInitKeyState)]
+variable [ExecTrace.Def] [ExecTrace has% Random]
+variable [ExecTrace has% PersistentLocalState.State BootstrapInitKeyState]
 
 /-- Port of `mk_init_key`. Returns the handle of the new state. -/
 public

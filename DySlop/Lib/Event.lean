@@ -17,7 +17,7 @@ namespace DY.ProtocolEvent
 
 section Execution
 
-variable [ExecTraceTypes] {EventT: Type} [ExecTraceTypes.Has (ExecEntryT EventT)]
+variable [ExecTrace.Def] {EventT: Type} [ExecTrace has% ProtocolEvent EventT]
 
 /-- No event is logged in the empty prefix of a trace. -/
 public
@@ -33,13 +33,13 @@ theorem eventLoggedAt_of_prefix_succ (tr: ExecTrace) (ev: EventT) (i: Nat)
   tr.EventLoggedAt ev i
 := by
   obtain ⟨j, hj⟩ := h
-  have := Trace.EventLoggedAt_implies_i_le_length _ _ _ hj
-  have hle: tr.prefix i ≤ tr.prefix (i+1) := Trace.prefix_le_prefix _ _ _ (by omega)
+  have := Trace.lt_length_of_eventLoggedAt _ _ _ hj
+  have hle: tr.prefix i ≤ tr.prefix (i+1) := Trace.prefix.mono_index _ _ _ (by omega)
   have: j = i := by
     apply Nat.le_antisymm (by grind)
     apply Nat.le_of_not_lt
     intro hji
-    exact hn ⟨j, Trace.EventLoggedAt_le' ev j _ _ (by grind) hle hj⟩
+    exact hn ⟨j, Trace.eventLoggedAt_of_le_of_lt_length ev j _ _ (by grind) hle hj⟩
   grind
 
 /--
@@ -70,26 +70,26 @@ end Execution
 
 section Proof
 
-variable [ExecTraceTypes] [ProofTraceTypes]
+variable [ExecTrace.Def] [ProofTrace.Def]
 
 /-- Port of `has_event_pred`: the invariant of the events of type `EventT` is `pred`. -/
 public
 class EventInv.Has {EventT: Type} [EventInv EventT] (pred: ProofTrace → EventT → Prop): Prop where
-  invariant_eq: ∀ tr ev, EventInv.invariant tr ev = pred tr ev
+  invariant_eq: ∀ tr ev, EventInv.Invariant tr ev = pred tr ev
 
 /--
 The invariant of the events of type `EventT` is `pred`, as a function
-(to rewrite the preconditions stated with `EventInv.invariant`, e.g. those of the functions triggering events).
+(to rewrite the preconditions stated with `EventInv.Invariant`, e.g. those of the functions triggering events).
 -/
 public
 theorem EventInv.Has.invariant_eq_fun {EventT: Type} [EventInv EventT] (pred: ProofTrace → EventT → Prop) [h: EventInv.Has pred]:
-  (EventInv.invariant: ProofTrace → EventT → Prop) = pred
+  (EventInv.Invariant: ProofTrace → EventT → Prop) = pred
 := by
   funext tr ev
   exact h.invariant_eq tr ev
 
-variable [TraceInvariant] {EventT: Type} [EventInv EventT]
-variable [ExecTraceTypes.Has (ExecEntryT EventT)] [ProofTraceTypes.Has (ProofEntryT EventT)] [TraceInvariant.Has (ProofEntryT EventT)]
+variable [Trace.Invariant.Def] {EventT: Type} [EventInv EventT]
+variable [ExecTrace has% ProtocolEvent EventT] [ProofTrace has% ProtocolEvent EventT] [Trace.Invariant has% ProtocolEvent EventT]
 
 /-- The predicate of an event holds on the prefix of the trace before the event. -/
 public
@@ -99,7 +99,7 @@ theorem EventInv.Has.pred_of_eventLoggedAt (pred: ProofTrace → EventT → Prop
   pred (tr.prefix i) ev
 := by
   rw [← h.invariant_eq]
-  exact Trace.EventLoggedAt_imp_EventInv _ _ _ hinv hev
+  exact Trace.eventInv_of_eventLoggedAt _ _ _ hinv hev
 
 /-- The predicate of an event holds on a prefix of the trace. -/
 public
@@ -120,8 +120,8 @@ theorem EventInv.Has.pred_of_eventLogged_prefix (pred: ProofTrace → EventT →
   ∃ j < i, pred (tr.prefix j) ev
 := by
   obtain ⟨j, hj⟩ := hev
-  rw [Trace.prefix_erase] at hj
-  have := Trace.EventLoggedAt_implies_i_le_length _ _ _ hj
+  rw [Trace.erase_prefix] at hj
+  have := Trace.lt_length_of_eventLoggedAt _ _ _ hj
   refine ⟨j, ?_⟩
   grind [EventInv.Has.pred_of_eventLoggedAt]
 

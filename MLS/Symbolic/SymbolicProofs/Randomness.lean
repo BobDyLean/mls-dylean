@@ -23,7 +23,7 @@ open DY
 
 /-- Port of `randomness_ghost_data`: the usage and label of each random bytestring. -/
 public
-abbrev RandomnessGhostData [BytesFunctor] [ExecTraceTypes] := List (Usage × Label)
+abbrev RandomnessGhostData [Bytes.Def] [ExecTrace.Def] := List (Usage × Label)
 
 variable [HasSymbolicInvariants]
 
@@ -76,7 +76,7 @@ theorem RandomnessHasGhostData.split (tr: ProofTrace) (l1: List Nat) (rand rand1
 
 /-- The ghost data of randomness stays true when the trace grows (MLS* uses SMT patterns). -/
 public
-theorem RandomnessHasGhostData_later (tr1 tr2: ProofTrace) (rand: Randomness Bytes) (ldata: RandomnessGhostData)
+theorem RandomnessHasGhostData.mono (tr1 tr2: ProofTrace) (rand: Randomness Bytes) (ldata: RandomnessGhostData)
   : tr1 ≤ tr2 →
     RandomnessHasGhostData tr1 rand ldata →
     RandomnessHasGhostData tr2 rand ldata
@@ -92,12 +92,12 @@ theorem RandomnessHasGhostData_later (tr1 tr2: ProofTrace) (rand: Randomness Byt
     · simp only [RandomnessHasGhostData.go]
       grind
 
-grind_pattern RandomnessHasGhostData_later => tr1 ≤ tr2, RandomnessHasGhostData tr1 rand ldata
-grind_pattern [grind_later] RandomnessHasGhostData_later => tr1 ≤ tr2, RandomnessHasGhostData tr1 rand ldata
+grind_pattern RandomnessHasGhostData.mono => tr1 ≤ tr2, RandomnessHasGhostData tr1 rand ldata
+grind_pattern [grind_mono] RandomnessHasGhostData.mono => tr1 ≤ tr2, RandomnessHasGhostData tr1 rand ldata
 
 section Generate
 
-variable [ExecTraceTypes.Has Random.ExecEntryT]
+variable [ExecTrace has% Random]
 
 public
 instance (lengths: List Nat): HasGhostArgumentType (generateRandomness lengths: Traceful (Randomness Bytes)) RandomnessGhostData where
@@ -109,8 +109,8 @@ MLS*'s refinement `List.Tot.length ldata == List.Tot.length l` is the preconditi
 -/
 @[instance]
 public
-theorem generateRandomness.proof [TraceInvariant] [ProofTraceTypes.Has Random.ProofEntryT] [TraceInvariant.Has Random.ProofEntryT]
-  [BytesInvariants.Has DY.Random.invariants]
+theorem generateRandomness.proof [Trace.Invariant.Def] [ProofTrace has% Random] [Trace.Invariant has% Random]
+  [Bytes.Invariants has% DY.Random]
   (lengths: List Nat) (ldata: RandomnessGhostData):
   HoareTripleGhost
     (generateRandomness lengths)

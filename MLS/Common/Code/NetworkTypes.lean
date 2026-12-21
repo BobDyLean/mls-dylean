@@ -10,7 +10,7 @@ Port-specific differences:
 - `nat_lbytes 1`, `nat_lbytes 2`, `nat_lbytes 4`, `nat_lbytes 8` are represented with
   `UInt8`, `UInt16`, `UInt32` and `UInt64`, serialized in big-endian
   (`uint8`, `uint16BE`, `uint32BE`, `uint64BE`; DyLean's `uint16`, `uint32`, `uint64` are little-endian).
-- Closed enumerations whose tags start at 1 use `subsetIsomorphic` on the raw integer;
+- Closed enumerations whose tags start at 1 use `partiallyIsomorphic` on the raw integer;
   tagged unions with invalid tags (e.g. `reserved`) map them to `Empty`.
 - Open enumerations (`open_tag`) are represented with an `unknown` constructor
   carrying the raw integer, refined to be different from the known tags.
@@ -45,20 +45,20 @@ def MlsNat.g (n: MlsNat): {n: QuicNat // mlsNatPred n.val} :=
   ⟨⟨n.val, by grind [mlsNatPred]⟩, n.property⟩
 
 public
-instance: LeftInverse MlsNat.g MlsNat.f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse MlsNat.g MlsNat.f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse MlsNat.g MlsNat.f := ⟨by intro _; rfl⟩
+instance: IsRightInverse MlsNat.g MlsNat.f := ⟨by intro _; rfl⟩
 
 public
 def MlsNat.mf: NonExtensibleMessageFormat Bytes MlsNat :=
   .isomorphic (.subtype .quicNat (fun n => mlsNatPred n.val)) MlsNat.f MlsNat.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- MLS integers contain no bytes (their well-formedness is trivial). -/
 @[simp]
 public
 theorem MlsNat.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: MlsNat):
-  (MlsNat.mf (Bytes := Bytes)).wf pred x = True
+  (MlsNat.mf (Bytes := Bytes)).Wf pred x = True
 := by
   simp [MlsNat.mf]
 
@@ -69,7 +69,7 @@ abbrev MlsBytes (Bytes: Type) [BytesLike Bytes] := {b: Bytes // mlsNatPred (Byte
 @[expose]
 public
 def MlsBytes.empty: MlsBytes Bytes :=
-  ⟨BytesLike.empty, by simp [mlsNatPred, BytesLike.empty_length]⟩
+  ⟨BytesLike.empty, by simp [mlsNatPred, BytesLike.length_empty]⟩
 
 public
 def MlsBytes.mf: NonExtensibleMessageFormat Bytes (MlsBytes Bytes) :=
@@ -78,9 +78,9 @@ def MlsBytes.mf: NonExtensibleMessageFormat Bytes (MlsBytes Bytes) :=
 namespace MlsBytes.mf
 
 public
-instance: (MlsBytes.mf (Bytes := Bytes)).IsNonAmbiguous := by
+instance: (MlsBytes.mf (Bytes := Bytes)).IsUnambiguous := by
   dsimp only [MlsBytes.mf]
-  exact inferInstanceAs (NonExtensibleMessageFormat.lengthPrefix mlsNatPred MlsNat.mf .bytes).IsNonAmbiguous
+  exact inferInstanceAs (NonExtensibleMessageFormat.lengthPrefix mlsNatPred MlsNat.mf .bytes).IsUnambiguous
 
 public
 instance: (MlsBytes.mf (Bytes := Bytes)).HasUniqueRepresentation := by
@@ -88,14 +88,14 @@ instance: (MlsBytes.mf (Bytes := Bytes)).HasUniqueRepresentation := by
   exact inferInstanceAs (NonExtensibleMessageFormat.lengthPrefix mlsNatPred MlsNat.mf .bytes).HasUniqueRepresentation
 
 public
-instance: (MlsBytes.mf (Bytes := Bytes)).ParseConsumes := by
+instance: (MlsBytes.mf (Bytes := Bytes)).IsConsuming := by
   dsimp only [MlsBytes.mf]
-  exact inferInstanceAs (NonExtensibleMessageFormat.lengthPrefix mlsNatPred MlsNat.mf .bytes).ParseConsumes
+  exact inferInstanceAs (NonExtensibleMessageFormat.lengthPrefix mlsNatPred MlsNat.mf .bytes).IsConsuming
 
 @[simp]
 public
 theorem wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: MlsBytes Bytes):
-  (MlsBytes.mf (Bytes := Bytes)).wf pred x = pred x.val
+  (MlsBytes.mf (Bytes := Bytes)).Wf pred x = pred x.val
 :=
   (NonExtensibleMessageFormat.lengthPrefix.wf_eq mlsNatPred MlsNat.mf .bytes pred x).trans (by simp [MlsNat.mf])
 
@@ -103,13 +103,13 @@ end MlsBytes.mf
 
 public
 abbrev MlsList
-  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.ParseConsumes]
+  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.IsConsuming]
 :=
   {l: List a // mlsNatPred (BytesLike.length ((ExtensibleMessageFormat.list mf).serialize l))}
 
 public
 def MlsList.mf
-  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.ParseConsumes]
+  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.IsConsuming]
   : NonExtensibleMessageFormat Bytes (MlsList mf)
 :=
   .lengthPrefix mlsNatPred MlsNat.mf (.list mf)
@@ -118,15 +118,15 @@ namespace MlsList.mf
 
 public
 instance
-  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.ParseConsumes] [mf.IsNonAmbiguous]
-  : (MlsList.mf mf).IsNonAmbiguous
+  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.IsConsuming] [mf.IsUnambiguous]
+  : (MlsList.mf mf).IsUnambiguous
 := by
   dsimp only [MlsList.mf]
   infer_instance
 
 public
 instance
-  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.ParseConsumes] [mf.HasUniqueRepresentation]
+  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.IsConsuming] [mf.HasUniqueRepresentation]
   : (MlsList.mf mf).HasUniqueRepresentation
 := by
   dsimp only [MlsList.mf]
@@ -134,8 +134,8 @@ instance
 
 public
 instance
-  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.ParseConsumes]
-  : (MlsList.mf mf).ParseConsumes
+  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.IsConsuming]
+  : (MlsList.mf mf).IsConsuming
 := by
   dsimp only [MlsList.mf]
   infer_instance
@@ -143,9 +143,9 @@ instance
 @[simp]
 public
 theorem wf_eq
-  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.ParseConsumes]
+  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.IsConsuming]
   (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: MlsList mf)
-  : (MlsList.mf mf).wf pred x = ∀ y ∈ x.val, mf.wf pred y
+  : (MlsList.mf mf).Wf pred x = ∀ y ∈ x.val, mf.Wf pred y
 := by
   simp [MlsList.mf]
 
@@ -171,13 +171,13 @@ abbrev MlsAsciiString :=
 public
 def MlsAsciiString.mf: NonExtensibleMessageFormat Bytes (MlsAsciiString (Bytes := Bytes)) :=
   .lengthPrefix mlsNatPred MlsNat.mf (.subtype .string isAsciiString)
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- ASCII strings contain no bytes (their well-formedness is trivial). -/
 @[simp]
 public
 theorem MlsAsciiString.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: MlsAsciiString (Bytes := Bytes)):
-  (MlsAsciiString.mf (Bytes := Bytes)).wf pred x = True
+  (MlsAsciiString.mf (Bytes := Bytes)).Wf pred x = True
 := by
   simp [MlsAsciiString.mf, MlsNat.mf]
 
@@ -189,12 +189,12 @@ abbrev HpkePublicKey (Bytes: Type) [BytesLike Bytes] := MlsBytes Bytes
 
 public
 def HpkePublicKey.mf: NonExtensibleMessageFormat Bytes (HpkePublicKey Bytes) := MlsBytes.mf
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem HpkePublicKey.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: HpkePublicKey Bytes):
-  (HpkePublicKey.mf (Bytes := Bytes)).wf pred x = pred x.val
+  (HpkePublicKey.mf (Bytes := Bytes)).Wf pred x = pred x.val
 := by
   simp [HpkePublicKey.mf]
 
@@ -204,12 +204,12 @@ abbrev Mac (Bytes: Type) [BytesLike Bytes] := MlsBytes Bytes
 
 public
 def Mac.mf: NonExtensibleMessageFormat Bytes (Mac Bytes) := MlsBytes.mf
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem Mac.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: Mac Bytes):
-  (Mac.mf (Bytes := Bytes)).wf pred x = pred x.val
+  (Mac.mf (Bytes := Bytes)).Wf pred x = pred x.val
 := by
   simp [Mac.mf]
 
@@ -243,22 +243,22 @@ def ProtocolVersion.toUInt16: ProtocolVersion → UInt16
   | .unknown n _ => n
 
 public
-instance: LeftInverse ProtocolVersion.toUInt16 ProtocolVersion.ofUInt16 where
+instance: IsLeftInverse ProtocolVersion.toUInt16 ProtocolVersion.ofUInt16 where
   left_inv n := by grind [ProtocolVersion.ofUInt16, ProtocolVersion.toUInt16]
 
 public
-instance: RightInverse ProtocolVersion.toUInt16 ProtocolVersion.ofUInt16 where
+instance: IsRightInverse ProtocolVersion.toUInt16 ProtocolVersion.ofUInt16 where
   right_inv x := by cases x <;> grind [ProtocolVersion.ofUInt16, ProtocolVersion.toUInt16]
 
 public
 def ProtocolVersion.mf: NonExtensibleMessageFormat Bytes ProtocolVersion :=
   .isomorphic .uint16BE ProtocolVersion.ofUInt16 ProtocolVersion.toUInt16
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem ProtocolVersion.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: ProtocolVersion):
-  (ProtocolVersion.mf (Bytes := Bytes)).wf pred x = True
+  (ProtocolVersion.mf (Bytes := Bytes)).Wf pred x = True
 := by
   simp [ProtocolVersion.mf]
 
@@ -304,22 +304,22 @@ def CipherSuite.toUInt16: CipherSuite → UInt16
   | .unknown n _ => n
 
 public
-instance: LeftInverse CipherSuite.toUInt16 CipherSuite.ofUInt16 where
+instance: IsLeftInverse CipherSuite.toUInt16 CipherSuite.ofUInt16 where
   left_inv n := by grind [CipherSuite.ofUInt16, CipherSuite.toUInt16]
 
 public
-instance: RightInverse CipherSuite.toUInt16 CipherSuite.ofUInt16 where
+instance: IsRightInverse CipherSuite.toUInt16 CipherSuite.ofUInt16 where
   right_inv x := by cases x <;> grind [CipherSuite.ofUInt16, CipherSuite.toUInt16]
 
 public
 def CipherSuite.mf: NonExtensibleMessageFormat Bytes CipherSuite :=
   .isomorphic .uint16BE CipherSuite.ofUInt16 CipherSuite.toUInt16
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem CipherSuite.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: CipherSuite):
-  (CipherSuite.mf (Bytes := Bytes)).wf pred x = True
+  (CipherSuite.mf (Bytes := Bytes)).Wf pred x = True
 := by
   simp [CipherSuite.mf]
 
@@ -359,22 +359,22 @@ def ExtensionType.toUInt16: ExtensionType → UInt16
   | .unknown n _ => n
 
 public
-instance: LeftInverse ExtensionType.toUInt16 ExtensionType.ofUInt16 where
+instance: IsLeftInverse ExtensionType.toUInt16 ExtensionType.ofUInt16 where
   left_inv n := by grind [ExtensionType.ofUInt16, ExtensionType.toUInt16]
 
 public
-instance: RightInverse ExtensionType.toUInt16 ExtensionType.ofUInt16 where
+instance: IsRightInverse ExtensionType.toUInt16 ExtensionType.ofUInt16 where
   right_inv x := by cases x <;> grind [ExtensionType.ofUInt16, ExtensionType.toUInt16]
 
 public
 def ExtensionType.mf: NonExtensibleMessageFormat Bytes ExtensionType :=
   .isomorphic .uint16BE ExtensionType.ofUInt16 ExtensionType.toUInt16
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem ExtensionType.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: ExtensionType):
-  (ExtensionType.mf (Bytes := Bytes)).wf pred x = True
+  (ExtensionType.mf (Bytes := Bytes)).Wf pred x = True
 := by
   simp [ExtensionType.mf]
 
@@ -399,19 +399,19 @@ def Extension.g: Extension Bytes → ExtensionType × MlsBytes Bytes :=
   fun { extensionType, extensionData } => (extensionType, extensionData)
 
 public
-instance: LeftInverse (Extension.g (Bytes := Bytes)) Extension.f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (Extension.g (Bytes := Bytes)) Extension.f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (Extension.g (Bytes := Bytes)) Extension.f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (Extension.g (Bytes := Bytes)) Extension.f := ⟨by intro _; rfl⟩
 
 public
 def Extension.mf: NonExtensibleMessageFormat Bytes (Extension Bytes) :=
   .isomorphic (.prod ExtensionType.mf MlsBytes.mf) Extension.f Extension.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem Extension.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: Extension Bytes):
-  (Extension.mf (Bytes := Bytes)).wf pred x = pred x.extensionData.val
+  (Extension.mf (Bytes := Bytes)).Wf pred x = pred x.extensionData.val
 := by
   simp [Extension.mf, Extension.g]
 
@@ -433,8 +433,8 @@ def MlsOption.internalType.mf
 
 public
 instance
-  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.IsNonAmbiguous]
-  : ∀ present, (MlsOption.internalType.mf mf present).IsNonAmbiguous
+  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.IsUnambiguous]
+  : ∀ present, (MlsOption.internalType.mf mf present).IsUnambiguous
   | 0 | 1 => by
     dsimp only [MlsOption.internalType.mf, MlsOption.internalType]
     infer_instance
@@ -467,13 +467,13 @@ def MlsOption.g {a: Type}: Option a → (present: Fin 2) × MlsOption.internalTy
   | some x => ⟨1, x⟩
 
 public
-instance {a: Type}: LeftInverse (MlsOption.g (a := a)) MlsOption.f := ⟨by
+instance {a: Type}: IsLeftInverse (MlsOption.g (a := a)) MlsOption.f := ⟨by
   intro ⟨present, x⟩
   match present, x with
   | 0, () => rfl
   | 1, _ => rfl⟩
 public
-instance {a: Type}: RightInverse (MlsOption.g (a := a)) MlsOption.f := ⟨by intro x; cases x <;> rfl⟩
+instance {a: Type}: IsRightInverse (MlsOption.g (a := a)) MlsOption.f := ⟨by intro x; cases x <;> rfl⟩
 
 @[expose]
 public
@@ -487,8 +487,8 @@ namespace MlsOption.mf
 
 public
 instance
-  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.IsNonAmbiguous]
-  : (MlsOption.mf mf).IsNonAmbiguous
+  {a: Type} (mf: NonExtensibleMessageFormat Bytes a) [mf.IsUnambiguous]
+  : (MlsOption.mf mf).IsUnambiguous
 := by
   dsimp only [MlsOption.mf]
   infer_instance
@@ -504,7 +504,7 @@ instance
 public
 instance
   {a: Type} (mf: NonExtensibleMessageFormat Bytes a)
-  : (MlsOption.mf mf).ParseConsumes
+  : (MlsOption.mf mf).IsConsuming
 := by
   dsimp only [MlsOption.mf]
   infer_instance
@@ -514,10 +514,10 @@ public
 theorem wf_eq
   {a: Type} (mf: NonExtensibleMessageFormat Bytes a)
   (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: Option a)
-  : (MlsOption.mf mf).wf pred x = (
+  : (MlsOption.mf mf).Wf pred x = (
       match x with
       | none => True
-      | some y => mf.wf pred y
+      | some y => mf.Wf pred y
     )
 := by
   cases x <;> simp [MlsOption.mf, MlsOption.g] <;> simp [MlsOption.internalType.mf, MlsOption.internalType]
@@ -569,12 +569,12 @@ namespace StaticOption.mf
 
 public
 instance
-  {a: Type} (b: Bool) (mf: NonExtensibleMessageFormat Bytes a) [mf.IsNonAmbiguous]
-  : (StaticOption.mf b mf).IsNonAmbiguous
+  {a: Type} (b: Bool) (mf: NonExtensibleMessageFormat Bytes a) [mf.IsUnambiguous]
+  : (StaticOption.mf b mf).IsUnambiguous
 := by
   cases b
-  · exact inferInstanceAs (NonExtensibleMessageFormat.unit (Bytes := Bytes)).IsNonAmbiguous
-  · exact inferInstanceAs mf.IsNonAmbiguous
+  · exact inferInstanceAs (NonExtensibleMessageFormat.unit (Bytes := Bytes)).IsUnambiguous
+  · exact inferInstanceAs mf.IsUnambiguous
 
 public
 instance
@@ -590,7 +590,7 @@ public
 theorem wf_eq
   {a: Type} (b: Bool) (mf: NonExtensibleMessageFormat Bytes a)
   (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: StaticOption b a)
-  : (StaticOption.mf b mf).wf pred x = ∀ h: b = true, mf.wf pred (x.get h)
+  : (StaticOption.mf b mf).Wf pred x = ∀ h: b = true, mf.Wf pred (x.get h)
 := by
   cases b
   · exact propext ⟨fun _ h => (nomatch h), fun _ => NonExtensibleMessageFormat.unit.wf_eq pred x⟩
@@ -638,9 +638,9 @@ def GroupContext.g:
     (version, cipherSuite, groupId, epoch, treeHash, confirmedTranscriptHash, extensions)
 
 public
-instance: LeftInverse (GroupContext.g (Bytes := Bytes)) GroupContext.f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse (GroupContext.g (Bytes := Bytes)) GroupContext.f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse (GroupContext.g (Bytes := Bytes)) GroupContext.f := ⟨by intro _; rfl⟩
+instance: IsRightInverse (GroupContext.g (Bytes := Bytes)) GroupContext.f := ⟨by intro _; rfl⟩
 
 public
 def GroupContext.mf: NonExtensibleMessageFormat Bytes (GroupContext Bytes) :=
@@ -648,14 +648,14 @@ def GroupContext.mf: NonExtensibleMessageFormat Bytes (GroupContext Bytes) :=
     (.prod ProtocolVersion.mf (.prod CipherSuite.mf (.prod MlsBytes.mf (.prod .uint64BE
       (.prod MlsBytes.mf (.prod MlsBytes.mf (MlsList.mf Extension.mf)))))))
     GroupContext.f GroupContext.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem GroupContext.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: GroupContext Bytes):
-  (GroupContext.mf (Bytes := Bytes)).wf pred x = (
+  (GroupContext.mf (Bytes := Bytes)).Wf pred x = (
     pred x.groupId.val ∧ pred x.treeHash.val ∧ pred x.confirmedTranscriptHash.val ∧
-    ∀ e ∈ x.extensions.val, Extension.mf.wf pred e
+    ∀ e ∈ x.extensions.val, Extension.mf.Wf pred e
   )
 := by
   simp [GroupContext.mf, GroupContext.g]
@@ -707,22 +707,22 @@ def ProposalType.toUInt16: ProposalType → UInt16
   | .unknown n _ => n
 
 public
-instance: LeftInverse ProposalType.toUInt16 ProposalType.ofUInt16 where
+instance: IsLeftInverse ProposalType.toUInt16 ProposalType.ofUInt16 where
   left_inv n := by grind [ProposalType.ofUInt16, ProposalType.toUInt16]
 
 public
-instance: RightInverse ProposalType.toUInt16 ProposalType.ofUInt16 where
+instance: IsRightInverse ProposalType.toUInt16 ProposalType.ofUInt16 where
   right_inv x := by cases x <;> grind [ProposalType.ofUInt16, ProposalType.toUInt16]
 
 public
 def ProposalType.mf: NonExtensibleMessageFormat Bytes ProposalType :=
   .isomorphic .uint16BE ProposalType.ofUInt16 ProposalType.toUInt16
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem ProposalType.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: ProposalType):
-  (ProposalType.mf (Bytes := Bytes)).wf pred x = True
+  (ProposalType.mf (Bytes := Bytes)).Wf pred x = True
 := by
   simp [ProposalType.mf]
 
@@ -734,12 +734,12 @@ abbrev SignaturePublicKey (Bytes: Type) [BytesLike Bytes] := MlsBytes Bytes
 
 public
 def SignaturePublicKey.mf: NonExtensibleMessageFormat Bytes (SignaturePublicKey Bytes) := MlsBytes.mf
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem SignaturePublicKey.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: SignaturePublicKey Bytes):
-  (SignaturePublicKey.mf (Bytes := Bytes)).wf pred x = pred x.val
+  (SignaturePublicKey.mf (Bytes := Bytes)).Wf pred x = pred x.val
 := by
   simp [SignaturePublicKey.mf]
 
@@ -770,22 +770,22 @@ def CredentialType.toUInt16: CredentialType → UInt16
   | .unknown n _ => n
 
 public
-instance: LeftInverse CredentialType.toUInt16 CredentialType.ofUInt16 where
+instance: IsLeftInverse CredentialType.toUInt16 CredentialType.ofUInt16 where
   left_inv n := by grind [CredentialType.ofUInt16, CredentialType.toUInt16]
 
 public
-instance: RightInverse CredentialType.toUInt16 CredentialType.ofUInt16 where
+instance: IsRightInverse CredentialType.toUInt16 CredentialType.ofUInt16 where
   right_inv x := by cases x <;> grind [CredentialType.ofUInt16, CredentialType.toUInt16]
 
 public
 def CredentialType.mf: NonExtensibleMessageFormat Bytes CredentialType :=
   .isomorphic .uint16BE CredentialType.ofUInt16 CredentialType.toUInt16
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem CredentialType.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: CredentialType):
-  (CredentialType.mf (Bytes := Bytes)).wf pred x = True
+  (CredentialType.mf (Bytes := Bytes)).Wf pred x = True
 := by
   simp [CredentialType.mf]
 
@@ -801,12 +801,12 @@ abbrev Certificate (Bytes: Type) [BytesLike Bytes] := MlsBytes Bytes
 
 public
 def Certificate.mf: NonExtensibleMessageFormat Bytes (Certificate Bytes) := MlsBytes.mf
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem Certificate.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: Certificate Bytes):
-  (Certificate.mf (Bytes := Bytes)).wf pred x = pred x.val
+  (Certificate.mf (Bytes := Bytes)).Wf pred x = pred x.val
 := by
   simp [Certificate.mf]
 
@@ -844,7 +844,7 @@ def Credential.internalType.mf: (t: CredentialType) → NonExtensibleMessageForm
   | .reserved | .unknown .. => .empty
 
 public
-instance: ∀ t, (Credential.internalType.mf (Bytes := Bytes) t).IsNonAmbiguous
+instance: ∀ t, (Credential.internalType.mf (Bytes := Bytes) t).IsUnambiguous
   | .basic | .x509 | .reserved | .unknown .. => by
     dsimp only [Credential.internalType.mf, Credential.internalType]
     infer_instance
@@ -867,24 +867,24 @@ def Credential.g: Credential Bytes → (t: CredentialType) × Credential.interna
   | .x509 chain => ⟨.x509, chain⟩
 
 public
-instance: LeftInverse (Credential.g (Bytes := Bytes)) Credential.f := ⟨by
+instance: IsLeftInverse (Credential.g (Bytes := Bytes)) Credential.f := ⟨by
   intro ⟨t, x⟩; cases t <;> first | rfl | exact nomatch x⟩
 public
-instance: RightInverse (Credential.g (Bytes := Bytes)) Credential.f := ⟨by
+instance: IsRightInverse (Credential.g (Bytes := Bytes)) Credential.f := ⟨by
   intro x; cases x <;> rfl⟩
 
 public
 def Credential.mf: NonExtensibleMessageFormat Bytes (Credential Bytes) :=
   .isomorphic (.sigma CredentialType.mf Credential.internalType.mf) Credential.f Credential.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 @[simp]
 public
 theorem Credential.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: Credential Bytes):
-  (Credential.mf (Bytes := Bytes)).wf pred x = (
+  (Credential.mf (Bytes := Bytes)).Wf pred x = (
     match x with
     | .basic identity => pred identity.val
-    | .x509 chain => ∀ c ∈ chain.val, Certificate.mf.wf pred c
+    | .x509 chain => ∀ c ∈ chain.val, Certificate.mf.Wf pred c
   )
 := by
   cases x <;> simp [Credential.mf, Credential.g] <;> simp [Credential.internalType.mf, Credential.internalType]

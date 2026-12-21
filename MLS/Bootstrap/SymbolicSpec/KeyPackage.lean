@@ -31,7 +31,7 @@ structure KeyPackageHasBeenVerified where
   prin: Participant
   keyPackage: KeyPackage Bytes TreeKEM.tkt
 
-variable [ExecTraceTypes] [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT KeyPackageHasBeenVerified)]
+variable [ExecTrace.Def] [ExecTrace has% ProtocolEvent KeyPackageHasBeenVerified]
 
 /-- Port of `i_have_verified_key_package`. -/
 public

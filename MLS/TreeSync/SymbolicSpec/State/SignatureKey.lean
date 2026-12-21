@@ -7,7 +7,7 @@ Port of `MLS.TreeSync.Symbolic.State.SignatureKey`.
 
 Port-specific differences:
 - The state is a DyLean local state, with its own trace entry type
-  (`PersistentLocalState.CompromisableState.ExecEntryT TreeSyncSignatureKeyState`):
+  (`PersistentLocalState.CompromisableState.TracePart.Exec TreeSyncSignatureKeyState`):
   it has no tag (MLS*'s `local_state` instance).
 - States are identified by handles instead of session identifiers: `mkSignatureKey` returns the handle of the new state.
 - The usage and label of the signature key (the arguments of MLS*'s `my_mk_rand`)
@@ -25,7 +25,7 @@ open MLS
 
 /-- Port of `treesync_signature_key_state`. -/
 public
-structure TreeSyncSignatureKeyState [BytesFunctor] where
+structure TreeSyncSignatureKeyState [Bytes.Def] where
   signatureSk: Bytes
 
 variable [HasSymbolicBytes]
@@ -41,9 +41,9 @@ def g: TreeSyncSignatureKeyState → Bytes :=
   fun x => x.signatureSk
 
 public
-instance: LeftInverse g f := ⟨by intro _; rfl⟩
+instance: IsLeftInverse g f := ⟨by intro _; rfl⟩
 public
-instance: RightInverse g f := ⟨by intro _; rfl⟩
+instance: IsRightInverse g f := ⟨by intro _; rfl⟩
 
 end TreeSyncSignatureKeyState
 
@@ -51,23 +51,23 @@ end TreeSyncSignatureKeyState
 public
 def TreeSyncSignatureKeyState.mf: NonExtensibleMessageFormat Bytes TreeSyncSignatureKeyState :=
   .isomorphic .unboundedBytes TreeSyncSignatureKeyState.f TreeSyncSignatureKeyState.g
-deriving NonExtensibleMessageFormat.IsNonAmbiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.ParseConsumes
+deriving NonExtensibleMessageFormat.IsUnambiguous, NonExtensibleMessageFormat.HasUniqueRepresentation, NonExtensibleMessageFormat.IsConsuming
 
 /-- Port of `ps_treesync_signature_key_state_is_well_formed`. -/
 @[simp]
 public
 theorem TreeSyncSignatureKeyState.mf.wf_eq (pred: Bytes → Prop) [BytesCompatiblePred pred] (x: TreeSyncSignatureKeyState):
-  TreeSyncSignatureKeyState.mf.wf pred x = pred x.signatureSk
+  TreeSyncSignatureKeyState.mf.Wf pred x = pred x.signatureSk
 := by
   simp [TreeSyncSignatureKeyState.mf, TreeSyncSignatureKeyState.g]
 
 /-- Port of `local_state_treesync_signature_key_state` (for its format). -/
 public
-instance TreeSyncSignatureKeyState.ps: ParseableSerializeableNE TreeSyncSignatureKeyState :=
-  .make TreeSyncSignatureKeyState.mf
+instance TreeSyncSignatureKeyState.ps: ParseableSerializableNonExtensible TreeSyncSignatureKeyState :=
+  .mk TreeSyncSignatureKeyState.mf
 
-variable [ExecTraceTypes] [ExecTraceTypes.Has Random.ExecEntryT]
-variable [ExecTraceTypes.Has (PersistentLocalState.State.ExecEntryT TreeSyncSignatureKeyState)]
+variable [ExecTrace.Def] [ExecTrace has% Random]
+variable [ExecTrace has% PersistentLocalState.State TreeSyncSignatureKeyState]
 
 /-- Port of `mk_signature_key`. Returns the handle of the new state. -/
 public

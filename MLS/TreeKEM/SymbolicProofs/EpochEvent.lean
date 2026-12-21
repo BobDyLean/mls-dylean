@@ -12,7 +12,7 @@ import all MLS.TreeKEM.SymbolicSpec.EpochEvent
 Port of the event predicate of `MLS.TreeKEM.Symbolic.EpochEvent`, and lemmas about its predicates on traces.
 
 Port-specific differences:
-- `IHavePreviousEpochEvent_le` is not in MLS* (DY*'s SMT patterns on `event_triggered` give it).
+- `IHavePreviousEpochEvent.mono` is not in MLS* (DY*'s SMT patterns on `event_triggered` give it).
 - The principal who triggered the event is its field `prin` (MLS*'s `me`), and events are on `tr.erase`.
 - MLS*'s `Some? (leaf_at …)` and `Some?.v` are existentials (`∃ ln, leafAt … = some ln ∧ …`).
   In `JustJoined`, MLS*'s `inviter < pow2 ev.tree_height` is `ev.tree.containsLeafIndex inviter`
@@ -31,11 +31,11 @@ open MLS MLS.TreeSync
 
 section Lemmas
 
-variable [HasSymbolicBytes] [ExecTraceTypes] [ExecTraceTypes.Has (ProtocolEvent.ExecEntryT IAmInGroup)]
+variable [HasSymbolicBytes] [ExecTrace.Def] [ExecTrace has% ProtocolEvent IAmInGroup]
 
 /-- The previous epoch event is still logged when the trace grows. -/
 public
-theorem IHavePreviousEpochEvent_le {previousTreeHeight: Nat} (tr1 tr2: ExecTrace) (me: Participant)
+theorem IHavePreviousEpochEvent.mono {previousTreeHeight: Nat} (tr1 tr2: ExecTrace) (me: Participant)
   (previousGroupContext: GroupContext Bytes) (previousInitSecret: Bytes) (previousTree: TreeSync Bytes tkt previousTreeHeight)
   : tr1 ≤ tr2 →
     IHavePreviousEpochEvent tr1 me previousGroupContext previousInitSecret previousTree →
@@ -45,10 +45,10 @@ theorem IHavePreviousEpochEvent_le {previousTreeHeight: Nat} (tr1 tr2: ExecTrace
   refine ⟨previousEv, ?_⟩
   grind [IHavePreviousEpochEventWithWitness]
 
-grind_pattern IHavePreviousEpochEvent_le =>
+grind_pattern IHavePreviousEpochEvent.mono =>
   tr1 ≤ tr2,
   IHavePreviousEpochEvent tr1 me previousGroupContext previousInitSecret previousTree
-grind_pattern [grind_later] IHavePreviousEpochEvent_le =>
+grind_pattern [grind_mono] IHavePreviousEpochEvent.mono =>
   tr1 ≤ tr2,
   IHavePreviousEpochEvent tr1 me previousGroupContext previousInitSecret previousTree
 
@@ -80,7 +80,7 @@ def iAmInGroupPred (tr: ProofTrace) (ev: IAmInGroup): Prop :=
     ∃ inviterLeafNode inviterId,
       leafAt ev.tree inviter = some inviterLeafNode ∧
       credentialToPrincipal inviterLeafNode.data.credential = some inviterId ∧ (
-        (signatureKeyLabel inviterId inviterLeafNode.data.signatureKey.val).isCorrupt tr.erase ∨
+        (signatureKeyLabel inviterId inviterLeafNode.data.signatureKey.val).IsCorrupt tr.erase ∨
         InviterHasSameEventAsMe tr.erase inviterId ev.groupContext ev.psks ev.epochKeys
       )
   | .processedCommit lastEpochLink =>
@@ -106,10 +106,10 @@ The fields are scoped instances in the namespace `MLS.TreeKEM`; the top-level pr
 (`instance: HasIAmInGroupInvariant where`).
 -/
 public
-class HasIAmInGroupInvariant [TraceInvariant] where
-  [proofTrace0: ProofTraceTypes.Has (ProtocolEvent.ProofEntryT IAmInGroup)]
+class HasIAmInGroupInvariant [Trace.Invariant.Def] where
+  [proofTrace0: ProofTrace has% ProtocolEvent IAmInGroup]
   [eventInv0: ProtocolEvent.EventInv IAmInGroup]
-  [traceInv0: TraceInvariant.Has (ProtocolEvent.ProofEntryT IAmInGroup)]
+  [traceInv0: Trace.Invariant has% ProtocolEvent IAmInGroup]
   [eventPred0: ProtocolEvent.EventInv.Has iAmInGroupPred]
 
 attribute [reducible, scoped instance] HasIAmInGroupInvariant.proofTrace0

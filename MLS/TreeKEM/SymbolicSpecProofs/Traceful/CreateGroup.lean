@@ -25,7 +25,7 @@ open Comparse
 open DY DY.Comparse
 open MLS MLS.TreeSync MLS.Bootstrap MLS.TreeKEM.Symbolic.API.KeySchedule
 
-variable [HasSymbolicInvariants] [TraceInvariant] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
+variable [HasSymbolicInvariants] [Trace.Invariant.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace]
 variable [HasTreesyncInvariants tkt] [HasTreeKEMProofTrace]
 variable [HasTreesyncTreekemLinkInvariants] [HasIAmInGroupInvariant] [HasMlsKeyscheduleInvariants]
 
@@ -38,7 +38,7 @@ theorem createGroup'.proof (me: Participant) (mySignatureKeySid: Nat) (authServi
   (leafNodeSkeleton: LeafNode Bytes tkt):
   HoareTriple
     (createGroup' me mySignatureKeySid authServiceSid leafNodeSkeleton)
-    (fun tr => (LeafNode.mf tkt).wf (Bytes.Publishable · tr) leafNodeSkeleton)
+    (fun tr => (LeafNode.mf tkt).Wf (Bytes.Publishable · tr) leafNodeSkeleton)
     (fun st tr => TreesyncTreekemStateAllInvariants tr me st)
 := by
   unfold createGroup'
@@ -69,7 +69,7 @@ theorem createGroup'.proof (me: Participant) (mySignatureKeySid: Nat) (authServi
   have hth: TreeHasHash treesync.tree treeHash.val := by
     have := (mkMlsBytes_eq_success _ _ _ _).1 ‹mkMlsBytes _ "_create_group" "tree_hash" = _›
     grind [TreeHasHash, API.computeTreeHash]
-  have hgc: GroupContext.mf.wf (Bytes.Publishable · tr) groupContext := by
+  have hgc: GroupContext.mf.Wf (Bytes.Publishable · tr) groupContext := by
     have := pred_treeHash _ _ _ hth (preIsHashCompatible_publishable tr) hts
     simp only [groupContext, GroupContext.mf.wf_eq]
     refine ⟨by grind [Bytes.Publishable], this, ?_, by simp [emptyExtensions]⟩
@@ -90,7 +90,7 @@ theorem createGroup'.proof (me: Participant) (mySignatureKeySid: Nat) (authServi
     · grind
   step
   subst x
-  have hgc := ‹GroupContext.mf.wf (Bytes.Publishable · tr) groupContext›
+  have hgc := ‹GroupContext.mf.Wf (Bytes.Publishable · tr) groupContext›
   have hksGood := createFromEpochSecret_proof tr epochSecret groupContext ks encSecret hks ‹_› hgc ‹_›
   refine ⟨⟨?_, API.Tree.create_valid _ _, ?_, ‹_›, hgc, ‹_›, ?_, ?_, ?_⟩, ⟨hksGood.1, ⟨_, _, hksGood.2.2⟩, ‹_›⟩, ?_⟩
   · exact API.finalizeCreate_treeValid _ _ hpend
