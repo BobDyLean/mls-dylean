@@ -38,42 +38,11 @@ open DySlop.Map (Map)
 
 /-! ## Top-level instances (execution only) -/
 
-#combine +toplevel into Bytes, Bytes.length, Bytes.AttackerKnows from
-  DY.Random,
-  DY.Literal,
-  DY.Concat,
-  DY.Hash,
-  DySlop.KdfExtract,
-  DySlop.KdfExpand,
-  DySlop.Kem,
-  DySlop.Signature,
-  DySlop.Aead,
-  DySlop.Mac
+combine% toplevel Bytes, Bytes.length, Bytes.AttackerKnows from ...BytesParts
 
 public instance: HasSymbolicBytes where
 
-#combine +toplevel into ExecTrace, Trace.BaseAttackerKnows from
-  Network,
-  DY.Random,
-  PersistentLocalState.CompromisableState TreeSyncSignatureKeyState,
-  PersistentLocalState.CompromisableState (TreeSyncPublicState TreeKEM.tkt),
-  PersistentLocalState.CompromisableState (Map AsCacheKey AsCacheValue),
-  PersistentLocalState.CompromisableState (Map GroupManagerKey GroupManagerValue),
-  PersistentLocalState.CompromisableState (Map (KeyPackage Bytes TreeKEM.tkt) KeyPackageManagerValue),
-  ProtocolEvent (LeafNodeSignedEvent TreeKEM.tkt),
-  ProtocolEvent (GroupHasTreeEvent TreeKEM.tkt),
-  PersistentLocalState.CompromisableState TreeKEMNodeKeysState,
-  PersistentLocalState.CompromisableState TreeKEMEpochSecret,
-  PersistentLocalState.CompromisableState BareTreeSyncTreeKEMState,
-  PersistentLocalState.CompromisableState OnePskState,
-  PersistentLocalState.CompromisableState (Map PskStoreKey PskStoreValue),
-  PersistentLocalState.CompromisableState (Map ProposalCacheKey ProposalAndSender),
-  PersistentLocalState.CompromisableState (Map UpdateCacheKey UpdateCacheValue),
-  PersistentLocalState.CompromisableState BootstrapInitKeyState,
-  PersistentLocalState.CompromisableState KeyPackageStorePre,
-  ProtocolEvent IAmInGroup,
-  ProtocolEvent KeyPackageHasBeenVerified,
-  ProtocolEvent (LeafNodeHasBeenVerified TreeKEM.tkt)
+combine% toplevel ExecTrace, Trace.BaseAttackerKnows from ...TraceParts
 
 public instance: HasTreeSyncExecTrace TreeKEM.tkt where
 public instance: HasTreeKEMExecTrace where

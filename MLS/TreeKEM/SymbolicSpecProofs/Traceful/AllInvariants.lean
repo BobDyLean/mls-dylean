@@ -52,47 +52,26 @@ The fields are scoped instances in the namespace `MLS.TreeKEM`; the top-level pr
 (`instance: HasTreeKEMProofTrace where`).
 -/
 public
-class HasTreeKEMProofTrace [HasSymbolicInvariants] [Trace.Invariant.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace] where
-  [proofTrace0: ProofTrace has% Network]
-  [traceInv0: Trace.Invariant has% Network]
-  [proofTrace1: ProofTrace has% CompromisableState TreeKEMNodeKeysState]
-  [traceInv1: Trace.Invariant has% CompromisableState TreeKEMNodeKeysState]
-  [proofTrace2: ProofTrace has% CompromisableState TreeKEMEpochSecret]
-  [traceInv2: Trace.Invariant has% CompromisableState TreeKEMEpochSecret]
-  [proofTrace3: ProofTrace has% CompromisableState BareTreeSyncTreeKEMState]
-  [traceInv3: Trace.Invariant has% CompromisableState BareTreeSyncTreeKEMState]
-  [proofTrace4: ProofTrace has% CompromisableState OnePskState]
-  [traceInv4: Trace.Invariant has% CompromisableState OnePskState]
-  [proofTrace5: ProofTrace has% CompromisableState (Map PskStoreKey PskStoreValue)]
-  [traceInv5: Trace.Invariant has% CompromisableState (Map PskStoreKey PskStoreValue)]
-  [proofTrace6: ProofTrace has% CompromisableState (Map ProposalCacheKey ProposalAndSender)]
-  [traceInv6: Trace.Invariant has% CompromisableState (Map ProposalCacheKey ProposalAndSender)]
-  [proofTrace7: ProofTrace has% CompromisableState (Map UpdateCacheKey UpdateCacheValue)]
-  [traceInv7: Trace.Invariant has% CompromisableState (Map UpdateCacheKey UpdateCacheValue)]
-  [proofTrace8: ProofTrace has% CompromisableState BootstrapInitKeyState]
-  [traceInv8: Trace.Invariant has% CompromisableState BootstrapInitKeyState]
-  [proofTrace9: ProofTrace has% CompromisableState KeyPackageStorePre]
-  [traceInv9: Trace.Invariant has% CompromisableState KeyPackageStorePre]
-
-attribute [reducible, scoped instance] HasTreeKEMProofTrace.proofTrace0
-attribute [scoped instance] HasTreeKEMProofTrace.traceInv0
-attribute [reducible, scoped instance] HasTreeKEMProofTrace.proofTrace1
-attribute [scoped instance] HasTreeKEMProofTrace.traceInv1
-attribute [reducible, scoped instance] HasTreeKEMProofTrace.proofTrace2
-attribute [scoped instance] HasTreeKEMProofTrace.traceInv2
-attribute [reducible, scoped instance] HasTreeKEMProofTrace.proofTrace3
-attribute [scoped instance] HasTreeKEMProofTrace.traceInv3
-attribute [reducible, scoped instance] HasTreeKEMProofTrace.proofTrace4
-attribute [scoped instance] HasTreeKEMProofTrace.traceInv4
-attribute [reducible, scoped instance] HasTreeKEMProofTrace.proofTrace5
-attribute [scoped instance] HasTreeKEMProofTrace.traceInv5
-attribute [reducible, scoped instance] HasTreeKEMProofTrace.proofTrace6
-attribute [scoped instance] HasTreeKEMProofTrace.traceInv6
-attribute [reducible, scoped instance] HasTreeKEMProofTrace.proofTrace7
-attribute [scoped instance] HasTreeKEMProofTrace.traceInv7
-attribute [reducible, scoped instance] HasTreeKEMProofTrace.proofTrace8
-attribute [scoped instance] HasTreeKEMProofTrace.traceInv8
-attribute [reducible, scoped instance] HasTreeKEMProofTrace.proofTrace9
-attribute [scoped instance] HasTreeKEMProofTrace.traceInv9
+combine% class HasTreeKEMProofTrace [HasSymbolicInvariants] [Trace.Invariant.Def] [HasTreeSyncExecTrace tkt] [HasTreeKEMExecTrace] where
+  [ProofTrace has% Network]
+  [Trace.Invariant has% Network]
+  [ProofTrace has% CompromisableState TreeKEMNodeKeysState]
+  [Trace.Invariant has% CompromisableState TreeKEMNodeKeysState]
+  [ProofTrace has% CompromisableState TreeKEMEpochSecret]
+  [Trace.Invariant has% CompromisableState TreeKEMEpochSecret]
+  [ProofTrace has% CompromisableState BareTreeSyncTreeKEMState]
+  [Trace.Invariant has% CompromisableState BareTreeSyncTreeKEMState]
+  [ProofTrace has% CompromisableState OnePskState]
+  [Trace.Invariant has% CompromisableState OnePskState]
+  [ProofTrace has% CompromisableState (Map PskStoreKey PskStoreValue)]
+  [Trace.Invariant has% CompromisableState (Map PskStoreKey PskStoreValue)]
+  [ProofTrace has% CompromisableState (Map ProposalCacheKey ProposalAndSender)]
+  [Trace.Invariant has% CompromisableState (Map ProposalCacheKey ProposalAndSender)]
+  [ProofTrace has% CompromisableState (Map UpdateCacheKey UpdateCacheValue)]
+  [Trace.Invariant has% CompromisableState (Map UpdateCacheKey UpdateCacheValue)]
+  [ProofTrace has% CompromisableState BootstrapInitKeyState]
+  [Trace.Invariant has% CompromisableState BootstrapInitKeyState]
+  [ProofTrace has% CompromisableState KeyPackageStorePre]
+  [Trace.Invariant has% CompromisableState KeyPackageStorePre]
 
 end MLS.TreeKEM

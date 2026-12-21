@@ -331,34 +331,20 @@ The fields are scoped instances in the namespace `MLS.TreeKEM`; the top-level pr
 (`instance: HasTreesyncTreekemLinkInvariants where`).
 -/
 public
-class HasTreesyncTreekemLinkInvariants [Trace.Invariant.Def] where
-  [leafNodeTbs: SignWithLabelPred.Has (leafNodeSignPred tkt)]
-  [proofTrace0: ProofTrace has% ProtocolEvent (LeafNodeHasBeenVerified tkt)]
-  [eventInv0: ProtocolEvent.EventInv (LeafNodeHasBeenVerified tkt)]
-  [traceInv0: Trace.Invariant has% ProtocolEvent (LeafNodeHasBeenVerified tkt)]
-  [eventPred0: ProtocolEvent.EventInv.Has (leafNodeHasBeenVerifiedPred (tkt := tkt))]
-  [proofTrace1: ProofTrace has% ProtocolEvent (GroupHasTreeEvent tkt)]
-  [eventInv1: ProtocolEvent.EventInv (GroupHasTreeEvent tkt)]
-  [traceInv1: Trace.Invariant has% ProtocolEvent (GroupHasTreeEvent tkt)]
-  [eventPred1: ProtocolEvent.EventInv.Has groupHasTreeEventPred]
-  [proofTrace2: ProofTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
-  [eventInv2: ProtocolEvent.EventInv (LeafNodeSignedEvent tkt)]
-  [traceInv2: Trace.Invariant has% ProtocolEvent (LeafNodeSignedEvent tkt)]
-  [eventPred2: ProtocolEvent.EventInv.Has leafNodeSignedEventPred]
-
-attribute [scoped instance] HasTreesyncTreekemLinkInvariants.leafNodeTbs
-attribute [reducible, scoped instance] HasTreesyncTreekemLinkInvariants.proofTrace0
-attribute [scoped instance] HasTreesyncTreekemLinkInvariants.traceInv0
-attribute [reducible, scoped instance] HasTreesyncTreekemLinkInvariants.eventInv0
-attribute [scoped instance] HasTreesyncTreekemLinkInvariants.eventPred0
-attribute [reducible, scoped instance] HasTreesyncTreekemLinkInvariants.proofTrace1
-attribute [scoped instance] HasTreesyncTreekemLinkInvariants.traceInv1
-attribute [reducible, scoped instance] HasTreesyncTreekemLinkInvariants.eventInv1
-attribute [scoped instance] HasTreesyncTreekemLinkInvariants.eventPred1
-attribute [reducible, scoped instance] HasTreesyncTreekemLinkInvariants.proofTrace2
-attribute [scoped instance] HasTreesyncTreekemLinkInvariants.traceInv2
-attribute [reducible, scoped instance] HasTreesyncTreekemLinkInvariants.eventInv2
-attribute [scoped instance] HasTreesyncTreekemLinkInvariants.eventPred2
+combine% class HasTreesyncTreekemLinkInvariants [Trace.Invariant.Def] where
+  [SignWithLabelPred.Has (leafNodeSignPred tkt)]
+  [ProofTrace has% ProtocolEvent (LeafNodeHasBeenVerified tkt)]
+  [ProtocolEvent.EventInv (LeafNodeHasBeenVerified tkt)]
+  [Trace.Invariant has% ProtocolEvent (LeafNodeHasBeenVerified tkt)]
+  [ProtocolEvent.EventInv.Has (leafNodeHasBeenVerifiedPred (tkt := tkt))]
+  [ProofTrace has% ProtocolEvent (GroupHasTreeEvent tkt)]
+  [ProtocolEvent.EventInv (GroupHasTreeEvent tkt)]
+  [Trace.Invariant has% ProtocolEvent (GroupHasTreeEvent tkt)]
+  [ProtocolEvent.EventInv.Has groupHasTreeEventPred]
+  [ProofTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
+  [ProtocolEvent.EventInv (LeafNodeSignedEvent tkt)]
+  [Trace.Invariant has% ProtocolEvent (LeafNodeSignedEvent tkt)]
+  [ProtocolEvent.EventInv.Has leafNodeSignedEventPred]
 
 end EventPredicates
 

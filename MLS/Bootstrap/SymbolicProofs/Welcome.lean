@@ -143,22 +143,14 @@ The fields are scoped instances in the namespace `MLS.Bootstrap`; the top-level 
 (`instance: HasBootstrapCryptoInvariants where`).
 -/
 public
-class HasBootstrapCryptoInvariants: Prop where
-  [encryptWelcome: EncryptWithLabelPred.Has "MLS.InitHpkeKey" mlsHpkeWelcomePred]
-  [aeadGroupInfo: AeadPred.Has aeadGroupInfoPred]
-  [welcomeKey: ExpandWithLabelUsage.Has "MLS.Bootstrap.WelcomeSecret" expandUsageWelcomeKey]
-  [welcomeNonce: ExpandWithLabelUsage.Has "MLS.Bootstrap.WelcomeSecret" expandUsageWelcomeNonce]
-  [hpkeKdfExpand: KdfExpand.KdfExpandUsage has% HPKE]
-  [hpkeAead: AeadPred has% HPKE]
-  [keySchedule: HasMlsKeyscheduleInvariants]
-
-attribute [scoped instance] HasBootstrapCryptoInvariants.encryptWelcome
-attribute [scoped instance] HasBootstrapCryptoInvariants.aeadGroupInfo
-attribute [scoped instance] HasBootstrapCryptoInvariants.welcomeKey
-attribute [scoped instance] HasBootstrapCryptoInvariants.welcomeNonce
-attribute [scoped instance] HasBootstrapCryptoInvariants.hpkeKdfExpand
-attribute [scoped instance] HasBootstrapCryptoInvariants.hpkeAead
-attribute [scoped instance] HasBootstrapCryptoInvariants.keySchedule
+combine% class HasBootstrapCryptoInvariants where
+  [EncryptWithLabelPred.Has "MLS.InitHpkeKey" mlsHpkeWelcomePred]
+  [AeadPred.Has aeadGroupInfoPred]
+  [ExpandWithLabelUsage.Has "MLS.Bootstrap.WelcomeSecret" expandUsageWelcomeKey]
+  [ExpandWithLabelUsage.Has "MLS.Bootstrap.WelcomeSecret" expandUsageWelcomeNonce]
+  [KdfExpand.KdfExpandUsage has% HPKE]
+  [AeadPred has% HPKE]
+  [HasMlsKeyscheduleInvariants]
 
 end Invariants
 

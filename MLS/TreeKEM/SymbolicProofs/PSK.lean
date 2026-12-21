@@ -50,10 +50,8 @@ The field is a scoped instance in the namespace `MLS.TreeKEM`; the top-level pro
 (`instance: HasMlsPskInvariants where`).
 -/
 public
-class HasMlsPskInvariants: Prop where
-  [derivedPsk: ExpandWithLabelUsage.Has "KDF.ExtractedKey" expandUsageExtractedkeyDerivedpsk]
-
-attribute [scoped instance] HasMlsPskInvariants.derivedPsk
+combine% class HasMlsPskInvariants where
+  [ExpandWithLabelUsage.Has "KDF.ExtractedKey" expandUsageExtractedkeyDerivedpsk]
 
 end Invariants
 

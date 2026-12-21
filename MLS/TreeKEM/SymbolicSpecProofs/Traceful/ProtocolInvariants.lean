@@ -6,7 +6,7 @@ public meta import DY.Meta.CombineMacro
 /-!
 Port of `MLS.TreeKEM.Symbolic.Traceful.ProtocolInvariants`: the top-level instances of TreeSync and TreeKEM
 (equational theories, trace entries, crypto predicates and usages, bytes and trace invariants),
-built with `#combine`, and the bundles of invariants assumed by the proofs (MLS*'s `has_treesync_and_treekem_invariants`,
+built with `combine%`, and the bundles of invariants assumed by the proofs (MLS*'s `has_treesync_and_treekem_invariants`,
 established by `treesync_treekem_protocol_invariants_correct`).
 -/
 
@@ -19,76 +19,24 @@ open DySlop.Map (Map)
 
 /-! ## Equational theories -/
 
-#combine +toplevel into Bytes, Bytes.length, Bytes.AttackerKnows from
-  DY.Random,
-  DY.Literal,
-  DY.Concat,
-  DY.Hash,
-  DySlop.KdfExtract,
-  DySlop.KdfExpand,
-  DySlop.Kem,
-  DySlop.Signature,
-  DySlop.Aead,
-  DySlop.Mac
+combine% toplevel Bytes, Bytes.length, Bytes.AttackerKnows from ...BytesParts
 
 public instance: HasSymbolicBytes where
 
 /-! ## Trace entries -/
 
-#combine +toplevel into ExecTrace, Trace.BaseAttackerKnows from
-  Network,
-  DY.Random,
-  CompromisableState TreeSyncSignatureKeyState,
-  CompromisableState (TreeSyncPublicState TreeKEM.tkt),
-  CompromisableState (Map AsCacheKey AsCacheValue),
-  CompromisableState (Map GroupManagerKey GroupManagerValue),
-  CompromisableState (Map (KeyPackage Bytes TreeKEM.tkt) KeyPackageManagerValue),
-  ProtocolEvent (LeafNodeSignedEvent TreeKEM.tkt),
-  ProtocolEvent (GroupHasTreeEvent TreeKEM.tkt),
-  CompromisableState TreeKEMNodeKeysState,
-  CompromisableState TreeKEMEpochSecret,
-  CompromisableState BareTreeSyncTreeKEMState,
-  CompromisableState OnePskState,
-  CompromisableState (Map PskStoreKey PskStoreValue),
-  CompromisableState (Map ProposalCacheKey ProposalAndSender),
-  CompromisableState (Map UpdateCacheKey UpdateCacheValue),
-  CompromisableState BootstrapInitKeyState,
-  CompromisableState KeyPackageStorePre,
-  ProtocolEvent IAmInGroup,
-  ProtocolEvent KeyPackageHasBeenVerified,
-  ProtocolEvent (LeafNodeHasBeenVerified TreeKEM.tkt)
+combine% toplevel ExecTrace, Trace.BaseAttackerKnows from ...TraceParts
 
 public instance: HasTreeSyncExecTrace TreeKEM.tkt where
 public instance: HasTreeKEMExecTrace where
 
-#combine +toplevel into ProofTrace from
-  Network,
-  DY.Random,
-  CompromisableState TreeSyncSignatureKeyState,
-  CompromisableState (TreeSyncPublicState TreeKEM.tkt),
-  CompromisableState (Map AsCacheKey AsCacheValue),
-  CompromisableState (Map GroupManagerKey GroupManagerValue),
-  CompromisableState (Map (KeyPackage Bytes TreeKEM.tkt) KeyPackageManagerValue),
-  ProtocolEvent (LeafNodeSignedEvent TreeKEM.tkt),
-  ProtocolEvent (GroupHasTreeEvent TreeKEM.tkt),
-  CompromisableState TreeKEMNodeKeysState,
-  CompromisableState TreeKEMEpochSecret,
-  CompromisableState BareTreeSyncTreeKEMState,
-  CompromisableState OnePskState,
-  CompromisableState (Map PskStoreKey PskStoreValue),
-  CompromisableState (Map ProposalCacheKey ProposalAndSender),
-  CompromisableState (Map UpdateCacheKey UpdateCacheValue),
-  CompromisableState BootstrapInitKeyState,
-  CompromisableState KeyPackageStorePre,
-  ProtocolEvent IAmInGroup,
-  ProtocolEvent KeyPackageHasBeenVerified,
-  ProtocolEvent (LeafNodeHasBeenVerified TreeKEM.tkt)
+combine% toplevel ProofTrace from ...TraceParts
 
 /-! ## Crypto usages and predicates -/
 
 /-! ### KDF.Expand usages (ExpandWithLabel) -/
 
--- The sources of `#combine` are named `X.expandWithLabelUsage`.
+-- The sources of `combine%` are named `X.expandWithLabelUsage`.
 namespace derivedPsk public abbrev expandWithLabelUsage := expandUsageExtractedkeyDerivedpsk end derivedPsk
 namespace epoch public abbrev expandWithLabelUsage := expandUsageExtractedkeyEpoch end epoch
 namespace joiner public abbrev expandWithLabelUsage := expandUsageExtractedkeyJoiner end joiner
@@ -109,25 +57,25 @@ namespace epochSenderdata public abbrev expandWithLabelUsage := expandUsageEpoch
 
 -- Port of `extractedkey_kdf_expand_usage` (with `all_extractedkey_kdf_expand_usage`).
 namespace extractedKey
-#combine +toplevel into ExpandWithLabelUsage from derivedPsk, epoch, joiner, welcome
+combine% toplevel ExpandWithLabelUsage from derivedPsk, epoch, joiner, welcome
 public abbrev kdfExpandUsage := ExpandWithLabelUsage.toKdfExpandUsage "KDF.ExtractedKey" expandWithLabelUsage
 end extractedKey
 
 -- Port of `welcome_kdf_expand_usage` (with `all_welcome_kdf_expand_usage`).
 namespace welcomeSecret
-#combine +toplevel into ExpandWithLabelUsage from welcomeKey, welcomeNonce
+combine% toplevel ExpandWithLabelUsage from welcomeKey, welcomeNonce
 public abbrev kdfExpandUsage := ExpandWithLabelUsage.toKdfExpandUsage "MLS.Bootstrap.WelcomeSecret" expandWithLabelUsage
 end welcomeSecret
 
 -- Port of `path_kdf_expand_usage` (with `all_path_kdf_expand_usage`).
 namespace pathSecret
-#combine +toplevel into ExpandWithLabelUsage from pathSecretNode, pathSecretPath
+combine% toplevel ExpandWithLabelUsage from pathSecretNode, pathSecretPath
 public abbrev kdfExpandUsage := ExpandWithLabelUsage.toKdfExpandUsage "MLS.PathSecret" expandWithLabelUsage
 end pathSecret
 
 -- Port of `epoch_kdf_expand_usage` (with `all_epoch_kdf_expand_usage`).
 namespace epochSecret
-#combine +toplevel into ExpandWithLabelUsage from
+combine% toplevel ExpandWithLabelUsage from
   epochAuthentication,
   epochConfirmation,
   epochEncryption,
@@ -144,7 +92,7 @@ namespace confirmationKey public abbrev kdfExpandUsage := expandUsageConfirmatio
 
 /-! ### KDF.Expand usages (port of `all_kdf_expand_usage` and `treesync_treekem_crypto_usages`) -/
 
-#combine +toplevel into KdfExpandUsage from
+combine% toplevel KdfExpandUsage from
   DySlop.HPKE,
   confirmationKey,
   extractedKey,
@@ -168,19 +116,19 @@ namespace updatePathNodeHpke public abbrev encryptWithLabelPred := mlsHpkeUpdate
 
 -- Port of `init_hpke_pred` (with `all_init_hpke_pred`).
 namespace initHpkeKey
-#combine +toplevel into EncryptWithLabelPred from welcomeHpke
+combine% toplevel EncryptWithLabelPred from welcomeHpke
 public abbrev hpkePred := EncryptWithLabelPred.toHpkePred "MLS.InitHpkeKey" encryptWithLabelPred
 end initHpkeKey
 
 -- Port of `node_hpke_pred` (with `all_node_hpke_pred`).
 namespace nodeHpkeKey
-#combine +toplevel into EncryptWithLabelPred from updatePathNodeHpke
+combine% toplevel EncryptWithLabelPred from updatePathNodeHpke
 public abbrev hpkePred := EncryptWithLabelPred.toHpkePred "MLS.NodeHpkeKey" encryptWithLabelPred
 end nodeHpkeKey
 
 /-! ### HPKE predicate (port of `all_hpke_pred` and `hpke_pred`) -/
 
-#combine +toplevel into HpkePred from initHpkeKey, nodeHpkeKey
+combine% toplevel HpkePred from initHpkeKey, nodeHpkeKey
 
 public instance: EncryptWithLabelPred.Has "MLS.InitHpkeKey" initHpkeKey.encryptWithLabelPred := .ofToHpkePred _ _
 public instance: EncryptWithLabelPred.Has "MLS.NodeHpkeKey" nodeHpkeKey.encryptWithLabelPred := .ofToHpkePred _ _
@@ -189,7 +137,7 @@ public instance: EncryptWithLabelPred.Has "MLS.NodeHpkeKey" nodeHpkeKey.encryptW
 
 namespace welcomeAead public abbrev aeadPred := aeadGroupInfoPred end welcomeAead
 
-#combine +toplevel into AeadPred from DySlop.HPKE, welcomeAead
+combine% toplevel AeadPred from DySlop.HPKE, welcomeAead
 
 /-! ### Signature predicate (port of `all_leafnode_signature_pred`, `leafnode_signature_pred` and `all_sign_pred`) -/
 
@@ -197,29 +145,19 @@ namespace groupInfoTbs public abbrev signWithLabelPred := groupInfoSignPred end 
 namespace keyPackageTbs public abbrev signWithLabelPred := keyPackageSignPred end keyPackageTbs
 namespace leafNodeTbs public abbrev signWithLabelPred := leafNodeSignPred TreeKEM.tkt end leafNodeTbs
 
-#combine +toplevel into SignWithLabelPred from groupInfoTbs, keyPackageTbs, leafNodeTbs
+combine% toplevel SignWithLabelPred from groupInfoTbs, keyPackageTbs, leafNodeTbs
 
-#combine +toplevel into SignPred from signWithLabelPred
+combine% toplevel SignPred from signWithLabelPred
 
 /-! ### MAC predicate (port of `all_mac_pred`) -/
 
 namespace confirmationMac public abbrev macPred := confirmationMacPred end confirmationMac
 
-#combine +toplevel into MacPred from confirmationMac
+combine% toplevel MacPred from confirmationMac
 
 /-! ## Bytes invariants -/
 
-#combine +toplevel into Bytes.Invariants from
-  DY.Random,
-  DY.Literal,
-  DY.Concat,
-  DY.Hash,
-  DySlop.KdfExtract,
-  DySlop.KdfExpand,
-  DySlop.Kem,
-  DySlop.Signature,
-  DySlop.Aead,
-  DySlop.Mac
+combine% toplevel Bytes.Invariants from ...BytesParts
 
 /-! ### The crypto predicates stay true when the trace grows -/
 
@@ -227,44 +165,34 @@ namespace groupInfoTbs public theorem signWithLabelPredProof: SignWithLabelPred.
 namespace keyPackageTbs public theorem signWithLabelPredProof: SignWithLabelPred.LocalProof signWithLabelPred := keyPackageSignPredProof end keyPackageTbs
 namespace leafNodeTbs public theorem signWithLabelPredProof: SignWithLabelPred.LocalProof signWithLabelPred := leafNodeSignPredProof TreeKEM.tkt end leafNodeTbs
 
-#combine +toplevel into SignWithLabelPred.Lawful from groupInfoTbs, keyPackageTbs, leafNodeTbs
+combine% toplevel SignWithLabelPred.Lawful from groupInfoTbs, keyPackageTbs, leafNodeTbs
 
-#combine +toplevel into SignPred.Lawful from signWithLabelPred
+combine% toplevel SignPred.Lawful from signWithLabelPred
 
 namespace welcomeHpke public theorem encryptWithLabelPredProof: EncryptWithLabelPred.LocalProof encryptWithLabelPred := mlsHpkeWelcomePredProof end welcomeHpke
 namespace updatePathNodeHpke public theorem encryptWithLabelPredProof: EncryptWithLabelPred.LocalProof encryptWithLabelPred := mlsHpkeUpdatepathnodePredProof end updatePathNodeHpke
 
 namespace initHpkeKey
-#combine +toplevel into EncryptWithLabelPred.Lawful from welcomeHpke
+combine% toplevel EncryptWithLabelPred.Lawful from welcomeHpke
 public theorem hpkePredProof: HpkePred.LocalProof hpkePred := EncryptWithLabelPred.LocalProof.toHpkePred _ encryptWithLabelPredProof
 end initHpkeKey
 
 namespace nodeHpkeKey
-#combine +toplevel into EncryptWithLabelPred.Lawful from updatePathNodeHpke
+combine% toplevel EncryptWithLabelPred.Lawful from updatePathNodeHpke
 public theorem hpkePredProof: HpkePred.LocalProof hpkePred := EncryptWithLabelPred.LocalProof.toHpkePred _ encryptWithLabelPredProof
 end nodeHpkeKey
 
-#combine +toplevel into HpkePred.Lawful from initHpkeKey, nodeHpkeKey
+combine% toplevel HpkePred.Lawful from initHpkeKey, nodeHpkeKey
 
 namespace welcomeAead public theorem aeadPredProof: AeadPred.LocalProof aeadPred := aeadGroupInfoPredProof end welcomeAead
 
-#combine +toplevel into AeadPred.Lawful from DySlop.HPKE, welcomeAead
+combine% toplevel AeadPred.Lawful from DySlop.HPKE, welcomeAead
 
 namespace confirmationMac public theorem macPredProof: MacPred.LocalProof macPred := confirmationMacPredProof end confirmationMac
 
-#combine +toplevel into MacPred.Lawful from confirmationMac
+combine% toplevel MacPred.Lawful from confirmationMac
 
-#combine +toplevel into Bytes.Invariants.Lawful from
-  DY.Random,
-  DY.Literal,
-  DY.Concat,
-  DY.Hash,
-  DySlop.KdfExtract,
-  DySlop.KdfExpand,
-  DySlop.Kem,
-  DySlop.Signature,
-  DySlop.Aead,
-  DySlop.Mac
+combine% toplevel Bytes.Invariants.Lawful from ...BytesParts
 
 public instance: HasSymbolicInvariants where
 
@@ -287,42 +215,11 @@ public instance: ProtocolEvent.EventInv.Has leafNodeSignedEventPred := ⟨fun _ 
 /-! ### Trace invariant (port of `all_local_state_pred` and `treesync_treekem_trace_invariants`) -/
 
 -- The state predicates are the instances `CompromisableLocalStateInv X` (e.g. `treeSyncSignatureKeyStateInv`).
-#combine +toplevel into Trace.Invariant, Trace.publishable_of_baseAttackerKnows from
-  Network,
-  DY.Random,
-  CompromisableState TreeSyncSignatureKeyState,
-  CompromisableState (TreeSyncPublicState TreeKEM.tkt),
-  CompromisableState (Map AsCacheKey AsCacheValue),
-  CompromisableState (Map GroupManagerKey GroupManagerValue),
-  CompromisableState (Map (KeyPackage Bytes TreeKEM.tkt) KeyPackageManagerValue),
-  ProtocolEvent (LeafNodeSignedEvent TreeKEM.tkt),
-  ProtocolEvent (GroupHasTreeEvent TreeKEM.tkt),
-  CompromisableState TreeKEMNodeKeysState,
-  CompromisableState TreeKEMEpochSecret,
-  CompromisableState BareTreeSyncTreeKEMState,
-  CompromisableState OnePskState,
-  CompromisableState (Map PskStoreKey PskStoreValue),
-  CompromisableState (Map ProposalCacheKey ProposalAndSender),
-  CompromisableState (Map UpdateCacheKey UpdateCacheValue),
-  CompromisableState BootstrapInitKeyState,
-  CompromisableState KeyPackageStorePre,
-  ProtocolEvent IAmInGroup,
-  ProtocolEvent KeyPackageHasBeenVerified,
-  ProtocolEvent (LeafNodeHasBeenVerified TreeKEM.tkt)
+combine% toplevel Trace.Invariant, Trace.publishable_of_baseAttackerKnows from ...TraceParts
 
 /-! ### Attacker knowledge (needed by the reachability theorem, `MLS.TreeKEM.SymbolicSpecProofs.Reachability`) -/
 
-#combine +toplevel into Bytes.publishable_of_attackerKnows from
-  DY.Random,
-  DY.Literal,
-  DY.Concat,
-  DY.Hash,
-  DySlop.KdfExtract,
-  DySlop.KdfExpand,
-  DySlop.Kem,
-  DySlop.Signature,
-  DySlop.Aead,
-  DySlop.Mac
+combine% toplevel Bytes.publishable_of_attackerKnows from ...BytesParts
 
 /-! ## Bundles of invariants (port of `treesync_treekem_protocol_invariants_correct`) -/
 

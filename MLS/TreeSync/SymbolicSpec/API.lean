@@ -46,24 +46,15 @@ The TreeKEM types `tkt` are an `outParam`, so that the entries which do not depe
 -/
 
 public
-class HasTreeSyncExecTrace [HasSymbolicBytes] [ExecTrace.Def] (tkt: outParam (TreeKEMTypes Bytes)) where
-  [traceExec0: ExecTrace has% Random]
-  [traceExec1: ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
-  [traceExec2: ExecTrace has% PersistentLocalState.CompromisableState (TreeSyncPublicState tkt)]
-  [traceExec3: ExecTrace has% PersistentLocalState.CompromisableState (Map AsCacheKey AsCacheValue)]
-  [traceExec4: ExecTrace has% PersistentLocalState.CompromisableState (Map GroupManagerKey GroupManagerValue)]
-  [traceExec5: ExecTrace has% PersistentLocalState.CompromisableState (Map (KeyPackage Bytes tkt) KeyPackageManagerValue)]
-  [traceExec6: ExecTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
-  [traceExec7: ExecTrace has% ProtocolEvent (GroupHasTreeEvent tkt)]
-
-attribute [reducible, scoped instance] HasTreeSyncExecTrace.traceExec0
-attribute [reducible, scoped instance] HasTreeSyncExecTrace.traceExec1
-attribute [reducible, scoped instance] HasTreeSyncExecTrace.traceExec2
-attribute [reducible, scoped instance] HasTreeSyncExecTrace.traceExec3
-attribute [reducible, scoped instance] HasTreeSyncExecTrace.traceExec4
-attribute [reducible, scoped instance] HasTreeSyncExecTrace.traceExec5
-attribute [reducible, scoped instance] HasTreeSyncExecTrace.traceExec6
-attribute [reducible, scoped instance] HasTreeSyncExecTrace.traceExec7
+combine% class HasTreeSyncExecTrace [HasSymbolicBytes] [ExecTrace.Def] (tkt: outParam (TreeKEMTypes Bytes)) where
+  [ExecTrace has% Random]
+  [ExecTrace has% PersistentLocalState.CompromisableState TreeSyncSignatureKeyState]
+  [ExecTrace has% PersistentLocalState.CompromisableState (TreeSyncPublicState tkt)]
+  [ExecTrace has% PersistentLocalState.CompromisableState (Map AsCacheKey AsCacheValue)]
+  [ExecTrace has% PersistentLocalState.CompromisableState (Map GroupManagerKey GroupManagerValue)]
+  [ExecTrace has% PersistentLocalState.CompromisableState (Map (KeyPackage Bytes tkt) KeyPackageManagerValue)]
+  [ExecTrace has% ProtocolEvent (LeafNodeSignedEvent tkt)]
+  [ExecTrace has% ProtocolEvent (GroupHasTreeEvent tkt)]
 
 end MLS.TreeSync
 

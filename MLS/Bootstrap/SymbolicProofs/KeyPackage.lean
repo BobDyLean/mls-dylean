@@ -114,18 +114,12 @@ The fields are scoped instances in the namespace `MLS.Bootstrap`; the top-level 
 (`instance: HasKeyPackageInvariant where`).
 -/
 public
-class HasKeyPackageInvariant [Trace.Invariant.Def] where
-  [keyPackageTbs: SignWithLabelPred.Has keyPackageSignPred]
-  [proofTrace0: ProofTrace has% ProtocolEvent KeyPackageHasBeenVerified]
-  [eventInv0: ProtocolEvent.EventInv KeyPackageHasBeenVerified]
-  [traceInv0: Trace.Invariant has% ProtocolEvent KeyPackageHasBeenVerified]
-  [eventPred0: ProtocolEvent.EventInv.Has keyPackageHasBeenVerifiedPred]
-
-attribute [scoped instance] HasKeyPackageInvariant.keyPackageTbs
-attribute [reducible, scoped instance] HasKeyPackageInvariant.proofTrace0
-attribute [scoped instance] HasKeyPackageInvariant.traceInv0
-attribute [reducible, scoped instance] HasKeyPackageInvariant.eventInv0
-attribute [scoped instance] HasKeyPackageInvariant.eventPred0
+combine% class HasKeyPackageInvariant [Trace.Invariant.Def] where
+  [SignWithLabelPred.Has keyPackageSignPred]
+  [ProofTrace has% ProtocolEvent KeyPackageHasBeenVerified]
+  [ProtocolEvent.EventInv KeyPackageHasBeenVerified]
+  [Trace.Invariant has% ProtocolEvent KeyPackageHasBeenVerified]
+  [ProtocolEvent.EventInv.Has keyPackageHasBeenVerifiedPred]
 
 end EventPredicate
 

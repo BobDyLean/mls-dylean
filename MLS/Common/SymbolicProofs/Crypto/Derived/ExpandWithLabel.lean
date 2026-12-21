@@ -11,10 +11,13 @@ and lemmas on `expandWithLabel`.
 
 Local ExpandWithLabel usages for the labels `labels` are `ExpandWithLabelUsage.Local labels`, e.g.
   `def myUsage: ExpandWithLabelUsage.Local ["path"] := .single (.secret usg)`,
-and are combined with `#combine into ExpandWithLabelUsage from ...`.
-Unlike SignWithLabel, the KDF.Expand usage tag of the secret (e.g. `"MLS.PathSecret"`) is a parameter:
-the local KDF.Expand usage defined by local ExpandWithLabel usages `l` is `ExpandWithLabelUsage.toKdfExpandUsage tag l`,
-to be combined into `KdfExpandUsage`, and `ExpandWithLabelUsage.Has.ofToKdfExpandUsage` derives `ExpandWithLabelUsage.Has tag l`.
+and are combined with `combine% part ExpandWithLabelUsage from ...` (generic over the instances).
+The final combination `l` for a KDF.Expand usage tag of the secret (e.g. `"MLS.PathSecret"`) is made by the protocol,
+on its instances, with `combine% toplevel ExpandWithLabelUsage from ...`. As for SignWithLabel, it defines no global
+instance: `l` is itself a part of `KdfExpandUsage`, the local KDF.Expand usage `ExpandWithLabelUsage.toKdfExpandUsage tag l`,
+to be combined into `KdfExpandUsage`. Unlike SignWithLabel, the usage tag is a parameter (several tags use ExpandWithLabel),
+so `combine% toplevel` cannot define this local KDF.Expand usage: the protocol writes it,
+and `ExpandWithLabelUsage.Has.ofToKdfExpandUsage` derives `ExpandWithLabelUsage.Has tag l`.
 
 Port-specific differences: the tags are the labels without the prefix `"MLS 1.0 "` (see `parseWithMlsLabel`).
 -/
@@ -307,19 +310,27 @@ theorem expandWithLabel.Invariant
 
 end Proofs
 
+combine% component ExpandWithLabelUsage := ExpandWithLabelUsage.Local
+
 end MLS
 
-/-! ## Support for the `#combine` macro -/
+/-! ## Support for the `combine%` commands -/
 
 namespace DY.Meta.CombineMacro
 
-/-- `#combine into ExpandWithLabelUsage from A, B` combines `A.expandWithLabelUsage` and `B.expandWithLabelUsage`. -/
+/--
+  `combine% part ExpandWithLabelUsage from A, B` combines `A.expandWithLabelUsage` and `B.expandWithLabelUsage`
+  into `expandWithLabelUsage`, generic over `[Bytes.Def] [ExecTrace.Def]`.
+  `combine% toplevel` makes the final combination for one KDF.Expand usage tag, on the protocol's instances
+  (without generalizing). It defines nothing else: the tag is not known here, so the protocol turns the result into
+  a part of `KdfExpandUsage` itself (`ExpandWithLabelUsage.toKdfExpandUsage tag expandWithLabelUsage`).
+-/
 macro_rules
-  | `(command| #combine_one $options* ExpandWithLabelUsage $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(command| combine_one% $kind ExpandWithLabelUsage $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    let toplevel := isToplevel kind
     let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def])]
-    let params := if options.toplevel then params else baseParams ++ params
-    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine options.toplevel params sources.getElems {
+    let params := if toplevel then params else baseParams ++ params
+    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine toplevel params sources.getElems {
       name := `expandWithLabelUsage
       localTypeName := ``MLS.ExpandWithLabelUsage.Local
       mkTopLevel := fun _ => pure #[]

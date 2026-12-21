@@ -116,7 +116,7 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end PkeEnc
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   Pk,
   PkeEnc
 
@@ -202,7 +202,7 @@ def pkeDec.attackerKnows [Bytes.Def] [Bytes has% Pke]: Bytes.AttackerKnows.Part 
       p sk ∧
       p msg
 
-#combine [Bytes has% Pke] into Bytes.AttackerKnows.merge from
+combine% part Bytes.AttackerKnows +merge from
   pk,
   pkeEnc,
   pkeDec
@@ -539,7 +539,7 @@ theorem PkeEnc.BytesPart.invariantsLawful [Bytes has% Pke] [Bytes.Invariants.Def
 
 end Definition
 
-#combine [Bytes has% Pke] [PkePred] into
+combine% part [Bytes has% Pke] [PkePred] :
   Bytes.Invariants,
   Bytes.Invariants.Lawful [Bytes.Invariants has% Pk] [PkePred.Lawful]
 from
@@ -743,7 +743,7 @@ instance: Bytes.publishable_of_attackerKnows.Part pkeDec.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes has% Pke] [PkePred] [Bytes.Invariants has% Pke] into Bytes.publishable_of_attackerKnows.merge from
+combine% part [PkePred] : Bytes.publishable_of_attackerKnows +merge from
   pk,
   pkeEnc,
   pkeDec

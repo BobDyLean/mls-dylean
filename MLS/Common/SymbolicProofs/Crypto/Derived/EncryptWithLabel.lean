@@ -11,10 +11,12 @@ and lemmas on `encryptWithLabel` and `decryptWithLabel`.
 
 Local EncryptWithLabel predicates for the labels `labels` are `EncryptWithLabelPred.Local labels`, e.g.
   `def myPred: EncryptWithLabelPred.Local ["UpdatePathNode"] := .single { pred := ... }`
-and are combined with `#combine into EncryptWithLabelPred, EncryptWithLabelPred.Lawful from ...`.
-As for ExpandWithLabel, the HPKE usage tag of the key (e.g. `"MLS.NodeHpkeKey"`) is a parameter:
-the local HPKE predicate defined by local EncryptWithLabel predicates `l` is `EncryptWithLabelPred.toHpkePred tag l`,
-to be combined into `HpkePred`, and `EncryptWithLabelPred.Has.ofToHpkePred` derives `EncryptWithLabelPred.Has tag l`.
+and are combined with `combine% part EncryptWithLabelPred, EncryptWithLabelPred.Lawful from ...` (generic over the instances).
+As for ExpandWithLabel, the final combination `l` for an HPKE usage tag of the key (e.g. `"MLS.NodeHpkeKey"`) is made by
+the protocol, on its instances, with `combine% toplevel EncryptWithLabelPred, EncryptWithLabelPred.Lawful from ...`;
+it is itself a part of `HpkePred`, the local HPKE predicate `EncryptWithLabelPred.toHpkePred tag l` (written by the protocol,
+since the tag is a parameter), to be combined into `HpkePred`,
+and `EncryptWithLabelPred.Has.ofToHpkePred` derives `EncryptWithLabelPred.Has tag l`.
 
 Port-specific differences:
 - The tags are the labels without the prefix `"MLS 1.0 "` (see `parseWithMlsLabel`).
@@ -356,34 +358,46 @@ theorem decryptWithLabel.Invariant
 
 end Proofs
 
+combine% component EncryptWithLabelPred := EncryptWithLabelPred.Local
+
+combine% component EncryptWithLabelPred.Lawful := EncryptWithLabelPred.LocalProof
+
 end MLS
 
-/-! ## Support for the `#combine` macro -/
+/-! ## Support for the `combine%` commands -/
 
 namespace DY.Meta.CombineMacro
 
-/-- `#combine into EncryptWithLabelPred from A, B` combines `A.encryptWithLabelPred` and `B.encryptWithLabelPred`. -/
+/--
+  `combine% part EncryptWithLabelPred from A, B` combines `A.encryptWithLabelPred` and `B.encryptWithLabelPred`
+  into `encryptWithLabelPred`, generic over `[Bytes.Def] [ExecTrace.Def] [ProofTrace.Def]`.
+  `combine% toplevel` makes the final combination for one HPKE usage tag, on the protocol's instances
+  (without generalizing). It defines nothing else: the tag is not known here, so the protocol turns the result into
+  a part of `HpkePred` itself (`EncryptWithLabelPred.toHpkePred tag encryptWithLabelPred`).
+-/
 macro_rules
-  | `(command| #combine_one $options* EncryptWithLabelPred $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(command| combine_one% $kind EncryptWithLabelPred $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    let toplevel := isToplevel kind
     let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.ProofTrace.Def])]
-    let params := if options.toplevel then params else baseParams ++ params
-    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine options.toplevel params sources.getElems {
+    let params := if toplevel then params else baseParams ++ params
+    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine toplevel params sources.getElems {
       name := `encryptWithLabelPred
       localTypeName := ``MLS.EncryptWithLabelPred.Local
       mkTopLevel := fun _ => pure #[]
     }
 
 /--
-  `#combine into EncryptWithLabelPred.Lawful from A, B` combines the proofs `A.encryptWithLabelPredProof`
+  `combine% part EncryptWithLabelPred.Lawful from A, B` combines the proofs `A.encryptWithLabelPredProof`
   and `B.encryptWithLabelPredProof` into `encryptWithLabelPredProof`.
+  `combine% toplevel` makes the final combination for one HPKE usage tag, on the protocol's instances
+  (turned into a part of `HpkePred.Lawful` by the protocol, with `EncryptWithLabelPred.LocalProof.toHpkePred`).
 -/
 macro_rules
-  | `(command| #combine_one $options* EncryptWithLabelPred.Lawful $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(command| combine_one% $kind EncryptWithLabelPred.Lawful $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    let toplevel := isToplevel kind
     let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.ProofTrace.Def]), ← `(bracketedBinder| [DY.Bytes.Invariants.Def])]
-    let params := if options.toplevel then params else baseParams ++ params
-    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkProofCombine options.toplevel params sources.getElems {
+    let params := if toplevel then params else baseParams ++ params
+    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkProofCombine toplevel params sources.getElems {
       name := `encryptWithLabelPredProof
       refereeName := `encryptWithLabelPred
       localProofName := ``MLS.EncryptWithLabelPred.LocalProof

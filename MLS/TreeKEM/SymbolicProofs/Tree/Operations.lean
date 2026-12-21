@@ -122,18 +122,12 @@ The fields are scoped instances in the namespace `MLS.TreeKEM`; the top-level pr
 (`instance: HasMlsTreekemInvariants where`).
 -/
 public
-class HasMlsTreekemInvariants: Prop where
-  [expandPath: ExpandWithLabelUsage.Has "MLS.PathSecret" expandUsagePathSecretPath]
-  [expandNode: ExpandWithLabelUsage.Has "MLS.PathSecret" expandUsagePathSecretNode]
-  [encryptUpdatePathNode: EncryptWithLabelPred.Has "MLS.NodeHpkeKey" mlsHpkeUpdatepathnodePred]
-  [hpkeKdfExpand: KdfExpand.KdfExpandUsage has% HPKE]
-  [hpkeAead: Aead.AeadPred has% HPKE]
-
-attribute [scoped instance] HasMlsTreekemInvariants.expandPath
-attribute [scoped instance] HasMlsTreekemInvariants.expandNode
-attribute [scoped instance] HasMlsTreekemInvariants.encryptUpdatePathNode
-attribute [scoped instance] HasMlsTreekemInvariants.hpkeKdfExpand
-attribute [scoped instance] HasMlsTreekemInvariants.hpkeAead
+combine% class HasMlsTreekemInvariants where
+  [ExpandWithLabelUsage.Has "MLS.PathSecret" expandUsagePathSecretPath]
+  [ExpandWithLabelUsage.Has "MLS.PathSecret" expandUsagePathSecretNode]
+  [EncryptWithLabelPred.Has "MLS.NodeHpkeKey" mlsHpkeUpdatepathnodePred]
+  [KdfExpand.KdfExpandUsage has% HPKE]
+  [Aead.AeadPred has% HPKE]
 
 end Invariants
 

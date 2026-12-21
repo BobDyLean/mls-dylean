@@ -4,7 +4,7 @@
   The proofs are parametrized by a global HPKE predicate `HpkePred` (DY*'s `hpke_crypto_predicate`),
   compiled to a local AEAD predicate (`aeadPred`), with a local KDF.Expand usage (`kdfExpandUsage`),
   both for the usage tag `"DY.Lib.HPKE"`: the protocol combines them with
-  `#combine into AeadPred, AeadPred.Lawful from DySlop.HPKE, ...` and `#combine into KdfExpandUsage from DySlop.HPKE, ...`,
+  `combine% part AeadPred, AeadPred.Lawful from DySlop.HPKE, ...` and `combine% part KdfExpandUsage from DySlop.HPKE, ...`,
   and the lemmas assume `[KdfExpandUsage has% HPKE] [AeadPred has% HPKE]` (DY*'s `has_hpke_invariants`).
 
   Proof sketch (as in DY*):
@@ -192,30 +192,13 @@ end Definitions
 
 /-- The predicates and bytes invariants used by the HPKE theorems (see `HasHpkeBytes`). -/
 public
-class HasHpkeInvariants extends HasHpkeBytes where
-  [execTraceTypes: ExecTrace.Def]
-  [proofTraceTypes: ProofTrace.Def]
-  [kdfExpandUsage: KdfExpandUsage]
-  [hpkePred: HpkePred]
-  [aeadPred: AeadPred]
-  [bytesInv: Bytes.Invariants.Def]
-  [bytesInv0: Bytes.Invariants has% DY.Literal]
-  [bytesInv1: Bytes.Invariants has% DY.Concat]
-  [bytesInv2: Bytes.Invariants has% DySlop.Kem]
-  [bytesInv3: Bytes.Invariants has% DySlop.KdfExpand]
-  [bytesInv4: Bytes.Invariants has% DySlop.Aead]
-
-attribute [reducible, scoped instance] HasHpkeInvariants.execTraceTypes
-attribute [reducible, scoped instance] HasHpkeInvariants.proofTraceTypes
-attribute [reducible, scoped instance] HasHpkeInvariants.kdfExpandUsage
-attribute [reducible, scoped instance] HasHpkeInvariants.hpkePred
-attribute [reducible, scoped instance] HasHpkeInvariants.aeadPred
-attribute [reducible, scoped instance] HasHpkeInvariants.bytesInv
-attribute [           scoped instance] HasHpkeInvariants.bytesInv0
-attribute [           scoped instance] HasHpkeInvariants.bytesInv1
-attribute [           scoped instance] HasHpkeInvariants.bytesInv2
-attribute [           scoped instance] HasHpkeInvariants.bytesInv3
-attribute [           scoped instance] HasHpkeInvariants.bytesInv4
+combine% class HasHpkeInvariants extends HasHpkeBytes where
+  [ExecTrace.Def]
+  [ProofTrace.Def]
+  [KdfExpandUsage]
+  [HpkePred]
+  [AeadPred]
+  Bytes.Invariants from DY.Literal, DY.Concat, DySlop.Kem, DySlop.KdfExpand, DySlop.Aead
 
 section PublicKey
 

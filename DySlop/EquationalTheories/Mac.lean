@@ -69,10 +69,10 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end Mac
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   Mac
 
-variable [Bytes.Def] [Bytes has% Mac]
+variable [Bytes.Def] [Bytes has% DySlop.Mac]
 
 public
 abbrev Mac.BytesPart.Functor.pack (x: Mac.BytesPart.Functor Bytes) := BytesView.pack x
@@ -100,7 +100,7 @@ theorem mac_verify_auth
 @[simp]
 public
 theorem length_macCompute
-  [Bytes.length.Def] [Bytes.length has% Mac]
+  [Bytes.length.Def] [Bytes.length has% DySlop.Mac]
   (key msg: Bytes)
   : Bytes.length (macCompute key msg) = 32
 := by
@@ -112,19 +112,19 @@ end Constructors
 section AttackerKnowledge
 
 public
-def macCompute.attackerKnows [Bytes.Def] [Bytes has% Mac]: Bytes.AttackerKnows.Part BytesPart.Functor where
+def macCompute.attackerKnows [Bytes.Def] [Bytes has% DySlop.Mac]: Bytes.AttackerKnows.Part BytesPart.Functor where
   Pred p out :=
     ∃ key msg,
       out = macCompute key msg ∧
       p key ∧
       p msg
 
-#combine [Bytes has% Mac] into Bytes.AttackerKnows.merge from
+combine% part Bytes.AttackerKnows +merge from
   macCompute
 
-variable [Bytes.Def] [Bytes has% Mac]
+variable [Bytes.Def] [Bytes has% DySlop.Mac]
 variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
-variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows has% Mac]
+variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows has% DySlop.Mac]
 
 public
 theorem attackerKnows_macCompute
@@ -218,16 +218,16 @@ theorem Mac.BytesPart.invariantsLawful [Bytes.Invariants.Def] [MacPred] [MacPred
 
 end Definition
 
-#combine [MacPred] into
+combine% part [MacPred] :
   Bytes.Invariants,
   Bytes.Invariants.Lawful [MacPred.Lawful]
 from
   Mac
 
 variable [ExecTrace.Def] [ProofTrace.Def]
-variable [Bytes.Def] [Bytes has% Mac]
+variable [Bytes.Def] [Bytes has% DySlop.Mac]
 variable [MacPred]
-variable [Bytes.Invariants.Def] [Bytes.Invariants has% Mac]
+variable [Bytes.Invariants.Def] [Bytes.Invariants has% DySlop.Mac]
 
 /-- Port of `bytes_well_formed_mac_compute`. -/
 @[simp]
@@ -303,9 +303,9 @@ section AttackerKnowledgeTheorem
 
 variable [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
 variable [Bytes.Def] [Bytes.Invariants.Def]
-variable [Bytes has% Mac]
+variable [Bytes has% DySlop.Mac]
 variable [MacPred]
-variable [Bytes.Invariants has% Mac]
+variable [Bytes.Invariants has% DySlop.Mac]
 
 /-- Port of `mac_compute_preserves_publishability`. -/
 public
@@ -321,7 +321,7 @@ instance: Bytes.publishable_of_attackerKnows.Part macCompute.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes has% Mac] [MacPred] [Bytes.Invariants has% Mac] into Bytes.publishable_of_attackerKnows.merge from
+combine% part [MacPred] : Bytes.publishable_of_attackerKnows +merge from
   macCompute
 
 end AttackerKnowledgeTheorem

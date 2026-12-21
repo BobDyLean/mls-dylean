@@ -14,7 +14,7 @@ Port-specific differences:
 - The labels, the predicates (`key_package_sign_pred`, `key_package_has_been_verified_pred`, …) and the lemmas
   are in `MLS.Bootstrap.SymbolicProofs.KeyPackage`.
 - `key_package_label` is not ported: the label `"KeyPackageTBS"` is written literally
-  (as in the tags of the split signature predicate, which `#combine` evaluates).
+  (as in the tags of the split signature predicate, which `combine%` evaluates).
 -/
 
 namespace MLS.Bootstrap

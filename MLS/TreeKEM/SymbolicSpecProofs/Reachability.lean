@@ -80,37 +80,7 @@ public instance (StateT: Type) [Comparse.ParseableSerializable StateT]
   Trace.invariant_of_reachable.Part (compromiseState.transitionSystem StateT) :=
   .mk (fun handle => PersistentLocalState.compromise.proof handle)
 
-#combine into Trace.invariant_of_reachable from
-  Network,
-  DY.Random,
-  mkSignatureKey,
-  initializeAsCache,
-  initializeKeyPackageStore,
-  initializeProposalCache,
-  initializeUpdateCache,
-  initializePskStore,
-  verifyCredential,
-  createGroup,
-  generateKeyPackage,
-  generateUpdateProposal,
-  processProposal,
-  createCommitAndWelcome,
-  processCommit,
-  processWelcome,
-  compromiseState TreeSyncSignatureKeyState,
-  compromiseState (TreeSyncPublicState tkt),
-  compromiseState (Map AsCacheKey AsCacheValue),
-  compromiseState (Map GroupManagerKey GroupManagerValue),
-  compromiseState (Map (KeyPackage Bytes tkt) KeyPackageManagerValue),
-  compromiseState TreeKEMNodeKeysState,
-  compromiseState TreeKEMEpochSecret,
-  compromiseState BareTreeSyncTreeKEMState,
-  compromiseState OnePskState,
-  compromiseState (Map PskStoreKey PskStoreValue),
-  compromiseState (Map ProposalCacheKey ProposalAndSender),
-  compromiseState (Map UpdateCacheKey UpdateCacheValue),
-  compromiseState BootstrapInitKeyState,
-  compromiseState KeyPackageStorePre
+combine% part Trace.invariant_of_reachable from ...transitions
 
 end ReachabilityImpliesInvariant
 

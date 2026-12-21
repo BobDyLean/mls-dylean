@@ -419,36 +419,21 @@ The fields are scoped instances in the namespace `MLS.TreeSync`; the top-level p
 (`instance: HasTreesyncInvariants tkt where`).
 -/
 public
-class HasTreesyncInvariants [Trace.Invariant.Def] [HasTreeSyncExecTrace tkt] where
-  [proofTrace0: ProofTrace has% Random]
-  [traceInv0: Trace.Invariant has% Random]
-  [bytesInv0: Bytes.Invariants has% DY.Random]
-  [proofTrace1: ProofTrace has% CompromisableState TreeSyncSignatureKeyState]
-  [traceInv1: Trace.Invariant has% CompromisableState TreeSyncSignatureKeyState]
-  [proofTrace2: ProofTrace has% CompromisableState (TreeSyncPublicState tkt)]
-  [traceInv2: Trace.Invariant has% CompromisableState (TreeSyncPublicState tkt)]
-  [proofTrace3: ProofTrace has% CompromisableState (Map AsCacheKey AsCacheValue)]
-  [traceInv3: Trace.Invariant has% CompromisableState (Map AsCacheKey AsCacheValue)]
-  [proofTrace4: ProofTrace has% CompromisableState (Map GroupManagerKey GroupManagerValue)]
-  [traceInv4: Trace.Invariant has% CompromisableState (Map GroupManagerKey GroupManagerValue)]
-  [proofTrace5: ProofTrace has% CompromisableState (Map (KeyPackage Bytes tkt) KeyPackageManagerValue)]
-  [traceInv5: Trace.Invariant has% CompromisableState (Map (KeyPackage Bytes tkt) KeyPackageManagerValue)]
-  [leafNodeTbs: SignWithLabelPred.Has (leafNodeSignPred tkt)]
-
-attribute [reducible, scoped instance] HasTreesyncInvariants.proofTrace0
-attribute [scoped instance] HasTreesyncInvariants.traceInv0
-attribute [scoped instance] HasTreesyncInvariants.bytesInv0
-attribute [reducible, scoped instance] HasTreesyncInvariants.proofTrace1
-attribute [scoped instance] HasTreesyncInvariants.traceInv1
-attribute [reducible, scoped instance] HasTreesyncInvariants.proofTrace2
-attribute [scoped instance] HasTreesyncInvariants.traceInv2
-attribute [reducible, scoped instance] HasTreesyncInvariants.proofTrace3
-attribute [scoped instance] HasTreesyncInvariants.traceInv3
-attribute [reducible, scoped instance] HasTreesyncInvariants.proofTrace4
-attribute [scoped instance] HasTreesyncInvariants.traceInv4
-attribute [reducible, scoped instance] HasTreesyncInvariants.proofTrace5
-attribute [scoped instance] HasTreesyncInvariants.traceInv5
-attribute [scoped instance] HasTreesyncInvariants.leafNodeTbs
+combine% class HasTreesyncInvariants [Trace.Invariant.Def] [HasTreeSyncExecTrace tkt] where
+  [ProofTrace has% Random]
+  [Trace.Invariant has% Random]
+  [Bytes.Invariants has% DY.Random]
+  [ProofTrace has% CompromisableState TreeSyncSignatureKeyState]
+  [Trace.Invariant has% CompromisableState TreeSyncSignatureKeyState]
+  [ProofTrace has% CompromisableState (TreeSyncPublicState tkt)]
+  [Trace.Invariant has% CompromisableState (TreeSyncPublicState tkt)]
+  [ProofTrace has% CompromisableState (Map AsCacheKey AsCacheValue)]
+  [Trace.Invariant has% CompromisableState (Map AsCacheKey AsCacheValue)]
+  [ProofTrace has% CompromisableState (Map GroupManagerKey GroupManagerValue)]
+  [Trace.Invariant has% CompromisableState (Map GroupManagerKey GroupManagerValue)]
+  [ProofTrace has% CompromisableState (Map (KeyPackage Bytes tkt) KeyPackageManagerValue)]
+  [Trace.Invariant has% CompromisableState (Map (KeyPackage Bytes tkt) KeyPackageManagerValue)]
+  [SignWithLabelPred.Has (leafNodeSignPred tkt)]
 
 end Invariants
 

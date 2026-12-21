@@ -106,16 +106,11 @@ The fields are scoped instances in the namespace `MLS.TreeKEM`; the top-level pr
 (`instance: HasIAmInGroupInvariant where`).
 -/
 public
-class HasIAmInGroupInvariant [Trace.Invariant.Def] where
-  [proofTrace0: ProofTrace has% ProtocolEvent IAmInGroup]
-  [eventInv0: ProtocolEvent.EventInv IAmInGroup]
-  [traceInv0: Trace.Invariant has% ProtocolEvent IAmInGroup]
-  [eventPred0: ProtocolEvent.EventInv.Has iAmInGroupPred]
-
-attribute [reducible, scoped instance] HasIAmInGroupInvariant.proofTrace0
-attribute [scoped instance] HasIAmInGroupInvariant.traceInv0
-attribute [reducible, scoped instance] HasIAmInGroupInvariant.eventInv0
-attribute [scoped instance] HasIAmInGroupInvariant.eventPred0
+combine% class HasIAmInGroupInvariant [Trace.Invariant.Def] where
+  [ProofTrace has% ProtocolEvent IAmInGroup]
+  [ProtocolEvent.EventInv IAmInGroup]
+  [Trace.Invariant has% ProtocolEvent IAmInGroup]
+  [ProtocolEvent.EventInv.Has iAmInGroupPred]
 
 end EventPredicate
 

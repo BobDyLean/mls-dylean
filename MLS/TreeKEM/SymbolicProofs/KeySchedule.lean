@@ -407,36 +407,21 @@ The fields are scoped instances in the namespace `MLS.TreeKEM`; the top-level pr
 (`instance: HasMlsKeyscheduleInvariants where`).
 -/
 public
-class HasMlsKeyscheduleInvariants: Prop where
-  [joiner: ExpandWithLabelUsage.Has "KDF.ExtractedKey" expandUsageExtractedkeyJoiner]
-  [welcome: ExpandWithLabelUsage.Has "KDF.ExtractedKey" expandUsageExtractedkeyWelcome]
-  [epoch: ExpandWithLabelUsage.Has "KDF.ExtractedKey" expandUsageExtractedkeyEpoch]
-  [epochSenderdata: ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochSenderdata]
-  [epochEncryption: ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochEncryption]
-  [epochExporter: ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochExporter]
-  [epochExternal: ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochExternal]
-  [epochConfirmation: ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochConfirmation]
-  [epochMembership: ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochMembership]
-  [epochResumption: ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochResumption]
-  [epochAuthentication: ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochAuthentication]
-  [epochInit: ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochInit]
-  [confirmation: MacPred.Has confirmationMacPred]
-  [psk: HasMlsPskInvariants]
-
-attribute [scoped instance] HasMlsKeyscheduleInvariants.joiner
-attribute [scoped instance] HasMlsKeyscheduleInvariants.welcome
-attribute [scoped instance] HasMlsKeyscheduleInvariants.epoch
-attribute [scoped instance] HasMlsKeyscheduleInvariants.epochSenderdata
-attribute [scoped instance] HasMlsKeyscheduleInvariants.epochEncryption
-attribute [scoped instance] HasMlsKeyscheduleInvariants.epochExporter
-attribute [scoped instance] HasMlsKeyscheduleInvariants.epochExternal
-attribute [scoped instance] HasMlsKeyscheduleInvariants.epochConfirmation
-attribute [scoped instance] HasMlsKeyscheduleInvariants.epochMembership
-attribute [scoped instance] HasMlsKeyscheduleInvariants.epochResumption
-attribute [scoped instance] HasMlsKeyscheduleInvariants.epochAuthentication
-attribute [scoped instance] HasMlsKeyscheduleInvariants.epochInit
-attribute [scoped instance] HasMlsKeyscheduleInvariants.confirmation
-attribute [scoped instance] HasMlsKeyscheduleInvariants.psk
+combine% class HasMlsKeyscheduleInvariants where
+  [ExpandWithLabelUsage.Has "KDF.ExtractedKey" expandUsageExtractedkeyJoiner]
+  [ExpandWithLabelUsage.Has "KDF.ExtractedKey" expandUsageExtractedkeyWelcome]
+  [ExpandWithLabelUsage.Has "KDF.ExtractedKey" expandUsageExtractedkeyEpoch]
+  [ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochSenderdata]
+  [ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochEncryption]
+  [ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochExporter]
+  [ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochExternal]
+  [ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochConfirmation]
+  [ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochMembership]
+  [ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochResumption]
+  [ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochAuthentication]
+  [ExpandWithLabelUsage.Has "MLS.TreeKEM.EpochSecret" expandUsageEpochInit]
+  [MacPred.Has confirmationMacPred]
+  [HasMlsPskInvariants]
 
 end Invariants
 

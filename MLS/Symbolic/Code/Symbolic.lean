@@ -38,82 +38,42 @@ The top-level protocol provides them after combining the corresponding instances
 (`instance: HasSymbolicBytes where`, `instance: HasSymbolicInvariants where`).
 -/
 
+/-- The equational theories used by the symbolic `CryptoBytes` instance (each with its bytes invariants). -/
 public
-class HasSymbolicBytes where
-  [bytesFunc: Bytes.Def]
-  [bytesFunc0: Bytes has% DY.Literal]
-  [bytesFunc1: Bytes has% DY.Concat]
-  [bytesFunc2: Bytes has% DY.Hash]
-  [bytesFunc3: Bytes has% DySlop.KdfExtract]
-  [bytesFunc4: Bytes has% DySlop.KdfExpand]
-  [bytesFunc5: Bytes has% DySlop.Kem]
-  [bytesFunc6: Bytes has% DySlop.Signature]
-  [bytesFunc7: Bytes has% DySlop.Aead]
-  [bytesFunc8: Bytes has% DySlop.Mac]
-  [bytesFunc9: Bytes has% DY.Random]
-  [bytesLen: Bytes.length.Def]
-  [bytesLen0: Bytes.length has% DY.Literal]
-  [bytesLen1: Bytes.length has% DY.Concat]
-  [bytesLen2: Bytes.length has% DY.Hash]
+combine% def SymbolicTheories :=
+  DY.Literal,
+  DY.Concat,
+  DY.Hash,
+  DySlop.KdfExtract,
+  DySlop.KdfExpand,
+  DySlop.Kem,
+  DySlop.Signature,
+  DySlop.Aead,
+  DySlop.Mac
 
-attribute [reducible, scoped instance] HasSymbolicBytes.bytesFunc
-attribute [reducible, scoped instance] HasSymbolicBytes.bytesFunc0
-attribute [reducible, scoped instance] HasSymbolicBytes.bytesFunc1
-attribute [reducible, scoped instance] HasSymbolicBytes.bytesFunc2
-attribute [reducible, scoped instance] HasSymbolicBytes.bytesFunc3
-attribute [reducible, scoped instance] HasSymbolicBytes.bytesFunc4
-attribute [reducible, scoped instance] HasSymbolicBytes.bytesFunc5
-attribute [reducible, scoped instance] HasSymbolicBytes.bytesFunc6
-attribute [reducible, scoped instance] HasSymbolicBytes.bytesFunc7
-attribute [reducible, scoped instance] HasSymbolicBytes.bytesFunc8
-attribute [reducible, scoped instance] HasSymbolicBytes.bytesFunc9
-attribute [reducible, scoped instance] HasSymbolicBytes.bytesLen
-attribute [           scoped instance] HasSymbolicBytes.bytesLen0
-attribute [           scoped instance] HasSymbolicBytes.bytesLen1
-attribute [           scoped instance] HasSymbolicBytes.bytesLen2
+/-- The parts of the bytes functor: the equational theories and randomness. -/
+public
+combine% def BytesParts := DY.Random, ...SymbolicTheories
+
+public
+combine% class HasSymbolicBytes where
+  Bytes from ...BytesParts
+  Bytes.length from DY.Literal, DY.Concat, DY.Hash
 
 /-- The bundle of HPKE, to use its definitions. -/
 public scoped instance [HasSymbolicBytes]: DySlop.HPKE.HasHpkeBytes where
 
+/-- The trace types, the cryptographic predicates and the bytes invariants (with their proofs) used by the symbolic proofs. -/
 public
-class HasSymbolicInvariants extends HasSymbolicBytes where
-  [execTraceTypes: ExecTrace.Def]
-  [proofTraceTypes: ProofTrace.Def]
-  [signPred: DySlop.Signature.SignPred]
-  [kdfExpandUsage: DySlop.KdfExpand.KdfExpandUsage]
-  [hpkePred: DySlop.HPKE.HpkePred]
-  [aeadPred: DySlop.Aead.AeadPred]
-  [macPred: DySlop.Mac.MacPred]
-  [bytesInv: Bytes.Invariants.Def]
-  [bytesInvProofs: Bytes.Invariants.Lawful]
-  [bytesInv0: Bytes.Invariants has% DY.Literal]
-  [bytesInv1: Bytes.Invariants has% DY.Concat]
-  [bytesInv2: Bytes.Invariants has% DySlop.KdfExpand]
-  [bytesInv3: Bytes.Invariants has% DySlop.Kem]
-  [bytesInv4: Bytes.Invariants has% DySlop.Signature]
-  [bytesInv5: Bytes.Invariants has% DySlop.Aead]
-  [bytesInv6: Bytes.Invariants has% DY.Hash]
-  [bytesInv7: Bytes.Invariants has% DySlop.KdfExtract]
-  [bytesInv8: Bytes.Invariants has% DySlop.Mac]
-
-attribute [reducible, scoped instance] HasSymbolicInvariants.execTraceTypes
-attribute [reducible, scoped instance] HasSymbolicInvariants.proofTraceTypes
-attribute [reducible, scoped instance] HasSymbolicInvariants.signPred
-attribute [reducible, scoped instance] HasSymbolicInvariants.kdfExpandUsage
-attribute [reducible, scoped instance] HasSymbolicInvariants.hpkePred
-attribute [reducible, scoped instance] HasSymbolicInvariants.aeadPred
-attribute [reducible, scoped instance] HasSymbolicInvariants.macPred
-attribute [reducible, scoped instance] HasSymbolicInvariants.bytesInv
-attribute [           scoped instance] HasSymbolicInvariants.bytesInvProofs
-attribute [           scoped instance] HasSymbolicInvariants.bytesInv0
-attribute [           scoped instance] HasSymbolicInvariants.bytesInv1
-attribute [           scoped instance] HasSymbolicInvariants.bytesInv2
-attribute [           scoped instance] HasSymbolicInvariants.bytesInv3
-attribute [           scoped instance] HasSymbolicInvariants.bytesInv4
-attribute [           scoped instance] HasSymbolicInvariants.bytesInv5
-attribute [           scoped instance] HasSymbolicInvariants.bytesInv6
-attribute [           scoped instance] HasSymbolicInvariants.bytesInv7
-attribute [           scoped instance] HasSymbolicInvariants.bytesInv8
+combine% class HasSymbolicInvariants extends HasSymbolicBytes where
+  [ExecTrace.Def]
+  [ProofTrace.Def]
+  [DySlop.Signature.SignPred]
+  [DySlop.KdfExpand.KdfExpandUsage]
+  [DySlop.HPKE.HpkePred]
+  [DySlop.Aead.AeadPred]
+  [DySlop.Mac.MacPred]
+  Bytes.Invariants, Bytes.Invariants.Lawful from ...SymbolicTheories
 
 /-- The bundle of HPKE, to use its theorems. -/
 public scoped instance [HasSymbolicInvariants]: DySlop.HPKE.HasHpkeInvariants where

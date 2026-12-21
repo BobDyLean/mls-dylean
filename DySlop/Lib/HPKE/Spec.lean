@@ -30,26 +30,9 @@ a library using HPKE can extend them in its own bundles.
 -/
 
 public
-class HasHpkeBytes where
-  [bytesFunc: Bytes.Def]
-  [bytesFunc0: Bytes has% DY.Literal]
-  [bytesFunc1: Bytes has% DY.Concat]
-  [bytesFunc2: Bytes has% DySlop.Kem]
-  [bytesFunc3: Bytes has% DySlop.KdfExpand]
-  [bytesFunc4: Bytes has% DySlop.Aead]
-  [bytesLen: Bytes.length.Def]
-  [bytesLen0: Bytes.length has% DY.Literal]
-  [bytesLen1: Bytes.length has% DY.Concat]
-
-attribute [reducible, scoped instance] HasHpkeBytes.bytesFunc
-attribute [reducible, scoped instance] HasHpkeBytes.bytesFunc0
-attribute [reducible, scoped instance] HasHpkeBytes.bytesFunc1
-attribute [reducible, scoped instance] HasHpkeBytes.bytesFunc2
-attribute [reducible, scoped instance] HasHpkeBytes.bytesFunc3
-attribute [reducible, scoped instance] HasHpkeBytes.bytesFunc4
-attribute [reducible, scoped instance] HasHpkeBytes.bytesLen
-attribute [           scoped instance] HasHpkeBytes.bytesLen0
-attribute [           scoped instance] HasHpkeBytes.bytesLen1
+combine% class HasHpkeBytes where
+  Bytes from DY.Literal, DY.Concat, DySlop.Kem, DySlop.KdfExpand, DySlop.Aead
+  Bytes.length from DY.Literal, DY.Concat
 
 section Types
 

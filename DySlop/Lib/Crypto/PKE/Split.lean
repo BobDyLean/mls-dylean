@@ -8,7 +8,7 @@
   (DY*'s `list (string & pke_crypto_predicate)`), e.g.
     `def myPred: PkePred.Local ["MyTag"] := .single { Pred := ... }`
     `theorem myPredProof [Bytes.Invariants.Def]: PkePred.LocalProof myPred := .single fun skUsg ... => ...`
-  and are combined with `#combine into PkePred, PkePred.Lawful from ...`.
+  and are combined with `combine% part PkePred, PkePred.Lawful from ...`.
 -/
 
 module
@@ -152,16 +152,20 @@ theorem PkePred.LocalProof.toGlobal
   exact ⟨fun skUsg pk msg tr1 tr2 h_pk h_msg h_le =>
     SplitPredicate.Params.Local.Mono.pred_mono _ l h skUsg (pk, msg) tr1 tr2 ⟨h_pk, h_msg⟩ h_le⟩
 
+combine% component PkePred := PkePred
+
+combine% component PkePred.Lawful := PkePred.Lawful
+
 end DySlop.Pke
 
 namespace DY.Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $options* PkePred $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(command| combine_one% $kind PkePred $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    let toplevel := isToplevel kind
     let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.ProofTrace.Def])]
-    let params := if options.toplevel then params else baseParams ++ params
-    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine options.toplevel params sources.getElems {
+    let params := if toplevel then params else baseParams ++ params
+    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine toplevel params sources.getElems {
       name := `pkePred
       localTypeName := ``DySlop.Pke.PkePred.Local
       mkTopLevel := DySlop.SplitFunction.Combine.globalInstances
@@ -169,11 +173,11 @@ macro_rules
     }
 
 macro_rules
-  | `(command| #combine_one $options* PkePred.Lawful $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(command| combine_one% $kind PkePred.Lawful $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    let toplevel := isToplevel kind
     let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.ProofTrace.Def]), ← `(bracketedBinder| [DY.Bytes.Invariants.Def])]
-    let params := if options.toplevel then params else baseParams ++ params
-    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkProofCombine options.toplevel params sources.getElems {
+    let params := if toplevel then params else baseParams ++ params
+    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkProofCombine toplevel params sources.getElems {
       name := `pkePredProof
       refereeName := `pkePred
       localProofName := ``DySlop.Pke.PkePred.LocalProof

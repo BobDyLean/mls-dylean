@@ -76,10 +76,10 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end KdfExpand
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   KdfExpand
 
-variable [Bytes.Def] [Bytes has% KdfExpand]
+variable [Bytes.Def] [Bytes has% DySlop.KdfExpand]
 
 public
 abbrev KdfExpand.BytesPart.Functor.pack (x: KdfExpand.BytesPart.Functor Bytes) := BytesView.pack x
@@ -91,7 +91,7 @@ instance: CanKdfExpand Bytes where
 @[simp]
 public
 theorem length_kdfExpand
-  [Bytes.length.Def] [Bytes.length has% KdfExpand]
+  [Bytes.length.Def] [Bytes.length has% DySlop.KdfExpand]
   (prk info: Bytes) (len: Nat)
   : Bytes.length (kdfExpand prk info len) = len
 := by
@@ -103,7 +103,7 @@ end Constructors
 section AttackerKnowledge
 
 public
-def kdfExpand.attackerKnows [Bytes.Def] [Bytes has% KdfExpand]: Bytes.AttackerKnows.Part BytesPart.Functor where
+def kdfExpand.attackerKnows [Bytes.Def] [Bytes has% DySlop.KdfExpand]: Bytes.AttackerKnows.Part BytesPart.Functor where
   Pred p out :=
     ∃ prk info len,
       out = kdfExpand prk info len ∧
@@ -111,7 +111,7 @@ def kdfExpand.attackerKnows [Bytes.Def] [Bytes has% KdfExpand]: Bytes.AttackerKn
       p info
 
 public
-def kdfExpandShorter.attackerKnows [Bytes.Def] [Bytes has% KdfExpand]: Bytes.AttackerKnows.Part BytesPart.Functor where
+def kdfExpandShorter.attackerKnows [Bytes.Def] [Bytes has% DySlop.KdfExpand]: Bytes.AttackerKnows.Part BytesPart.Functor where
   Pred p out :=
     ∃ prk info len1 len2,
       len1 ≤ len2 ∧
@@ -122,13 +122,13 @@ def kdfExpandShorter.attackerKnows [Bytes.Def] [Bytes has% KdfExpand]: Bytes.Att
     intro set1 set2 h out ⟨prk, info, len1, len2, h_len, h_out, h_p⟩
     exact ⟨prk, info, len1, len2, h_len, h_out, h _ h_p⟩
 
-#combine [Bytes has% KdfExpand] into Bytes.AttackerKnows.merge from
+combine% part Bytes.AttackerKnows +merge from
   kdfExpand,
   kdfExpandShorter
 
-variable [Bytes.Def] [Bytes has% KdfExpand]
+variable [Bytes.Def] [Bytes has% DySlop.KdfExpand]
 variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
-variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows has% KdfExpand]
+variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows has% DySlop.KdfExpand]
 
 public
 theorem attackerKnows_kdfExpand
@@ -231,16 +231,16 @@ theorem KdfExpand.BytesPart.invariantsLawful [Bytes.Invariants.Def] [KdfExpandUs
 
 end Definition
 
-#combine [KdfExpandUsage] into
+combine% part [KdfExpandUsage] :
   Bytes.Invariants,
   Bytes.Invariants.Lawful
 from
   KdfExpand
 
 variable [ExecTrace.Def] [ProofTrace.Def]
-variable [Bytes.Def] [Bytes has% KdfExpand]
+variable [Bytes.Def] [Bytes has% DySlop.KdfExpand]
 variable [KdfExpandUsage]
-variable [Bytes.Invariants.Def] [Bytes.Invariants has% KdfExpand]
+variable [Bytes.Invariants.Def] [Bytes.Invariants has% DySlop.KdfExpand]
 
 /-- Port of `bytes_well_formed_kdf_expand`. -/
 @[simp]
@@ -317,9 +317,9 @@ section AttackerKnowledgeTheorem
 
 variable [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
 variable [Bytes.Def] [Bytes.Invariants.Def]
-variable [Bytes has% KdfExpand]
+variable [Bytes has% DySlop.KdfExpand]
 variable [KdfExpandUsage]
-variable [Bytes.Invariants has% KdfExpand]
+variable [Bytes.Invariants has% DySlop.KdfExpand]
 
 /-- Port of `kdf_expand_preserves_publishability`. -/
 public
@@ -344,7 +344,7 @@ instance: Bytes.publishable_of_attackerKnows.Part kdfExpandShorter.attackerKnows
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [KdfExpandUsage] [Bytes has% KdfExpand] [Bytes.Invariants has% KdfExpand] into Bytes.publishable_of_attackerKnows.merge from
+combine% part [KdfExpandUsage] : Bytes.publishable_of_attackerKnows +merge from
   kdfExpand,
   kdfExpandShorter
 

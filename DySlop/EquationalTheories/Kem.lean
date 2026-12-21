@@ -164,7 +164,7 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end KemSecretShared
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   KemPub,
   KemEncap,
   KemSecretShared
@@ -260,7 +260,7 @@ def kemDecap.attackerKnows [Bytes.Def] [Bytes has% Kem]: Bytes.AttackerKnows.Par
       p sk ∧
       p encap
 
-#combine [Bytes has% Kem] into Bytes.AttackerKnows.merge from
+combine% part Bytes.AttackerKnows +merge from
   kemPk,
   kemEncapLeft,
   kemEncapRight,
@@ -578,7 +578,7 @@ theorem KemSecretShared.BytesPart.invariantsLawful [Bytes.Invariants.Def]: Bytes
 
 end Definition
 
-#combine [Bytes has% Kem] into
+combine% part [Bytes has% Kem] :
   Bytes.Invariants,
   Bytes.Invariants.Lawful [Bytes.Invariants has% KemPub]
 from
@@ -785,7 +785,7 @@ instance: Bytes.publishable_of_attackerKnows.Part kemDecap.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes has% Kem] [Bytes.Invariants has% Kem] into Bytes.publishable_of_attackerKnows.merge from
+combine% part Bytes.publishable_of_attackerKnows +merge from
   kemPk,
   kemEncapLeft,
   kemEncapRight,

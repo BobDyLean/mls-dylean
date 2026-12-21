@@ -6,7 +6,7 @@
   Local KDF.Expand usages for the usage tags `tags` are `KdfExpandUsage.Local tags`
   (DY*'s `list (string & kdf_expand_crypto_usage)`), e.g.
     `def myUsage: KdfExpandUsage.Local ["MyTag"] := .single { getUsage := ..., getLabel := ..., getLabel_lemma := ... }`
-  and are combined with `#combine into KdfExpandUsage from ...`.
+  and are combined with `combine% part KdfExpandUsage from ...`.
 -/
 
 module
@@ -160,16 +160,18 @@ theorem KdfExpandUsage.ofLocal_has {tags: List String} (l: KdfExpandUsage.Local 
   letI := KdfExpandUsage.ofLocal l
   exact ⟨fun _ _ _ _ => rfl, fun _ _ _ _ _ => rfl⟩
 
+combine% component KdfExpandUsage := KdfExpandUsage
+
 end DySlop.KdfExpand
 
 namespace DY.Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $options* KdfExpandUsage $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(command| combine_one% $kind KdfExpandUsage $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    let toplevel := isToplevel kind
     let baseParams := #[← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.Bytes.Def])]
-    let params := if options.toplevel then params else baseParams ++ params
-    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine options.toplevel params sources.getElems {
+    let params := if toplevel then params else baseParams ++ params
+    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine toplevel params sources.getElems {
       name := `kdfExpandUsage
       localTypeName := ``DySlop.KdfExpand.KdfExpandUsage.Local
       mkTopLevel := DySlop.SplitFunction.Combine.globalInstances

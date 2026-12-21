@@ -73,7 +73,7 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end AeadEnc
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   AeadEnc
 
 variable [Bytes.Def] [Bytes has% Aead]
@@ -138,7 +138,7 @@ def aeadDec.attackerKnows [Bytes.Def] [Bytes has% Aead]: Bytes.AttackerKnows.Par
       p msg ∧
       p ad
 
-#combine [Bytes has% Aead] into Bytes.AttackerKnows.merge from
+combine% part Bytes.AttackerKnows +merge from
   aeadEnc,
   aeadDec
 
@@ -276,7 +276,7 @@ theorem AeadEnc.BytesPart.invariantsLawful [Bytes.Invariants.Def] [AeadPred] [Ae
 
 end Definition
 
-#combine [AeadPred] into
+combine% part [AeadPred] :
   Bytes.Invariants,
   Bytes.Invariants.Lawful [AeadPred.Lawful]
 from
@@ -436,7 +436,7 @@ instance: Bytes.publishable_of_attackerKnows.Part aeadDec.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes has% Aead] [AeadPred] [Bytes.Invariants has% Aead] into Bytes.publishable_of_attackerKnows.merge from
+combine% part [AeadPred] : Bytes.publishable_of_attackerKnows +merge from
   aeadEnc,
   aeadDec
 

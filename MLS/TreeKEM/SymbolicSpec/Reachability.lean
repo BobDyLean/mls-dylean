@@ -42,7 +42,7 @@ section Reachability
 variable [Trace.BaseAttackerKnows.Def] [Bytes.AttackerKnows.Def]
 
 -- The reachability configurations are exposed, as in DyLean's examples:
--- `#combine` compiles them into the `TransitionSystem` instance, and
+-- `combine%` compiles them into the `TransitionSystem` instance, and
 -- the proofs that reachable traces satisfy the invariant unfold them.
 @[expose] public section
 
@@ -88,7 +88,12 @@ def compromiseState.transitionSystem (StateT: Type) [Comparse.ParseableSerializa
 
 end
 
-#combine into TransitionSystem from
+/--
+The transitions of the top-level protocol, spliced (`...transitions`) by `combine%`
+(into `TransitionSystem` here, and `Trace.invariant_of_reachable` in `MLS.TreeKEM.SymbolicSpecProofs.Reachability`).
+-/
+public
+combine% def transitions :=
   Network,
   DY.Random,
   mkSignatureKey,
@@ -119,6 +124,8 @@ end
   compromiseState (Map UpdateCacheKey UpdateCacheValue),
   compromiseState BootstrapInitKeyState,
   compromiseState KeyPackageStorePre
+
+combine% part TransitionSystem from ...transitions
 
 end Reachability
 

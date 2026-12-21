@@ -70,10 +70,10 @@ def BytesPart.length [Bytes.Def]: Bytes.length.Part BytesPart.Functor :=
 
 end KdfExtract
 
-#combine into Bytes, Bytes.length from
+combine% part Bytes, Bytes.length from
   KdfExtract
 
-variable [Bytes.Def] [Bytes has% KdfExtract]
+variable [Bytes.Def] [Bytes has% DySlop.KdfExtract]
 
 public
 abbrev KdfExtract.BytesPart.Functor.pack (x: KdfExtract.BytesPart.Functor Bytes) := BytesView.pack x
@@ -85,7 +85,7 @@ instance: CanKdfExtract Bytes where
 @[simp]
 public
 theorem length_kdfExtract
-  [Bytes.length.Def] [Bytes.length has% KdfExtract]
+  [Bytes.length.Def] [Bytes.length has% DySlop.KdfExtract]
   (salt ikm: Bytes)
   : Bytes.length (kdfExtract salt ikm) = 32
 := by
@@ -97,19 +97,19 @@ end Constructors
 section AttackerKnowledge
 
 public
-def kdfExtract.attackerKnows [Bytes.Def] [Bytes has% KdfExtract]: Bytes.AttackerKnows.Part BytesPart.Functor where
+def kdfExtract.attackerKnows [Bytes.Def] [Bytes has% DySlop.KdfExtract]: Bytes.AttackerKnows.Part BytesPart.Functor where
   Pred p out :=
     ∃ salt ikm,
       out = kdfExtract salt ikm ∧
       p salt ∧
       p ikm
 
-#combine [Bytes has% KdfExtract] into Bytes.AttackerKnows.merge from
+combine% part Bytes.AttackerKnows +merge from
   kdfExtract
 
-variable [Bytes.Def] [Bytes has% KdfExtract]
+variable [Bytes.Def] [Bytes has% DySlop.KdfExtract]
 variable [ExecTrace.Def] [Trace.BaseAttackerKnows.Def]
-variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows has% KdfExtract]
+variable [Bytes.AttackerKnows.Def] [Bytes.AttackerKnows has% DySlop.KdfExtract]
 
 public
 theorem attackerKnows_kdfExtract
@@ -157,15 +157,15 @@ theorem KdfExtract.BytesPart.invariantsLawful [Bytes.Invariants.Def]: Bytes.Inva
 
 end Definition
 
-#combine [Bytes has% DY.Literal] into
+combine% part [Bytes has% DY.Literal] :
   Bytes.Invariants,
   Bytes.Invariants.Lawful
 from
   KdfExtract
 
 variable [ExecTrace.Def] [ProofTrace.Def]
-variable [Bytes.Def] [Bytes has% KdfExtract] [Bytes has% DY.Literal]
-variable [Bytes.Invariants.Def] [Bytes.Invariants has% KdfExtract]
+variable [Bytes.Def] [Bytes has% DySlop.KdfExtract] [Bytes has% DY.Literal]
+variable [Bytes.Invariants.Def] [Bytes.Invariants has% DySlop.KdfExtract]
 
 /-- Port of `bytes_well_formed_kdf_extract`. -/
 @[simp]
@@ -219,8 +219,8 @@ section AttackerKnowledgeTheorem
 
 variable [ExecTrace.Def] [ProofTrace.Def] [Trace.Invariant.Def]
 variable [Bytes.Def] [Bytes.Invariants.Def]
-variable [Bytes has% KdfExtract] [Bytes has% DY.Literal]
-variable [Bytes.Invariants has% KdfExtract]
+variable [Bytes has% DySlop.KdfExtract] [Bytes has% DY.Literal]
+variable [Bytes.Invariants has% DySlop.KdfExtract]
 
 /-- Port of `kdf_extract_preserves_publishability`. -/
 public
@@ -235,7 +235,7 @@ instance: Bytes.publishable_of_attackerKnows.Part kdfExtract.attackerKnows where
 end AttackerKnowledgeTheorem
 section AttackerKnowledgeTheorem
 
-#combine [Bytes has% KdfExtract] [Bytes has% DY.Literal] [Bytes.Invariants has% KdfExtract] into Bytes.publishable_of_attackerKnows.merge from
+combine% part [Bytes has% DY.Literal] : Bytes.publishable_of_attackerKnows +merge from
   kdfExtract
 
 end AttackerKnowledgeTheorem

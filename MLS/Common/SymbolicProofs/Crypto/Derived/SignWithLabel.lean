@@ -13,9 +13,11 @@ MLS*'s `signwithlabel_crypto_pred` has the same type as `sign_crypto_predicate`:
 a local SignWithLabel predicate is a `SignPred` (on the signed content), and its `pred_later` is a `SignPred.Mono`.
 Local SignWithLabel predicates for the labels `labels` are `SignWithLabelPred.Local labels`, e.g.
   `def myPred: SignWithLabelPred.Local ["LeafNodeTBS"] := .single { Pred := ... }`
-and are combined with `#combine into SignWithLabelPred, SignWithLabelPred.Lawful from ...`.
-With `+toplevel`, `#combine` defines `signWithLabelPred.signPred`, the local sign predicate for the usage tag
-`"MLS.LeafSignKey"` (MLS*'s `mk_mls_sign_pred`), to be combined into `SignPred` (and similarly for proofs).
+and are combined with `combine% part SignWithLabelPred, SignWithLabelPred.Lawful from ...` (generic over the instances).
+The final combination is made by the protocol, on its instances, with `combine% toplevel`. There is no global
+SignWithLabel instance: the final combination is itself a part of `SignPred`, so `combine% toplevel` also defines
+`signWithLabelPred.signPred`, the local sign predicate for the usage tag `"MLS.LeafSignKey"` (MLS*'s `mk_mls_sign_pred`),
+to be combined into `SignPred` (and similarly for proofs).
 
 Port-specific differences: the tags are the labels without the prefix `"MLS 1.0 "` (see `parseWithMlsLabel`).
 -/
@@ -322,23 +324,27 @@ theorem verifyWithLabel.Invariant
 
 end Proofs
 
+combine% component SignWithLabelPred := SignWithLabelPred.Local
+
+combine% component SignWithLabelPred.Lawful := SignWithLabelPred.LocalProof
+
 end MLS
 
-/-! ## Support for the `#combine` macro -/
+/-! ## Support for the `combine%` commands -/
 
 namespace DY.Meta.CombineMacro
 
 /--
-  `#combine +toplevel into SignWithLabelPred from A, B` combines `A.signWithLabelPred` and `B.signWithLabelPred`
+  `combine% toplevel SignWithLabelPred from A, B` combines `A.signWithLabelPred` and `B.signWithLabelPred`
   into `signWithLabelPred`, and defines `signWithLabelPred.signPred`, the local sign predicate for `"MLS.LeafSignKey"`
   (to be combined into `SignPred`), with the instance deriving `SignWithLabelPred.Has signWithLabelPred` from it.
 -/
 macro_rules
-  | `(command| #combine_one $options* SignWithLabelPred $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(command| combine_one% $kind SignWithLabelPred $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    let toplevel := isToplevel kind
     let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.ProofTrace.Def])]
-    let params := if options.toplevel then params else baseParams ++ params
-    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine options.toplevel params sources.getElems {
+    let params := if toplevel then params else baseParams ++ params
+    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine toplevel params sources.getElems {
       name := `signWithLabelPred
       localTypeName := ``MLS.SignWithLabelPred.Local
       mkTopLevel := fun nameStx => do
@@ -358,16 +364,16 @@ macro_rules
     }
 
 /--
-  `#combine +toplevel into SignWithLabelPred.Lawful from A, B` combines the proofs `A.signWithLabelPredProof`
+  `combine% toplevel SignWithLabelPred.Lawful from A, B` combines the proofs `A.signWithLabelPredProof`
   and `B.signWithLabelPredProof` into `signWithLabelPredProof`,
   and proves `signWithLabelPred.signPredProof` (to be combined into `SignPred.Lawful`).
 -/
 macro_rules
-  | `(command| #combine_one $options* SignWithLabelPred.Lawful $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(command| combine_one% $kind SignWithLabelPred.Lawful $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    let toplevel := isToplevel kind
     let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.ProofTrace.Def]), ← `(bracketedBinder| [DY.Bytes.Invariants.Def])]
-    let params := if options.toplevel then params else baseParams ++ params
-    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkProofCombine options.toplevel params sources.getElems {
+    let params := if toplevel then params else baseParams ++ params
+    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkProofCombine toplevel params sources.getElems {
       name := `signWithLabelPredProof
       refereeName := `signWithLabelPred
       localProofName := ``MLS.SignWithLabelPred.LocalProof

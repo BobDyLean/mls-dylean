@@ -8,7 +8,7 @@
   (DY*'s `list (string & aead_crypto_predicate)`), e.g.
     `def myPred: AeadPred.Local ["MyTag"] := .single { Pred := ... }`
     `theorem myPredProof [Bytes.Invariants.Def]: AeadPred.LocalProof myPred := .single fun keyUsg ... => ...`
-  and are combined with `#combine into AeadPred, AeadPred.Lawful from ...`.
+  and are combined with `combine% part AeadPred, AeadPred.Lawful from ...`.
 -/
 
 module
@@ -154,16 +154,20 @@ theorem AeadPred.LocalProof.toGlobal
   exact ⟨fun keyUsg key nonce msg ad tr1 tr2 h_key h_nonce h_msg h_ad h_le =>
     SplitPredicate.Params.Local.Mono.pred_mono _ l h keyUsg (key, nonce, msg, ad) tr1 tr2 ⟨h_key, h_nonce, h_msg, h_ad⟩ h_le⟩
 
+combine% component AeadPred := AeadPred
+
+combine% component AeadPred.Lawful := AeadPred.Lawful
+
 end DySlop.Aead
 
 namespace DY.Meta.CombineMacro
 
 macro_rules
-  | `(command| #combine_one $options* AeadPred $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(command| combine_one% $kind AeadPred $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    let toplevel := isToplevel kind
     let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.ProofTrace.Def])]
-    let params := if options.toplevel then params else baseParams ++ params
-    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine options.toplevel params sources.getElems {
+    let params := if toplevel then params else baseParams ++ params
+    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkCombine toplevel params sources.getElems {
       name := `aeadPred
       localTypeName := ``DySlop.Aead.AeadPred.Local
       mkTopLevel := DySlop.SplitFunction.Combine.globalInstances
@@ -171,11 +175,11 @@ macro_rules
     }
 
 macro_rules
-  | `(command| #combine_one $options* AeadPred.Lawful $params* from $sources,*) => do
-    let options := parseOptions options
+  | `(command| combine_one% $kind AeadPred.Lawful $_:combine_option* $params:bracketedBinder* from $sources,*) => do
+    let toplevel := isToplevel kind
     let baseParams := #[← `(bracketedBinder| [DY.Bytes.Def]), ← `(bracketedBinder| [DY.ExecTrace.Def]), ← `(bracketedBinder| [DY.ProofTrace.Def]), ← `(bracketedBinder| [DY.Bytes.Invariants.Def])]
-    let params := if options.toplevel then params else baseParams ++ params
-    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkProofCombine options.toplevel params sources.getElems {
+    let params := if toplevel then params else baseParams ++ params
+    return Lean.mkNullNode <| ← DySlop.SplitFunction.Combine.mkProofCombine toplevel params sources.getElems {
       name := `aeadPredProof
       refereeName := `aeadPred
       localProofName := ``DySlop.Aead.AeadPred.LocalProof
