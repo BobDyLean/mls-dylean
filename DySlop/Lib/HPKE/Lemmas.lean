@@ -252,7 +252,6 @@ theorem getLabel_key
   unfold kdfExpandUsage
   rw [KdfExpandUsage.Local.getLabel_single (tag := "DY.Lib.HPKE") kdfExpandLocalUsage (sharedSecretUsage usg) prkLabel _ rfl rfl]
   simp only [kdfExpandLocalUsage_getLabel, parse_serialize]
-  split <;> simp_all
 
 /-- The label of the AEAD nonce. -/
 theorem getLabel_baseNonce
